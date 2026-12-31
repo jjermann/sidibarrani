@@ -19,6 +19,13 @@ The maintainer is away for some hours. In this order:
 4. **Training on Linux and macOS:** the packages are in, nothing has been tried. A short `learn` in a Linux container shows it.
 5. **Alone on the phone,** see below: Android and iPhone.
 
+6. **What was not carried over from angewandte-musiklehre:** the setting against co-author lines in commits had been missed, so compare once more
+   and say for each part whether it comes along and why. Seen so far: the rest of `.claude/settings.json` (asks before push, rebase and the
+   like), the skills `dependabot` and `security-audit`, `.config/dotnet-tools.json` with the coverage limit for C# and the ReSharper check, a
+   `README.md`, the workflow that publishes the container, `docs/guidelines/*-app.md`.
+
+Commits carry no co-author line. Those already on GitHub do; taking them out would rewrite `develop` and is for the maintainer to decide.
+
 From the maintainer's last look at the app: the header and footer, and the end of a game (won or lost), are a bit confusing; the sounds could
 be better. An independent review of the new AI was under way; if its findings are not in this file, let it be done again.
 
