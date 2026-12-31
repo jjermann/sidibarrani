@@ -29,7 +29,7 @@ export const TEXTS = defineTexts({
     doubled: { None: '', Sidi: 'Sidi ×2', SidiAndBarrani: 'Barrani ×4' },
   },
   lobby: {
-    claim: 'Bieten, stechen, Barrani sagen.',
+    claim: 'Bieten, stechen, Sidi sagen.',
     name: 'Dein Name',
     namePlaceholder: 'z. B. Anna',
     alone: 'Allein gegen KI',

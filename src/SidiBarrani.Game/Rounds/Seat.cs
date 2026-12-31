@@ -29,7 +29,8 @@ public readonly record struct Seat(int Number)
 
 public sealed class SeatJsonConverter : JsonConverter<Seat>
 {
-    public override Seat Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => new(reader.GetInt32());
+    public override Seat Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.GetInt32() is >= 0 and < Seat.Count and int number ? new(number) : throw new JsonException("There are seats 0 to 3.");
 
     public override void Write(Utf8JsonWriter writer, Seat value, JsonSerializerOptions options) => writer.WriteNumberValue(value.Number);
 }

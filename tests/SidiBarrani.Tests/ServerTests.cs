@@ -5,10 +5,12 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
+using SidiBarrani.Server.Http;
 
 namespace SidiBarrani.Tests;
 
@@ -38,6 +40,28 @@ public sealed class ServerTests
     {
         WithApp.Dispose();
         AppFiles.Delete(recursive: true);
+    }
+
+    [TestMethod]
+    [DataRow("PUT", "me", """{ "name": "Anna", "seat": 7 }""", HttpStatusCode.BadRequest, "there is no seat 7")]
+    [DataRow("PUT", "me", """{ "seat": 1 }""", HttpStatusCode.BadRequest, "the name is missing")]
+    [DataRow("PUT", "rules", """{ "doubling": 17 }""", HttpStatusCode.BadRequest, "17 is no choice")]
+    [DataRow("PUT", "seats/2/ai", """{ "level": "Genius" }""", HttpStatusCode.BadRequest, "there is no such level")]
+    [DataRow("POST", "me/answers", """{ "answer": 5, "moment": 0 }""", HttpStatusCode.Conflict, "a card during the bidding is against the rules")]
+    [DataRow("POST", "me/answers", """{ "answer": 99999, "moment": 0 }""", HttpStatusCode.Conflict, "there is no such answer")]
+    public async Task Server_WhenSomebodySendsWhatTheAppNeverWould_ShouldRefuseIt(string method, string path, string body, HttpStatusCode expected, string why)
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" });
+        string code = (await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code;
+        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/rooms/{code}/{path}") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+        // Act
+        HttpResponseMessage response = await client.SendAsync(request);
+
+        // Assert
+        response.StatusCode.ShouldBe(expected, why);
     }
 
     [TestMethod]

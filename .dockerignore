@@ -6,4 +6,5 @@ app/.angular
 app/coverage
 .git
 docs
+decks/*.local
 work

@@ -8,6 +8,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
 | Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |
 | KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away |
+| Stärke der KI | `AiLevel`, `Guesses` | How many ways the hidden cards could lie it thinks through before a card |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
 | Runde | `Round` | One deal, from the first bid to the last trick |
 | Gebot | `Bid` | A number of points and a game type |

@@ -66,6 +66,8 @@ A table can mix these freely; the presets are only starting points.
 
 - **General:** one player takes all nine tricks alone. It counts 500, in the code even when it was not bid. No published
   source knows it.
+- **A made Barrani gives the others nothing:** otherwise a team that needs few points could win near the end just by saying Sidi. House
+  rules are meant to keep a game open until the last round.
 - **Weisen** (Pagat): three cards in sequence 20, four 50, five or more 100; four tens, queens, kings or aces 100; four
   jacks 200. Only the team with the best single Weis scores, and it scores all of its own.
 - **Stöck** (Pagat): king and queen of trump in one hand, 20. Neither Weisen nor Stöck count towards the bid.

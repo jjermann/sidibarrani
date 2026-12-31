@@ -3,8 +3,8 @@
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<ServerGarbageCollection>true</ServerGarbageCollection>
-		<!-- Training is started with -c Release and uses an NVIDIA graphics card if there is one. Its library is several gigabytes large, so no other build takes it along. -->
-		<Cuda Condition="'$(Cuda)' == '' and '$(Configuration)' == 'Release'">$([System.IO.File]::Exists('$(SystemRoot)\System32\nvcuda.dll'))</Cuda>
+		<!-- Training is started with -c Release, on Windows, Linux or macOS. It uses an NVIDIA graphics card if there is one. -->
+		<HasNvidiaCard Condition="$([System.IO.File]::Exists('$(SystemRoot)\System32\nvcuda.dll')) or $([System.IO.File]::Exists('/proc/driver/nvidia/version'))">true</HasNvidiaCard>
 	</PropertyGroup>
 
 	<!-- Millions of short-lived views: with more room for them the garbage collector has a tenth of the work and all is twice as fast. -->
@@ -17,11 +17,14 @@
 		<ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
 	</ItemGroup>
 
-	<!-- TorchSharp alone is enough to compile. What really computes is large and one per system, so only the one that is needed. -->
+	<!-- TorchSharp alone is enough to compile. What really computes is up to several gigabytes large, so only a build for training takes it along. -->
 	<ItemGroup>
 		<PackageReference Include="TorchSharp" />
-		<PackageReference Include="libtorch-cpu-win-x64" Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(Cuda)' != 'true'" />
-		<PackageReference Include="TorchSharp-cuda-windows" Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(Cuda)' == 'true'" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(Configuration)' == 'Release'">
+		<PackageReference Include="TorchSharp-cuda-windows" Condition="'$(HasNvidiaCard)' == 'true' and $([MSBuild]::IsOSPlatform('Windows'))" />
+		<PackageReference Include="TorchSharp-cuda-linux" Condition="'$(HasNvidiaCard)' == 'true' and $([MSBuild]::IsOSPlatform('Linux'))" />
+		<PackageReference Include="TorchSharp-cpu" Condition="'$(HasNvidiaCard)' != 'true'" />
 	</ItemGroup>
 
 </Project>

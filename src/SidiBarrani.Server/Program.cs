@@ -6,13 +6,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using SidiBarrani.Server.Decks;
 using SidiBarrani.Server.Http;
 using SidiBarrani.Server.Rooms;
 using SidiBarrani.Server.Screens;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-builder.Services.AddOptions<RoomOptions>().Bind(builder.Configuration.GetSection("Rooms"));
+builder.Services.AddOptions<RoomOptions>().Bind(builder.Configuration.GetSection("Rooms"))
+    .Validate(options => options.IsComplete, "The section Rooms is missing or not complete.").ValidateOnStart();
+
+// Open pages reconnect by themselves: nobody has to wait for them when the server stops.
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(2));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddHostedService(services => services.GetRequiredService<RoomRegistry>());
@@ -20,7 +25,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<RefusalHandler>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 builder.Services.AddOpenApi(ApiDescription.Configure);

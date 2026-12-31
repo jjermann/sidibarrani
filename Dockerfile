@@ -19,4 +19,5 @@ COPY --from=app /app/dist/sidibarrani/browser ./wwwroot
 COPY decks/ ./decks
 ENV Decks=/srv/decks
 EXPOSE 8080
+USER $APP_UID
 ENTRYPOINT ["dotnet", "SidiBarrani.Server.dll"]

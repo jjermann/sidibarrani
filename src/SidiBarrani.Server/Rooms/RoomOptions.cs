@@ -20,6 +20,9 @@ public sealed class RoomOptions
 
     /// <summary>How long a room stays when nobody is there.</summary>
     public required TimeSpan EmptyRoomLife { get; init; }
+
+    /// <summary>Binding leaves out what is missing without a word, and then rooms would vanish at once.</summary>
+    public bool IsComplete => AwayAfter > TimeSpan.Zero && EmptyRoomLife > TimeSpan.Zero;
 }
 
 public static class Speeds

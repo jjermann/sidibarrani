@@ -32,7 +32,8 @@ works for people, for AIs and for training:
 while (!round.IsOver) round = round.Answer(round.Asked, player[round.Asked].Decide(round.ViewOf(round.Asked)))
 ```
 
-**Sidi out of turn** fits in as a question of its own. After a bid, the opponents get their chance in a fixed order:
+**Sidi out of turn** fits in as a question of its own. After a bid, the opponents get their chance in a fixed order. With
+the house rules:
 
 1. The next player speaks as usual: bid, pass or Sidi.
 2. If they passed, the other opponent is asked "Sidi or nothing", before the bidder's partner may outbid.
@@ -79,8 +80,9 @@ while a higher bid arrives, the server refuses it instead of applying it to the 
 ## Settings in one place
 
 `RuleSet` holds every setting, with the presets as ready-made values and a check for combinations that make no sense. The
-game asks the setting where the difference arises, each in one place. The app shows the common ones and hides the rest
-behind "more"; which ones is a matter of the app. A new setting is one property, one place in the game, one line in the app.
+game asks the setting where the difference arises, each in one place. `RuleCatalog` in the
+server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
+its texts in the app.
 
 **AI and settings.** The AI plays by every setting: it works out how cards fall and what they are worth by the rules of the table, and
 its network is trained with changing settings.
