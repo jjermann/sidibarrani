@@ -1,0 +1,21 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// The same flows on a computer, an Android phone (Chromium) and an iPhone (WebKit), against a running server:
+// E2E_BASE_URL names it, `check.sh --e2e` starts the container.
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 60_000,
+  fullyParallel: true,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
+    trace: 'retain-on-failure',
+    // E2E_SCREENSHOTS=1 turns any run into a gallery of all three devices.
+    screenshot: process.env['E2E_SCREENSHOTS'] === undefined ? 'only-on-failure' : 'on',
+  },
+  projects: [
+    { name: 'computer', use: devices['Desktop Chrome'] },
+    { name: 'android', use: devices['Pixel 7'] },
+    { name: 'iphone', use: devices['iPhone 15'] },
+  ],
+});

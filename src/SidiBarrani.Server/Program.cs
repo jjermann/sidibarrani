@@ -1,0 +1,47 @@
+using System;
+using System.IO;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using SidiBarrani.Server.Decks;
+using SidiBarrani.Server.Http;
+using SidiBarrani.Server.Rooms;
+using SidiBarrani.Server.Screens;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOptions<RoomOptions>().Bind(builder.Configuration.GetSection("Rooms"));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<RoomRegistry>();
+builder.Services.AddHostedService(services => services.GetRequiredService<RoomRegistry>());
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<RefusalHandler>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+builder.Services.AddOpenApi(ApiDescription.Configure);
+builder.Services.AddResponseCompression();
+
+WebApplication app = builder.Build();
+string decks = Path.GetFullPath(app.Configuration["Decks"] ?? Path.Combine(app.Environment.ContentRootPath, "..", "..", "decks"));
+
+app.UseExceptionHandler();
+app.UseAppFiles();
+
+if (Directory.Exists(decks))
+{
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(decks), RequestPath = "/decks" });
+}
+
+app.MapOpenApi();
+app.MapGet("/api/decks", () => DeckCatalog.In(decks)).WithTags("Decks").WithName("ListDecks");
+app.MapGet("/api/rules", () => RuleCatalog.Screen).WithTags("Rules").WithName("GetRules");
+app.MapGet("/health", () => TypedResults.Ok()).ExcludeFromDescription();
+app.MapRooms();
+app.MapAppFallback();
+
+await app.RunAsync();

@@ -1,0 +1,146 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{js,mjs,ts}]
+indent_style = space
+indent_size = 2
+tab_width = 2
+max_line_length = 140
+
+[*.html]
+indent_style = space
+indent_size = 2
+tab_width = 2
+max_line_length = 140
+
+[*.{json,scss,yml,yaml}]
+indent_style = space
+indent_size = 2
+tab_width = 2
+
+[*.md]
+indent_style = space
+indent_size = 2
+tab_width = 2
+
+# Allow trailing spaces (for hard line breaks, tables, etc.)
+trim_trailing_whitespace = false
+max_line_length = off
+
+[*.{csproj,props,targets,slnx}]
+indent_style = tab
+
+[*.cs]
+indent_style = space
+indent_size = 4
+tab_width = 4
+trim_trailing_whitespace = true
+max_line_length = 140
+
+#### Build-enforced rules ####
+# EnforceCodeStyleInBuild + TreatWarningsAsErrors: every rule set to `warning` here fails the build.
+# Escalate deliberately per rule — never via a category blanket.
+
+# IDE0055: whitespace, indentation, using order
+dotnet_diagnostic.IDE0055.severity = warning
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# IDE0008: explicit types, never `var` (see docs/guidelines/backend-style.md)
+csharp_style_var_for_built_in_types = false
+csharp_style_var_when_type_is_apparent = false
+csharp_style_var_elsewhere = false
+dotnet_diagnostic.IDE0008.severity = warning
+
+# IDE0011: braces always
+csharp_prefer_braces = true
+dotnet_diagnostic.IDE0011.severity = warning
+
+# IDE0161: file-scoped namespaces
+csharp_style_namespace_declarations = file_scoped
+dotnet_diagnostic.IDE0161.severity = warning
+
+# IDE0130: namespace matches folder structure
+dotnet_style_namespace_match_folder = true
+dotnet_diagnostic.IDE0130.severity = warning
+
+# IDE0040: accessibility modifiers always (interface members stay bare, the C# norm)
+dotnet_style_require_accessibility_modifiers = for_non_interface_members
+dotnet_diagnostic.IDE0040.severity = warning
+
+# IDE0005: no unnecessary usings (requires GenerateDocumentationFile, see Directory.Build.props)
+dotnet_diagnostic.IDE0005.severity = warning
+
+# IDE0060: no unused parameters
+dotnet_code_quality_unused_parameters = all
+dotnet_diagnostic.IDE0060.severity = warning
+
+#### Deliberate deviations from AnalysisLevel latest-recommended ####
+
+# No cross-language (VB) consumers — namespace `Shared` is fine
+dotnet_diagnostic.CA1716.severity = none
+# Fires on compiler-generated names of the mandated C# 14 `extension(...)` blocks
+dotnet_diagnostic.CA1708.severity = none
+# LoggerMessage delegates / log-argument guards: perf micro-optimization, wrong scale for this app
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+# Interface-typed parameters/locals (IReadOnlyDictionary, evaluator interfaces) are deliberate design
+dotnet_diagnostic.CA1859.severity = none
+
+#### Editor-level preferences (hints only, not build-enforced) ####
+
+csharp_style_expression_bodied_methods = when_on_single_line
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_indexers = true
+csharp_style_expression_bodied_accessors = true
+
+csharp_style_pattern_matching_over_is_with_cast_check = true
+csharp_style_pattern_matching_over_as_with_null_check = true
+csharp_style_prefer_switch_expression = true
+
+csharp_style_conditional_delegate_call = true
+dotnet_style_null_propagation = true
+dotnet_style_coalesce_expression = true
+
+dotnet_style_object_initializer = true
+dotnet_style_collection_initializer = true
+
+csharp_preferred_modifier_order = public,private,protected,internal,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,volatile,async
+
+dotnet_style_qualification_for_field = false
+dotnet_style_qualification_for_property = false
+dotnet_style_qualification_for_method = false
+dotnet_style_qualification_for_event = false
+
+#### ReSharper (reads this file directly — no DotSettings; key names to verify once in VS) ####
+
+# "All arguments on one line, or every argument on its own line" (docs/guidelines/backend-style.md)
+resharper_csharp_max_line_length = 140
+resharper_csharp_wrap_arguments_style = chop_if_long
+resharper_csharp_wrap_parameters_style = chop_if_long
+resharper_csharp_wrap_chained_method_calls = chop_if_long
+
+# Operators at line starts when wrapping
+resharper_csharp_wrap_before_binary_opsign = true
+
+# "Newline before return" (control-transfer statements)
+resharper_csharp_blank_lines_before_control_transfer_statements = 1
+
+# EF entities keep internal setters on purpose (aggregates mutate through domain extensions)
+resharper_property_can_be_made_init_only_global_highlighting = none
+# Resources/DTOs are read and populated by the serializer, not by code
+resharper_unused_auto_property_accessor_global_highlighting = none
+resharper_collection_never_updated_global_highlighting = none
+# Guard-clause methods are the house style ("validate early, throw") — don't suggest restructuring
+resharper_parameter_only_used_for_precondition_check_local_highlighting = none
+# Fluent/registration methods return values callers may deliberately ignore
+resharper_unused_method_return_value_local_highlighting = none
+resharper_unused_method_return_value_global_highlighting = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

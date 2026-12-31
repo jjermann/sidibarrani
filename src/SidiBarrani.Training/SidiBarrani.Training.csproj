@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<ServerGarbageCollection>true</ServerGarbageCollection>
+		<!-- dotnet run -p:Cuda=true: learns on an NVIDIA graphics card. The library for it is a download of several gigabytes. -->
+		<Cuda>false</Cuda>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SidiBarrani.Game\SidiBarrani.Game.csproj" />
+		<ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+	</ItemGroup>
+
+	<!-- TorchSharp alone is enough to compile. What really computes is large and one per system, so only the one that is needed. -->
+	<ItemGroup>
+		<PackageReference Include="TorchSharp" />
+		<PackageReference Include="libtorch-cpu-win-x64" Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(Cuda)' != 'true'" />
+		<PackageReference Include="TorchSharp-cuda-windows" Condition="$([MSBuild]::IsOSPlatform('Windows')) and '$(Cuda)' == 'true'" />
+	</ItemGroup>
+
+</Project>

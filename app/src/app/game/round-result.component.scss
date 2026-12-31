@@ -1,0 +1,84 @@
+:host {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  background: rgb(0 0 0 / 35%);
+  animation: appear 0.25s;
+}
+
+.sheet {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px 20px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+
+  &__subtitle {
+    color: #5a635e;
+  }
+}
+
+// A phone on its side: what happened and the button on the left, how it was counted on the right.
+@media (height < 520px) and (orientation: landscape) {
+  .sheet {
+    grid-template-columns: 1fr 1.4fr;
+    gap: 6px 28px;
+    align-items: end;
+    width: min(100%, 780px);
+    padding-block: 12px;
+  }
+
+  table {
+    grid-area: 1 / 2 / 7 / 3;
+  }
+
+  th,
+  td {
+    padding-block: 1px;
+  }
+}
+
+// On paper the chip needs an edge of its own.
+app-bid-text {
+  --paper: #fff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 5px 4px;
+  text-align: right;
+}
+
+th[scope='row'] {
+  font-weight: 400;
+  text-align: left;
+}
+
+.written {
+  border-top: 2px solid var(--ink);
+  font-size: 1.15rem;
+
+  th[scope='row'],
+  td {
+    font-weight: 700;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

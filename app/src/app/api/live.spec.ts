@@ -1,0 +1,87 @@
+import { signal, WritableSignal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
+import { live, Live } from './live';
+
+const ADDRESS: string = '/api/rooms/ABC234/stream';
+
+describe('live', () => {
+  let streams: EventSourceStub[];
+  let address: WritableSignal<string | null>;
+  let room: Live<number>;
+
+  /** What the server says when the app asks whether the room is still there. */
+  function serverAnswers(status: number): void {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status })));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    streams = stubEventSource();
+    address = signal<string | null>(ADDRESS);
+    room = TestBed.runInInjectionContext(() => live<number>(address));
+    TestBed.tick();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should show the newest value', () => {
+    streams[0]!.send(1);
+    streams[0]!.send(2);
+
+    expect(streams.map((stream) => stream.url)).toEqual([ADDRESS]);
+    expect(room.value()).toBe(2);
+    expect(room.isConnected()).toBe(true);
+  });
+
+  it('should keep the last value and open the stream again when the server ended it', async () => {
+    serverAnswers(200);
+    streams[0]!.send(1);
+
+    streams[0]!.fail();
+    const whileAway: boolean = room.isConnected();
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(whileAway).toBe(false);
+    expect(room.value()).toBe(1);
+    expect(streams.length).toBe(2);
+  });
+
+  it('should say so when the server no longer knows the address', async () => {
+    serverAnswers(404);
+
+    streams[0]!.fail();
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(room.isGone()).toBe(true);
+    expect(streams.length).toBe(1);
+  });
+
+  it('should open the stream again after a long silence', () => {
+    streams[0]!.send(1);
+
+    vi.advanceTimersByTime(45_000);
+
+    expect(streams.length).toBe(2);
+    expect(streams[0]!.readyState).toBe(EventSourceStub.CLOSED);
+  });
+
+  it('should open the stream again when the phone wakes up', () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(streams.length).toBe(2);
+  });
+
+  it('should not open a stream again for a page that was left in the meantime', async () => {
+    serverAnswers(200);
+    streams[0]!.fail();
+    vi.advanceTimersByTime(1500);
+
+    TestBed.resetTestingModule();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(streams.length).toBe(1);
+  });
+});

@@ -1,0 +1,40 @@
+# One pull request a week for each kind. Held back is only what a new version number cannot complete on its own.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: weekly }
+    # A broken release is usually withdrawn within days, and the packages around a major need time to accept it. Security
+    # updates never wait.
+    cooldown: { default-days: 4, semver-major-days: 30 }
+    groups: { dotnet: { patterns: ['*'] } }
+    ignore:
+      # Their major is the one of .NET: nothing can restore it while the target framework says net11.0.
+      - { dependency-name: 'Microsoft.AspNetCore.*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'Microsoft.Extensions.*', update-types: ['version-update:semver-major'] }
+
+  - package-ecosystem: npm
+    directory: /app
+    schedule: { interval: weekly }
+    cooldown: { default-days: 4, semver-major-days: 30 }
+    groups: { app: { patterns: ['*'] } }
+    ignore:
+      # A major of Angular needs `ng update`, which also changes the sources; angular-eslint goes with it.
+      - { dependency-name: '@angular/*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'angular-eslint', update-types: ['version-update:semver-major'] }
+      # Angular accepts one minor of TypeScript (">=6.0 <6.1"): the next one would block the whole weekly batch.
+      - { dependency-name: 'typescript', update-types: ['version-update:semver-major', 'version-update:semver-minor'] }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 4 }
+    groups: { images: { patterns: ['*'] } }
+    ignore:
+      # Moves together with the target framework, and Node together with .nvmrc.
+      - { dependency-name: 'dotnet/*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'node', update-types: ['version-update:semver-major'] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

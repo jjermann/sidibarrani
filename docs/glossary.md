@@ -1,0 +1,31 @@
+# Glossary
+
+One word for one thing, in the code as in the documents. The left column is what people read in the app.
+
+| In the app | In the code | What it is |
+| --- | --- | --- |
+| Tisch | `Room` | Four seats with their settings and the running game; it has a code and a link |
+| (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
+| Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |
+| KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away |
+| Spiel | game, `GameState` | Rounds until a team reaches the target |
+| Runde | `Round` | One deal, from the first bid to the last trick |
+| Gebot | `Bid` | A number of points and a game type |
+| Herz, Schaufel, Ecke, Kreuz, Obenabe, Undenufe | `GameType` | A suit as trump, or no trump with the high or the low cards winning |
+| (above, in the middle) | `Contract` | The highest bid so far, later what is played: by whom, and whether it is doubled |
+| Weiter (while bidding) | `Pass` | Not bidding |
+| Weiter (after a round), Bereit | `Ready` | Wanting to go on |
+| Nichts sagen | `Nothing` | Not calling a Sidi or Barrani when asked; the others do not learn of it |
+| Sidi, Barrani | `Sidi`, `Barrani`; both: `Doubling` | Doubling by the opponents, redoubling by the bidding team |
+| | call | What everybody hears in the bidding: a bid, a pass, a Sidi, a Barrani |
+| | `Answer` | Anything a seat can say or play, as a number: a call, "nothing" or a card |
+| Stich | `Trick` | Four cards; it is *full* until somebody puts it away ("wegräumen") |
+| ausspielen | to lead, `PlaysFirst` | Playing the first card of a trick, or of the round |
+| Match, General | `Match`, `General` | All nine tricks by one team (257), by one player alone (500) |
+| Puur, Näll | jack and nine of trump | The two highest trumps |
+| Kartenpunkte | card points | What the cards of the tricks count |
+| Geschrieben | written, `Score` | What a round adds for each team, after bid and doubling |
+| Stand | `Score` of the game | The sum of all rounds |
+| Regeln: Hausregeln, Offiziell | `RuleSet`: `House`, `Published` | The settings of the game, defined in `rules.md` |
+| Tempo | `Pace` | Speed of the table and how a trick goes; no rule of the game |
+| Kartenbild | deck | The pictures of the cards; each person picks their own |

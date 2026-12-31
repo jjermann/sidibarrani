@@ -1,0 +1,123 @@
+.setup {
+  display: grid;
+  gap: 24px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(20px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__teams {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--on-felt-soft);
+    text-align: center;
+  }
+
+  &__fill {
+    width: 100%;
+    margin-top: 12px;
+  }
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+// The seats lie as at the table: the own one at the bottom, then counter-clockwise, partners opposite each other.
+.seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'top top' 'left right' 'bottom bottom';
+  gap: 10px;
+}
+
+.seatCard {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  width: min(100%, 240px);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 20%);
+  justify-self: center;
+
+  &--me {
+    grid-area: bottom;
+  }
+
+  &--right {
+    grid-area: right;
+  }
+
+  &--partner {
+    grid-area: top;
+  }
+
+  &--left {
+    grid-area: left;
+  }
+
+  &--mine {
+    border-color: var(--gold);
+  }
+
+  &--free {
+    border-style: dashed;
+  }
+
+  &__title {
+    display: flex;
+    gap: 8px;
+    padding-right: 28px;
+  }
+
+  &__ready {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  &__hint {
+    font-size: 0.9rem;
+    color: var(--on-felt-soft);
+  }
+
+  &__remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+}
+
+.bar {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px max(16px, calc(50vw - 264px)) calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: #0d281e;
+
+  &__status {
+    color: var(--on-felt-soft);
+  }
+
+  button {
+    flex: none;
+    min-width: 130px;
+  }
+}

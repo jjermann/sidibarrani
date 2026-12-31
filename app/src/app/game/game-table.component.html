@@ -1,0 +1,78 @@
+<div class="table" [class.table--bidding]="isBidding()">
+  <header class="score">
+    <span class="score__team">
+      <span class="score__name">{{ texts.common.us }}</span>
+      <strong>{{ table().score.us }}</strong>
+    </span>
+    @if (table().contract; as contract) {
+      <app-contract [contract]="contract" [by]="bidder()" />
+    } @else {
+      <span class="score__name">{{ target() }}</span>
+    }
+    <span class="score__team">
+      <span class="score__name">{{ texts.common.them }}</span>
+      <strong>{{ table().score.them }}</strong>
+    </span>
+    <app-table-menu class="score__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave()" />
+  </header>
+
+  <main class="felt">
+    <app-trick [cards]="table().trick" [inert]="isCovered()" (click)="clear()" />
+    @for (seat of room().seats; track seat.seat) {
+      <app-seat
+        class="seat seat--{{ places[seat.place] }}"
+        [seat]="seat"
+        [isHighest]="seat.place === table().contract?.by"
+        (standIn)="standIn(seat.seat)"
+      />
+    }
+    @if (table().lastTrick.length > 0) {
+      <button type="button" class="pile quiet" popovertarget="last-trick">
+        <app-playing-card class="pile__card" aria-hidden="true" />
+        {{ texts.table.lastTrick }}
+      </button>
+      <div id="last-trick" class="lastTrick" popover (toggle)="cover($event)">
+        <h2>{{ texts.table.lastTrick }}</h2>
+        <app-trick [cards]="table().lastTrick" />
+        <button type="button" class="lastTrick__close" popovertarget="last-trick" popovertargetaction="hide">
+          {{ texts.common.close }}
+        </button>
+      </div>
+    }
+    @if (announced(); as text) {
+      <app-announcement [text]="text" animate.leave="announcement--leaving" />
+    }
+  </main>
+
+  <div class="prompt" [inert]="isCovered()" [class.prompt--mine]="table().isMyTurn" role="status">
+    @if (clearText(); as text) {
+      <button type="button" class="prompt__clear primary" (click)="clear()">{{ text }}</button>
+    } @else {
+      <span><app-bid-text [text]="prompt()" [bid]="table().contract?.bid ?? null" /></span>
+      @if (table().millisecondsLeft; as milliseconds) {
+        <app-countdown [milliseconds]="milliseconds" />
+      }
+    }
+  </div>
+
+  @if (isBidding()) {
+    <app-bidding-panel class="panel" [inert]="isCovered()" [table]="table()" [hasDoubling]="hasDoubling()" (answered)="answer($event)" />
+  }
+
+  <app-hand class="hand" [inert]="isCovered()" [hand]="table().hand" [isMyTurn]="canPlay()" (played)="answer($event)" />
+
+  @if (table().result; as result) {
+    <app-round-result
+      [result]="result"
+      [contract]="table().contract"
+      [by]="bidderInResult()"
+      [score]="table().score"
+      [target]="table().target"
+      [isReady]="room().isReady"
+      [waitingFor]="room().waitingFor"
+      (goOn)="goOn()"
+      (toSetup)="toSetup.emit()"
+      (toLobby)="goHome()"
+    />
+  }
+</div>

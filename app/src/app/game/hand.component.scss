@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+// Every card but the last may shrink, its picture sticks out to the right: so nine cards always fit, and few lie open.
+.hand {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--card-width) * 1.5625 + 22px);
+  padding: 18px calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left));
+}
+
+.handCard {
+  // A layer of its own: otherwise the darkened cards lie over their playable neighbours.
+  isolation: isolate;
+  flex: 0 1 var(--card-width);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  transition: transform 0.12s ease-out;
+
+  &:last-child {
+    flex-shrink: 0;
+  }
+
+  &:disabled {
+    opacity: 1;
+  }
+
+  &--blocked app-playing-card {
+    filter: brightness(0.62);
+  }
+
+  &--lifted {
+    transform: translateY(-18px);
+
+    app-playing-card {
+      outline: 3px solid var(--gold);
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      transform: translateY(-12px);
+    }
+  }
+}
+
+.hint {
+  height: 1.4em;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--on-felt-soft);
+
+  @media (hover: hover) {
+    display: none;
+  }
+}

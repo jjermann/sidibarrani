@@ -1,0 +1,17 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SidiBarrani.Game\SidiBarrani.Game.csproj" />
+    <ProjectReference Include="..\..\src\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+    <ProjectReference Include="..\..\src\SidiBarrani.Server\SidiBarrani.Server.csproj" />
+    <ProjectReference Include="..\..\src\SidiBarrani.Training\SidiBarrani.Training.csproj" />
+  </ItemGroup>
+
+</Project>

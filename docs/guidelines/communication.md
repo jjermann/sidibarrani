@@ -1,0 +1,20 @@
+# Communication (reviews & answers)
+
+Project-agnostic: the same rules for every project. Anything that names a product's features, audiences or
+language policy belongs in that project's own docs, not in this file.
+
+Whoever reads a reply, a review or a ticket text has not followed the work: they have not seen the code that was read,
+the options that were dropped or the labels made up on the way, and they read it once, between other things. The forms
+below have worked for that reader. They serve the reader: where one would not help in the case at hand, do what does.
+
+- When a message brings numbered points or questions, answer each one where it stands and open with a few words that say which point it is, so that the answer reads without scrolling back. A point that leads to no change still gets its line, with the reason; none is dropped silently.
+- If user input appears truncated or lost, say so **at the top of the reply**, not buried at the end.
+- Large reviews/notes: prefer exchanging them as files in the repo (no message size limit); offer this proactively.
+- Explanations are layered and self-contained — context before detail, like a paper's introduction before its proof: first what it means for the user (business), then how it works today and how it would work afterwards (the concept, before → after), then the details (files, lines, numbers), marked as details. A thing is named by its code term and its UI word before it is used, and a number or a label (a ticket, a finding, a step of a plan) comes with a few words that say what it is; a change is shown with a concrete example before → after (code, text, or a sketch — geometry and flows are drawn in ASCII); a technically correct explanation that needs the reader to know the code is not an explanation.
+- What the reader has to judge comes first, so that they can judge it without opening the code; details they only need for information are segmented off and marked as such. A before → after, in code too, often explains best; a bare list of code changes does not, and a complete but flat text hides what matters.
+- A report of changes for review (a branch, a polish round, a finished ticket) is read in one pass: a short overview; the reader's own questions, each answered where it is asked, the answer first and then the evidence; the other changes worth a look, each once, under a plain-words heading, with a sentence or two of meaning, the change as a `diff` block of the real code (blank lines kept, cuts marked `…`) and why it is safe; mechanical changes in one paragraph; open points and decisions last. Tables, labels like A3 and references between sections make the reader jump back and forth; a diff in place shows what changed.
+- A point that comes back in a later message (an open decision, a follow-up question) brings along as much context as the reader needs to place it: usually a sentence or two on what it is about and what was said so far, then what is new; a few words are enough for what was settled a message ago. The reader does not keep the earlier messages in mind, and a name like "the toolbar lookup" alone says nothing a day later.
+- A finding or a question about existing code reads best in the terms the code and its docs already use: the concept as the docs describe it (and which part of it does not matter here), the part that does by its names in the code, the exact code, what it does in one sentence, then the question. In short: "The docs describe X as …; of it, only Y matters here. Y is decided in `toY()`: (the code). It does Z, so that … Is that intended, or should it …?" A new word for something the code already names makes it harder to follow, not easier.
+- Try to reflect on next steps and list open questions/decisions at the end.
+- If something is unclear, ask. Do not guess and do not silently pick.
+- Don't implementation-hide changes (e.g. new pattern, deviations from existing patterns, new dependencies/permissions/etc), surface the changes in the summary and/or ask

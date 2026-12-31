@@ -1,0 +1,66 @@
+<main class="setup">
+  <header class="setup__header">
+    <h1>{{ title() }}</h1>
+    <button type="button" (click)="share()">{{ texts.setup.share }}</button>
+  </header>
+
+  <section>
+    <div class="seats">
+      @for (row of seats(); track row.seat) {
+        <article
+          class="seatCard seatCard--{{ places[row.place] }}"
+          [class.seatCard--mine]="row.isMe"
+          [class.seatCard--free]="row.kind === 'Nobody'"
+        >
+          <div class="seatCard__title">
+            <strong>{{ row.title }}</strong>
+            @if (row.isReady) {
+              <span class="seatCard__ready" [attr.aria-label]="texts.setup.isReady">✓</span>
+            }
+          </div>
+          @if (row.hint) {
+            <span class="seatCard__hint">{{ row.hint }}</span>
+          }
+          @if (row.canSit) {
+            <button type="button" (click)="sit(row.seat)">{{ texts.setup.sitHere }}</button>
+            @if (row.canPutAi) {
+              <button type="button" class="quiet" (click)="putAi(row.seat, 'Strong')">{{ texts.setup.addAi }}</button>
+            }
+          }
+          @if (row.level; as level) {
+            <select [attr.aria-label]="texts.setup.level" [value]="level" (change)="changeLevel(row.seat, $event)">
+              @for (option of levels; track option) {
+                <option [value]="option" [selected]="option === level">{{ texts.levels[option] }}</option>
+              }
+            </select>
+          }
+          @if (row.canClear) {
+            <button type="button" class="seatCard__remove quiet" [attr.aria-label]="row.removeLabel" (click)="clear(row.seat)">×</button>
+          }
+        </article>
+      }
+    </div>
+    <p class="setup__teams">{{ texts.setup.teams }}</p>
+    @if (room().isSeated && room().hasFreeSeat) {
+      <button type="button" class="setup__fill" (click)="fillWithAi()">{{ texts.setup.fillWithAi }}</button>
+    }
+  </section>
+
+  @if (room().isSeated) {
+    <section class="pace">
+      <h2>{{ texts.pace.title }}</h2>
+      <app-pace-editor [code]="room().code" [pace]="room().pace" />
+    </section>
+  }
+
+  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="room().isSeated" (changed)="changeRules($event)" />
+
+  <button type="button" class="quiet" (click)="leave()">{{ texts.setup.leave }}</button>
+</main>
+
+<footer class="bar">
+  <span class="bar__status" role="status">{{ status() }}</span>
+  <button type="button" [class.primary]="!room().isReady" [disabled]="!room().isSeated" (click)="toggleReady()">
+    {{ room().isReady ? texts.setup.notReady : texts.setup.ready }}
+  </button>
+</footer>

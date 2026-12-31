@@ -1,0 +1,8 @@
+dist/
+.angular/
+coverage/
+src/app/api/schema.ts
+openapi.json
+package-lock.json
+playwright-report/
+test-results/

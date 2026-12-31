@@ -1,0 +1,42 @@
+<main class="lobby">
+  <header>
+    <h1>{{ texts.common.appName }}</h1>
+    <p class="claim">{{ texts.lobby.claim }}</p>
+  </header>
+
+  <label class="name">
+    <span>{{ texts.lobby.name }}</span>
+    <input
+      type="text"
+      autocomplete="nickname"
+      maxlength="20"
+      enterkeyhint="done"
+      [placeholder]="texts.lobby.namePlaceholder"
+      [value]="me.name()"
+      (input)="rename($event)"
+    />
+  </label>
+
+  <div class="starts">
+    <button type="button" class="start primary" [disabled]="isBusy()" (click)="playAlone()">
+      <span class="start__title">{{ texts.lobby.alone }}</span>
+      <span class="start__hint">{{ texts.lobby.aloneHint }}</span>
+    </button>
+    <button type="button" class="start" [disabled]="isBusy()" (click)="openRoom()">
+      <span class="start__title">{{ texts.lobby.friends }}</span>
+      <span class="start__hint">{{ texts.lobby.friendsHint }}</span>
+    </button>
+  </div>
+
+  <section class="rooms">
+    <h2>{{ texts.lobby.openTables }}</h2>
+    @for (room of openRooms(); track room.code) {
+      <button type="button" class="roomRow" (click)="goTo(room.code)">
+        <span class="roomRow__names">{{ room.names }}</span>
+        <span class="roomRow__state">{{ room.state }}</span>
+      </button>
+    } @empty {
+      <p class="empty">{{ texts.lobby.noTables }}</p>
+    }
+  </section>
+</main>

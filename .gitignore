@@ -1,5 +1,33 @@
-.vscode
-*/bin
-*/obj
-*~
-.vs
+# .NET
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.user
+.vs/
+
+# Angular
+node_modules/
+dist/
+.angular/
+coverage/
+.vitest-attachments/
+.vitest/
+__screenshots__/
+
+# End-to-end tests
+test-results/
+playwright-report/
+
+# Editors and systems
+.idea/
+.DS_Store
+.aspire/
+
+# Private decks stay on this machine (docs/architecture.md → Card decks)
+decks/*.local/
+
+# Settings of one developer
+.claude/settings.local.json
+*.local.md
+

@@ -1,0 +1,37 @@
+<section class="rules">
+  <h2>{{ texts.rules.title }}</h2>
+  <div class="presets" role="group" [attr.aria-label]="texts.rules.title">
+    <button type="button" [class.primary]="preset() === 'House'" [disabled]="!isEditable()" (click)="choose('house')">
+      {{ texts.rules.house }}
+    </button>
+    <button type="button" [class.primary]="preset() === 'Published'" [disabled]="!isEditable()" (click)="choose('published')">
+      {{ texts.rules.published }}
+    </button>
+    @if (preset() === 'Custom') {
+      <span class="presets__custom">{{ texts.rules.custom }}</span>
+    }
+  </div>
+
+  <details>
+    <summary>{{ texts.rules.adjust }}</summary>
+    @for (group of groups(); track group.title) {
+      <fieldset [disabled]="!isEditable()">
+        <legend>{{ group.title }}</legend>
+        @for (row of group.rows; track row.key) {
+          <label class="option" [class.option--wide]="row.options.length > 0">
+            <span>{{ row.label }}</span>
+            @if (row.options.length > 0) {
+              <select [value]="row.value" (change)="select(row, $event)">
+                @for (option of row.options; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === row.value">{{ option.label }}</option>
+                }
+              </select>
+            } @else {
+              <input type="checkbox" role="switch" [checked]="row.isOn" (change)="toggle(row, $event)" />
+            }
+          </label>
+        }
+      </fieldset>
+    }
+  </details>
+</section>

@@ -1,0 +1,32 @@
+using System;
+using SidiBarrani.Game.Rooms;
+
+namespace SidiBarrani.Server.Rooms;
+
+/// <summary>Everything that takes time, at normal speed. The game itself knows no clock.</summary>
+public sealed class RoomOptions
+{
+    /// <summary>How long an AI waits before it answers, however long it thought: its pace tells nothing.</summary>
+    public required TimeSpan AiPause { get; init; }
+
+    /// <summary>How long a full trick lies on the table, unless it is put away by hand.</summary>
+    public required TimeSpan TrickPause { get; init; }
+
+    /// <summary>How long a person can think about a Sidi out of turn before "nothing" is assumed.</summary>
+    public required TimeSpan SidiPause { get; init; }
+
+    /// <summary>How long a connection can be gone before its person counts as away: reloading the page is not leaving.</summary>
+    public required TimeSpan AwayAfter { get; init; }
+
+    /// <summary>How long a room stays when nobody is there.</summary>
+    public required TimeSpan EmptyRoomLife { get; init; }
+}
+
+public static class Speeds
+{
+    extension(Speed speed)
+    {
+        /// <summary>By how much the AIs and a full trick take longer or shorter. A person always has the same time.</summary>
+        public double Factor => speed switch { Speed.Slow => 1.6, Speed.Fast => 0.5, _ => 1 };
+    }
+}

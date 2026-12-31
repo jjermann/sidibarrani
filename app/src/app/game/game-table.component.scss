@@ -1,0 +1,205 @@
+.table {
+  display: grid;
+  // minmax: the hand has to shrink to the screen, not the screen to grow with the hand.
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'score' 'felt' 'prompt' 'panel' 'hand';
+  height: 100dvh;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.score {
+  position: relative;
+  grid-area: score;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 54px;
+  padding: calc(4px + env(safe-area-inset-top)) 56px 4px 16px;
+  background: rgb(0 0 0 / 22%);
+  font-variant-numeric: tabular-nums;
+
+  &__team {
+    display: grid;
+    line-height: 1.15;
+
+    &:last-of-type {
+      text-align: right;
+    }
+
+    strong {
+      font-size: 1.35rem;
+    }
+  }
+
+  &__name {
+    color: var(--on-felt-soft);
+    font-size: 0.8rem;
+  }
+
+  &__menu {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+  }
+}
+
+.felt {
+  position: relative;
+  grid-area: felt;
+  min-height: 0;
+  overflow: clip;
+  // The cards of a trick take their size and their way from it.
+  container-type: size;
+}
+
+app-trick {
+  isolation: isolate;
+}
+
+.seat {
+  position: absolute;
+  z-index: 1;
+  max-width: 36%;
+
+  &--partner {
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &--left {
+    top: 50%;
+    left: 8px;
+    justify-items: start;
+    transform: translateY(-50%);
+  }
+
+  &--right {
+    top: 50%;
+    right: 8px;
+    justify-items: end;
+    transform: translateY(-50%);
+  }
+
+  // While cards are played the own one lies here, and whose turn it is stands right below.
+  &--me {
+    display: none;
+
+    .table--bidding & {
+      bottom: 4px;
+      left: 50%;
+      display: grid;
+      max-width: none;
+      transform: translateX(-50%);
+    }
+  }
+}
+
+.pile {
+  position: absolute;
+  z-index: 1;
+  bottom: 2px;
+  left: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 0.85rem;
+
+  &__card {
+    --card-width: 20px;
+  }
+}
+
+.lastTrick {
+  width: min(92vw, 380px);
+  height: min(80dvh, 400px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: radial-gradient(circle, var(--felt-light), var(--felt));
+  color: inherit;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+  container-type: size;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 40%);
+  }
+
+  h2 {
+    font-size: 1rem;
+  }
+
+  &__close {
+    position: absolute;
+    z-index: 3;
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+.announcement--leaving {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.prompt {
+  grid-area: prompt;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: center;
+
+  &--mine {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  &__clear {
+    min-height: 44px;
+  }
+}
+
+.panel {
+  grid-area: panel;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 2px 14px 0;
+}
+
+.hand {
+  grid-area: hand;
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+
+// A phone on its side: the table on the left, what to say on the right, down to the edge while there is much to say.
+@media (height < 520px) and (orientation: landscape) {
+  .table {
+    --card-width: 58px;
+
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'score score' 'felt prompt' 'hand hand';
+    max-width: none;
+
+    &--bidding {
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'score score' 'felt prompt' 'felt panel' 'hand panel';
+    }
+
+    &:not(&--bidding) .seat--partner {
+      left: 66%;
+    }
+  }
+
+  .panel {
+    align-self: start;
+  }
+}

@@ -1,0 +1,74 @@
+:host {
+  display: grid;
+  gap: 8px;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  min-height: 50px;
+}
+
+.type {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  justify-items: center;
+  min-height: 50px;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+
+  &:not(&--chosen, :disabled) {
+    opacity: 0.72;
+  }
+
+  &--chosen {
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+
+  &__name {
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
+}
+
+.points {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 8px;
+  align-items: center;
+
+  button {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  &__value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+}
+
+.decide {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 8px;
+
+  button {
+    padding: 0 4px;
+    line-height: 1.2;
+  }
+}
+
+// An offer, not an announcement: a called Sidi is a filled stamp, this is only an outline until it is meant.
+.double:not(.danger) {
+  border: 2px dashed var(--danger);
+  background: transparent;
+  color: var(--danger-soft);
+}

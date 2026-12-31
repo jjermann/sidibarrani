@@ -1,0 +1,17 @@
+<button type="button" class="open quiet" popovertarget="table-menu" [attr.aria-label]="texts.table.menu">☰</button>
+<div id="table-menu" class="menu" popover (toggle)="tellCover($event)">
+  <app-pace-editor [code]="room().code" [pace]="room().pace" />
+  <label class="option">
+    <span>{{ texts.table.sounds }}</span>
+    <input type="checkbox" role="switch" [checked]="hasSounds()" (change)="toggleSounds()" />
+  </label>
+  <label class="option">
+    <span>{{ texts.table.deck }}</span>
+    <select (change)="chooseDeck($event)">
+      @for (choice of deckChoices(); track choice.key) {
+        <option [value]="choice.key" [selected]="choice.key === deck()">{{ choice.name }}</option>
+      }
+    </select>
+  </label>
+  <button type="button" class="danger" (click)="leave.emit()">{{ texts.table.leave }}</button>
+</div>

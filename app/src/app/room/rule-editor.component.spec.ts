@@ -1,0 +1,63 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Locator, page, userEvent } from 'vitest/browser';
+import { RuleSet } from '../api/types';
+import { createExampleRules } from '../testing/example-factories';
+import { press } from '../testing/page';
+import { createRoomApiStub } from '../testing/room-api.stub';
+import { RuleEditorComponent } from './rule-editor.component';
+
+describe('RuleEditorComponent', () => {
+  let fixture: ComponentFixture<RuleEditorComponent>;
+  let changes: RuleSet[];
+
+  beforeEach(async () => {
+    changes = [];
+    TestBed.configureTestingModule({ providers: [createRoomApiStub().provider] });
+    fixture = TestBed.createComponent(RuleEditorComponent);
+    fixture.componentRef.setInput('rules', createExampleRules());
+    fixture.componentRef.setInput('preset', 'House');
+    fixture.componentRef.setInput('isEditable', true);
+    fixture.componentInstance.changed.subscribe((rules: RuleSet) => changes.push(rules));
+    await fixture.whenStable();
+  });
+
+  async function openSettings(): Promise<void> {
+    await press(page.getByText('Regeln anpassen'));
+  }
+
+  it('should take a whole preset with one touch', async () => {
+    await press(page.getByRole('button', { name: 'Offiziell' }));
+
+    expect(changes).toEqual([createExampleRules({ counting: 'Points', multiplies: 'BidOnly' })]);
+  });
+
+  it('should send a number as a number and a choice by its name', async () => {
+    await openSettings();
+
+    await userEvent.selectOptions(page.getByRole('combobox', { name: 'Schritte beim Bieten' }), '5');
+    await userEvent.selectOptions(page.getByRole('combobox', { name: 'Schreiben' }), 'genaue Punkte');
+
+    expect(changes).toEqual([createExampleRules({ bidStep: 5 }), createExampleRules({ counting: 'Points' })]);
+  });
+
+  it('should show what is in force until the server agrees', async () => {
+    const step: Locator = page.getByRole('combobox', { name: 'Schritte beim Bieten' });
+    const noTrump: Locator = page.getByRole('switch', { name: 'Obenabe und Undenufe' });
+    await openSettings();
+
+    await userEvent.selectOptions(step, '5');
+    await press(noTrump);
+
+    expect(changes.length).toBe(2);
+    await expect.element(step).toHaveValue('10');
+    await expect.element(noTrump).toBeChecked();
+  });
+
+  it('should only show the rules to somebody without a seat', async () => {
+    fixture.componentRef.setInput('isEditable', false);
+    await openSettings();
+
+    await expect.element(page.getByRole('button', { name: 'Hausregeln' })).toBeDisabled();
+    await expect.element(page.getByRole('combobox', { name: 'Schreiben' })).toBeDisabled();
+  });
+});

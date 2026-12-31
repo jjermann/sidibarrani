@@ -1,0 +1,1874 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "SidiBarrani.Server | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/decks": {
+      "get": {
+        "tags": [
+          "Decks"
+        ],
+        "operationId": "ListDecks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Deck"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "tags": [
+          "Rules"
+        ],
+        "operationId": "GetRules",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleCatalogScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ListRooms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "OpenRoom",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenRoomRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOpened"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/stream": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "WatchRooms",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RoomSummary"
+                      }
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/alone": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "PlayAlone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayAloneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomOpened"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "GetRoom",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomScreen"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/stream": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "WatchRoom",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/RoomScreen"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/me": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "Sit",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "Leave",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/me/ready": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "GetReady",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/me/answers": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "Answer",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/table/clear": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ClearTable",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearTableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/pace": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ChangePace",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/rules": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ChangeRules",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/seats/{seat}/ai": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "PutAi",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 3,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/seats/fill": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "FillWithAi",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/seats/{seat}": {
+      "delete": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ClearSeat",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 3,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/seats/{seat}/stand-in": {
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "StandIn",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 3,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AfterPassing": {
+        "enum": [
+          "MayBidAgain",
+          "OutForThisRound"
+        ]
+      },
+      "AiLevel": {
+        "enum": [
+          "Beginner",
+          "Good",
+          "Strong"
+        ]
+      },
+      "AiRequest": {
+        "required": [
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AiLevel"
+          }
+        }
+      },
+      "AnswerKind": {
+        "enum": [
+          "Card",
+          "Pass",
+          "Nothing",
+          "Sidi",
+          "Barrani",
+          "Bid"
+        ]
+      },
+      "AnswerRequest": {
+        "required": [
+          "answer",
+          "moment"
+        ],
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moment": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Bid": {
+        "required": [
+          "points",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/GameType"
+          }
+        }
+      },
+      "BidChoice": {
+        "required": [
+          "steps",
+          "startWith"
+        ],
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BidStep"
+            }
+          },
+          "startWith": {
+            "$ref": "#/components/schemas/GameType"
+          }
+        }
+      },
+      "BidStep": {
+        "required": [
+          "points",
+          "types"
+        ],
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypedAnswer"
+            }
+          }
+        }
+      },
+      "BothReachTarget": {
+        "enum": [
+          "RoundWinner",
+          "HigherScore"
+        ]
+      },
+      "CallScreen": {
+        "required": [
+          "number",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AnswerKind"
+          }
+        }
+      },
+      "ClearTableRequest": {
+        "required": [
+          "moment"
+        ],
+        "type": "object",
+        "properties": {
+          "moment": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ContractScreen": {
+        "required": [
+          "bid",
+          "by",
+          "doubled",
+          "doubledBy"
+        ],
+        "type": "object",
+        "properties": {
+          "bid": {
+            "$ref": "#/components/schemas/Bid"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "doubled": {
+            "$ref": "#/components/schemas/Doubling"
+          },
+          "doubledBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Place"
+              }
+            ]
+          }
+        }
+      },
+      "Counting": {
+        "enum": [
+          "Tens",
+          "Points"
+        ]
+      },
+      "Deck": {
+        "required": [
+          "key",
+          "name",
+          "origin",
+          "licence"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          }
+        }
+      },
+      "Doubling": {
+        "enum": [
+          "None",
+          "Sidi",
+          "SidiAndBarrani"
+        ]
+      },
+      "ElevenInUndenufe": {
+        "enum": [
+          "Six",
+          "Ace"
+        ]
+      },
+      "FirstCard": {
+        "enum": [
+          "Opener",
+          "HighestBidder"
+        ]
+      },
+      "GameType": {
+        "enum": [
+          "Hearts",
+          "Spades",
+          "Diamonds",
+          "Clubs",
+          "Obenabe",
+          "Undenufe"
+        ]
+      },
+      "General": {
+        "enum": [
+          "None",
+          "WhenBid",
+          "Always"
+        ]
+      },
+      "HandCard": {
+        "required": [
+          "card",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "answer": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HolderKind": {
+        "enum": [
+          "Nobody",
+          "Person",
+          "Ai"
+        ]
+      },
+      "Multiplies": {
+        "enum": [
+          "WholeResult",
+          "BidOnly"
+        ]
+      },
+      "NobodyBids": {
+        "enum": [
+          "NextSeatOpens",
+          "SameSeatOpens"
+        ]
+      },
+      "OpenRoomRequest": {
+        "required": [
+          "isListed"
+        ],
+        "type": "object",
+        "properties": {
+          "isListed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Pace": {
+        "required": [
+          "speed",
+          "clearByHand"
+        ],
+        "type": "object",
+        "properties": {
+          "speed": {
+            "$ref": "#/components/schemas/Speed"
+          },
+          "clearByHand": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Place": {
+        "enum": [
+          "Me",
+          "Right",
+          "Partner",
+          "Left"
+        ]
+      },
+      "PlayAloneRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Question": {
+        "enum": [
+          "None",
+          "Speak",
+          "SidiOrNothing",
+          "BarraniOrNothing",
+          "PlayCard"
+        ]
+      },
+      "ReadyRequest": {
+        "required": [
+          "isReady"
+        ],
+        "type": "object",
+        "properties": {
+          "isReady": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResultLine": {
+        "required": [
+          "kind",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ScoreLineKind"
+          },
+          "points": {
+            "$ref": "#/components/schemas/UsAndThem"
+          }
+        }
+      },
+      "ResultScreen": {
+        "required": [
+          "isMade",
+          "isRoundWon",
+          "lines",
+          "written",
+          "hasWon"
+        ],
+        "type": "object",
+        "properties": {
+          "isMade": {
+            "type": "boolean"
+          },
+          "isRoundWon": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultLine"
+            }
+          },
+          "written": {
+            "$ref": "#/components/schemas/UsAndThem"
+          },
+          "hasWon": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "RoomOpened": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "RoomScreen": {
+        "required": [
+          "code",
+          "rules",
+          "preset",
+          "pace",
+          "isSeated",
+          "isReady",
+          "hasFreeSeat",
+          "waitingFor",
+          "seats",
+          "table"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RuleSet"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/RulePreset"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          },
+          "isSeated": {
+            "type": "boolean"
+          },
+          "isReady": {
+            "type": "boolean"
+          },
+          "hasFreeSeat": {
+            "type": "boolean"
+          },
+          "waitingFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeatScreen"
+            }
+          },
+          "table": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TableScreen"
+              }
+            ]
+          }
+        }
+      },
+      "RoomSummary": {
+        "required": [
+          "code",
+          "names",
+          "freeSeats",
+          "isPlaying"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "freeSeats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isPlaying": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RuleCatalogScreen": {
+        "required": [
+          "house",
+          "published",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "house": {
+            "$ref": "#/components/schemas/RuleSet"
+          },
+          "published": {
+            "$ref": "#/components/schemas/RuleSet"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleOption"
+            }
+          }
+        }
+      },
+      "RuleGroup": {
+        "enum": [
+          "Bidding",
+          "Doubling",
+          "Play",
+          "Scoring",
+          "End"
+        ]
+      },
+      "RuleOption": {
+        "required": [
+          "key",
+          "group",
+          "isNumber",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/RuleGroup"
+          },
+          "isNumber": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RulePreset": {
+        "enum": [
+          "House",
+          "Published",
+          "Custom"
+        ]
+      },
+      "RuleSet": {
+        "required": [
+          "lowestBid",
+          "bidStep",
+          "noTrumpGames",
+          "bid157",
+          "matchBonus",
+          "general",
+          "afterPassing",
+          "nobodyBids",
+          "doubling",
+          "sidiChance",
+          "firstCard",
+          "undertrumping",
+          "elevenInUndenufe",
+          "counting",
+          "multiplies",
+          "biddersKeepPointsWhenFailed",
+          "othersKeepPointsAfterBarrani",
+          "target",
+          "bothReachTarget"
+        ],
+        "type": "object",
+        "properties": {
+          "lowestBid": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bidStep": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noTrumpGames": {
+            "type": "boolean"
+          },
+          "bid157": {
+            "type": "boolean"
+          },
+          "matchBonus": {
+            "type": "boolean"
+          },
+          "general": {
+            "$ref": "#/components/schemas/General"
+          },
+          "afterPassing": {
+            "$ref": "#/components/schemas/AfterPassing"
+          },
+          "nobodyBids": {
+            "$ref": "#/components/schemas/NobodyBids"
+          },
+          "doubling": {
+            "$ref": "#/components/schemas/Doubling"
+          },
+          "sidiChance": {
+            "$ref": "#/components/schemas/SidiChance"
+          },
+          "firstCard": {
+            "$ref": "#/components/schemas/FirstCard"
+          },
+          "undertrumping": {
+            "$ref": "#/components/schemas/Undertrumping"
+          },
+          "elevenInUndenufe": {
+            "$ref": "#/components/schemas/ElevenInUndenufe"
+          },
+          "counting": {
+            "$ref": "#/components/schemas/Counting"
+          },
+          "multiplies": {
+            "$ref": "#/components/schemas/Multiplies"
+          },
+          "biddersKeepPointsWhenFailed": {
+            "type": "boolean"
+          },
+          "othersKeepPointsAfterBarrani": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bothReachTarget": {
+            "$ref": "#/components/schemas/BothReachTarget"
+          }
+        }
+      },
+      "ScoreLineKind": {
+        "enum": [
+          "CardPoints",
+          "InTens",
+          "Forfeited",
+          "Bid",
+          "Doubled"
+        ]
+      },
+      "Seat": {
+        "type": "integer"
+      },
+      "SeatScreen": {
+        "required": [
+          "seat",
+          "place",
+          "kind",
+          "name",
+          "isMe",
+          "isPresent",
+          "isReady",
+          "hasStandIn",
+          "isAsked",
+          "level",
+          "lastCall",
+          "lastBid",
+          "playsFirst",
+          "canSit",
+          "canPutAi",
+          "canClear",
+          "canStandIn"
+        ],
+        "type": "object",
+        "properties": {
+          "seat": {
+            "$ref": "#/components/schemas/Seat"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HolderKind"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "isPresent": {
+            "type": "boolean"
+          },
+          "isReady": {
+            "type": "boolean"
+          },
+          "hasStandIn": {
+            "type": "boolean"
+          },
+          "isAsked": {
+            "type": "boolean"
+          },
+          "level": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AiLevel"
+              }
+            ]
+          },
+          "lastCall": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CallScreen"
+              }
+            ]
+          },
+          "lastBid": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Bid"
+              }
+            ]
+          },
+          "playsFirst": {
+            "type": "boolean"
+          },
+          "canSit": {
+            "type": "boolean"
+          },
+          "canPutAi": {
+            "type": "boolean"
+          },
+          "canClear": {
+            "type": "boolean"
+          },
+          "canStandIn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SidiChance": {
+        "enum": [
+          "InTurn",
+          "UntilNextSpeaks",
+          "UntilOwnPass"
+        ]
+      },
+      "SitRequest": {
+        "required": [
+          "name",
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/Seat"
+          }
+        }
+      },
+      "Speed": {
+        "enum": [
+          "Slow",
+          "Normal",
+          "Fast"
+        ]
+      },
+      "TableScreen": {
+        "required": [
+          "score",
+          "target",
+          "moment",
+          "question",
+          "isMyTurn",
+          "millisecondsLeft",
+          "contract",
+          "hand",
+          "trick",
+          "isTrickFull",
+          "lastTrick",
+          "pass",
+          "nothing",
+          "sidi",
+          "barrani",
+          "bids",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "score": {
+            "$ref": "#/components/schemas/UsAndThem"
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moment": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "question": {
+            "$ref": "#/components/schemas/Question"
+          },
+          "isMyTurn": {
+            "type": "boolean"
+          },
+          "millisecondsLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contract": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContractScreen"
+              }
+            ]
+          },
+          "hand": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandCard"
+            }
+          },
+          "trick": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrickCard"
+            }
+          },
+          "isTrickFull": {
+            "type": "boolean"
+          },
+          "lastTrick": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrickCard"
+            }
+          },
+          "pass": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "nothing": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sidi": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "barrani": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "bids": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BidChoice"
+              }
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResultScreen"
+              }
+            ]
+          }
+        }
+      },
+      "TrickCard": {
+        "required": [
+          "card",
+          "place",
+          "isWinning"
+        ],
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/Place"
+          },
+          "isWinning": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TypedAnswer": {
+        "required": [
+          "type",
+          "answer"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/GameType"
+          },
+          "answer": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Undertrumping": {
+        "enum": [
+          "OnlyWithNothingElse",
+          "WithoutLedSuit",
+          "Always"
+        ]
+      },
+      "UsAndThem": {
+        "required": [
+          "us",
+          "them"
+        ],
+        "type": "object",
+        "properties": {
+          "us": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "them": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Decks"
+    },
+    {
+      "name": "Rooms"
+    },
+    {
+      "name": "Rules"
+    }
+  ]
+}

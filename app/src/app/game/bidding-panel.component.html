@@ -1,0 +1,31 @@
+<div class="types">
+  @for (choice of types(); track choice.type) {
+    <button
+      type="button"
+      class="type"
+      [class.type--chosen]="choice.type === type()"
+      [attr.aria-pressed]="choice.type === type()"
+      [disabled]="!canPrepare()"
+      (click)="type.set(choice.type)"
+    >
+      <app-type-icon [type]="choice.type" />
+      <span class="type__name">{{ choice.name }}</span>
+    </button>
+  }
+</div>
+<div class="points">
+  <button type="button" [attr.aria-label]="texts.table.lower" [disabled]="!canLower()" (click)="move(-1)">−</button>
+  <output class="points__value">{{ points() }}</output>
+  <button type="button" [attr.aria-label]="texts.table.higher" [disabled]="!canRaise()" (click)="move(1)">+</button>
+</div>
+<div class="decide">
+  <button type="button" [disabled]="leaveIt() === null" (click)="say(leaveIt())">{{ leaveItText() }}</button>
+  <button type="button" class="primary" [disabled]="!canBid()" (click)="sayBid()">
+    <app-bid-text [text]="texts.table.bid" [bid]="bid()" />
+  </button>
+  @if (hasDoubling()) {
+    <button type="button" class="double" [class.danger]="isSure()" [disabled]="double() === null" (click)="sayDouble()">
+      {{ doubleText() }}
+    </button>
+  }
+</div>

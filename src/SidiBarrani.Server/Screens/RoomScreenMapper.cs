@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SidiBarrani.Game.Cards;
+using SidiBarrani.Game.Games;
+using SidiBarrani.Game.Rooms;
+using SidiBarrani.Game.Rounds;
+using SidiBarrani.Game.Rules;
+
+namespace SidiBarrani.Server.Screens;
+
+public static class RoomScreenMapper
+{
+    // Suits in alternating colours from left to right.
+    private static readonly Suit[] SuitOrder = [Suit.Spades, Suit.Hearts, Suit.Clubs, Suit.Diamonds];
+
+    /// <summary>What one person sees. How long the table still waits for them is no part of the game, so the server adds it.</summary>
+    public static RoomScreen Map(RoomView room, TimeSpan? left)
+    {
+        List<SeatScreen> seats = [.. room.Seats.Select(seat => MapSeat(room, seat)).OrderBy(seat => seat.Place)];
+
+        return new RoomScreen
+        {
+            Code = room.Code,
+            Rules = room.Rules,
+            Preset = room.Rules == RuleSet.House ? RulePreset.House : room.Rules == RuleSet.Published ? RulePreset.Published : RulePreset.Custom,
+            Pace = room.Pace,
+            IsSeated = room.Me is not null,
+            IsReady = seats.Any(seat => seat.IsMe && seat.IsReady),
+            HasFreeSeat = seats.Any(seat => seat.Kind == HolderKind.Nobody),
+            WaitingFor = [.. seats.Where(seat => seat is { Kind: HolderKind.Person, IsPresent: true, IsReady: false, IsMe: false }).Select(seat => seat.Name!)],
+            Seats = seats,
+            Table = room.Game is { } game ? MapTable(game, room.HasFullTrick, left) : null,
+        };
+    }
+
+    private static SeatScreen MapSeat(RoomView room, SeatInfo seat)
+    {
+        bool isSeated = room.Me is not null;
+        bool isAway = seat is { Kind: HolderKind.Person, IsPresent: false };
+        GameView? bidding = room.Game is { Question: not (Question.PlayCard or Question.None) } game ? game : null;
+        List<CallScreen> calls = [.. CallsOf(bidding, seat.Seat)];
+
+        return new SeatScreen
+        {
+            Seat = seat.Seat,
+            Place = PlaceOf(seat.Seat, room.Me ?? new Seat(0)),
+            Kind = seat.Kind,
+            Name = seat.Name,
+            IsMe = seat.Seat == room.Me,
+            IsPresent = seat.IsPresent,
+            IsReady = seat.IsReady,
+            HasStandIn = seat.HasStandIn,
+            IsAsked = room.Game?.Asked == seat.Seat,
+            Level = seat.Ai?.Level,
+            LastCall = calls.LastOrDefault(),
+            LastBid = bidding?.Calls.LastOrDefault(call => call.Seat == seat.Seat && call.Answer.Bid is not null).Answer.Bid,
+            PlaysFirst = bidding is not null && bidding.FirstLeader == seat.Seat,
+            CanSit = !room.IsPlaying && seat.Kind == HolderKind.Nobody,
+            CanPutAi = isSeated && !room.IsPlaying && seat.Kind != HolderKind.Person,
+            CanClear = isSeated && (isAway || (!room.IsPlaying && seat.Kind == HolderKind.Ai)),
+            CanStandIn = isSeated && room.IsPlaying && isAway && !seat.HasStandIn,
+        };
+    }
+
+    private static TableScreen MapTable(GameView game, bool hasFullTrick, TimeSpan? left)
+    {
+        List<Trick> away = [.. hasFullTrick ? game.Tricks.SkipLast(1) : game.Tricks];
+        bool isResultWaiting = game.Question == Question.None && hasFullTrick;
+
+        return new TableScreen
+        {
+            Score = Split(game, isResultWaiting ? game.Score.Minus(game.Results[^1]!.Score) : game.Score),
+            Target = game.Target,
+            Moment = game.Moment,
+            Question = game.Question,
+            IsMyTurn = game.Asked == game.Seat,
+            MillisecondsLeft = game.Asked == game.Seat && game.Question == Question.SidiOrNothing ? (int?)left?.TotalMilliseconds : null,
+            Contract = MapContract(game),
+            Hand = [.. Sorted(game.Hand).Select(card => new HandCard(card.Code, NumberOf(game, Answer.Play(card))))],
+            Trick = MapTrick(game, hasFullTrick ? game.Tricks[^1] : game.CurrentTrick),
+            IsTrickFull = hasFullTrick,
+            LastTrick = MapTrick(game, away.LastOrDefault()),
+            Pass = NumberOf(game, Answer.Pass),
+            Nothing = NumberOf(game, Answer.Nothing),
+            Sidi = NumberOf(game, Answer.Sidi),
+            Barrani = NumberOf(game, Answer.Barrani),
+            Bids = MapBids(game),
+            Result = game.Question == Question.None && !isResultWaiting ? MapResult(game) : null,
+        };
+    }
+
+    private static IEnumerable<CallScreen> CallsOf(GameView? bidding, Seat seat) =>
+        (bidding?.Calls ?? [])
+            .Select((call, index) => (call.Seat, Call: new CallScreen(index + 1, call.Answer.Kind)))
+            .Where(call => call.Seat == seat)
+            .Select(call => call.Call);
+
+    private static ContractScreen? MapContract(GameView game)
+    {
+        Seat? doubledBy = game.Calls.Where(call => call.Answer.Kind is AnswerKind.Sidi or AnswerKind.Barrani).Select(call => (Seat?)call.Seat).LastOrDefault();
+
+        return game.HighestBid is { } bid
+            ? new ContractScreen(bid, PlaceOf(game.HighestBidBy!.Value, game.Seat), game.Doubled, doubledBy is { } seat ? PlaceOf(seat, game.Seat) : null)
+            : null;
+    }
+
+    private static List<TrickCard> MapTrick(GameView game, Trick? trick) =>
+        trick is null
+            ? []
+            : [.. trick.Cards.Select((card, index) =>
+            {
+                Seat seat = new((trick.Leader.Number + index) % Seat.Count);
+
+                return new TrickCard(card.Code, PlaceOf(seat, game.Seat), seat == trick.BestBy);
+            })];
+
+    private static BidChoice? MapBids(GameView game)
+    {
+        List<BidStep> steps =
+        [
+            .. from answer in game.PossibleBids
+               let bid = answer.Bid!.Value
+               group new TypedAnswer(bid.Type, answer.Number) by bid.Points into step
+               select new BidStep(step.Key, [.. step]),
+        ];
+
+        return steps.Count == 0
+            ? null
+            : new BidChoice { Steps = steps, StartWith = (GameType)game.Hand.GroupBy(card => card.Suit).MaxBy(cards => cards.Count())!.Key };
+    }
+
+    private static ResultScreen MapResult(GameView game)
+    {
+        RoundResult? result = game.Results[^1];
+
+        return new ResultScreen
+        {
+            IsMade = result?.IsMade ?? false,
+            IsRoundWon = result?.Winner == game.Seat.Team,
+            Lines = [.. result is null ? [] : Scoring.LinesOf(game.Rules, result).Select(line => new ResultLine(line.Kind, Split(game, line.Points)))],
+            Written = Split(game, result?.Score ?? default),
+            HasWon = game.Winner is { } winner ? winner == game.Seat.Team : null,
+        };
+    }
+
+    private static Place PlaceOf(Seat seat, Seat me) => (Place)seat.StepsAfter(me);
+
+    private static UsAndThem Split(GameView game, TeamPoints points) => new(points.Of(game.Seat.Team), points.Of(game.Seat.Team.Other));
+
+    private static int? NumberOf(GameView game, Answer answer) => game.Allowed.Contains(answer) ? answer.Number : null;
+
+    private static IEnumerable<Card> Sorted(IReadOnlyList<Card> hand) =>
+        hand.OrderBy(card => Array.IndexOf(SuitOrder, card.Suit)).ThenBy(card => card.Rank);
+}

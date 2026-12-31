@@ -1,0 +1,98 @@
+import { expect, Locator, Page } from '@playwright/test';
+import { TEXTS } from '../../src/app/texts/texts';
+
+const CARDS_PER_HAND: number = 9;
+const ENABLED: { disabled: false } = { disabled: false };
+const NEXT_LOOK_MS: number = 1000;
+
+/** What somebody does before anything else, whenever it is possible. */
+export type Wish = 'bid' | 'sidi' | null;
+
+/** The table during a game, as one person sees and touches it. */
+export class TablePage {
+  /** What counts: the score, the highest bid, whether it is doubled. */
+  public readonly head: Locator;
+  public readonly felt: Locator;
+  public readonly hand: Locator;
+  public readonly bidding: Locator;
+  public readonly result: Locator;
+  public readonly clearTrick: Locator;
+  public readonly lastTrick: Locator;
+  private readonly leaveIt: Locator;
+  private readonly bid: Locator;
+  private readonly sidi: Locator;
+  private readonly sayAgain: Locator;
+  private readonly playable: Locator;
+  private readonly tapAgain: Locator;
+
+  private constructor(
+    private readonly page: Page,
+    private readonly isTouch: boolean,
+  ) {
+    this.head = page.getByRole('banner');
+    this.felt = page.getByRole('main');
+    this.hand = page.getByRole('group', { name: TEXTS.table.hand });
+    this.bidding = page.getByRole('group', { name: TEXTS.table.bidding });
+    this.result = page.getByRole('dialog');
+    this.clearTrick = page.getByRole('button', { name: /wegräumen$/ });
+    this.lastTrick = page.getByRole('button', { name: TEXTS.table.lastTrick });
+    this.leaveIt = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.Pass}|${TEXTS.calls.Nothing})$`), ...ENABLED });
+    this.bid = this.bidding.getByRole('button', { name: /bieten$/, ...ENABLED }).last();
+    this.sidi = this.bidding.getByRole('button', { name: TEXTS.calls.saySidi, ...ENABLED });
+    this.sayAgain = this.bidding.getByRole('button', { name: TEXTS.calls.sayAgain });
+    this.playable = this.hand.getByRole('button', ENABLED);
+    this.tapAgain = page.getByText(TEXTS.table.tapAgain);
+  }
+
+  public static async of(page: Page): Promise<TablePage> {
+    const table: TablePage = new TablePage(page, await page.evaluate(() => !matchMedia('(hover: hover)').matches));
+    await expect(table.hand.getByRole('button')).toHaveCount(CARDS_PER_HAND);
+
+    return table;
+  }
+
+  public async playRound(): Promise<void> {
+    await this.playUntil(this.result);
+  }
+
+  /** Does what is possible, the wish first, otherwise as little as possible, until `goal` is there. */
+  public async playUntil(goal: Locator, wish: Wish = null): Promise<void> {
+    while (!(await goal.isVisible())) {
+      await goal.or(this.clearTrick).or(this.leaveIt).or(this.bid).or(this.sidi).or(this.playable).first().waitFor();
+
+      // Somebody else may have been faster than this hand: then look again.
+      await this.act(wish).catch(() => undefined);
+    }
+  }
+
+  /** Opens the last trick and gives back what one sees then. */
+  public async lookAtLastTrick(): Promise<Locator> {
+    await this.lastTrick.click();
+
+    return this.page.locator('[popover]').filter({ hasText: TEXTS.table.lastTrick });
+  }
+
+  private async act(wish: Wish): Promise<void> {
+    if (await this.clearTrick.isVisible()) {
+      await this.touch(this.clearTrick);
+    } else if (wish === 'bid' && (await this.bid.isVisible())) {
+      await this.touch(this.bid);
+    } else if (wish === 'sidi' && (await this.sidi.isVisible())) {
+      await this.touch(this.sidi);
+      await this.touch(this.sayAgain);
+    } else if (await this.leaveIt.isVisible()) {
+      await this.touch(this.leaveIt);
+    } else if (await this.playable.first().isVisible()) {
+      await this.touch(this.playable.first());
+
+      if (this.isTouch) {
+        await expect(this.tapAgain).toBeVisible({ timeout: NEXT_LOOK_MS });
+        await this.touch(this.playable.first());
+      }
+    }
+  }
+
+  private async touch(what: Locator): Promise<void> {
+    await what.click({ timeout: NEXT_LOOK_MS });
+  }
+}

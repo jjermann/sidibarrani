@@ -1,0 +1,172 @@
+// The look of the whole app: a green table, warm paper, one gold accent. Components take their colours from here.
+:root {
+  --felt: #12382a;
+  --felt-light: #1c5a43;
+  --paper: #fbf7ec;
+  --ink: #1d2320;
+  --on-felt: #f3efe2;
+  --on-felt-soft: #b9cdbf;
+  --gold: #f0c24b;
+  --red: #c8102e;
+  --danger: #d8412f;
+  --danger-soft: #ff9d8f;
+  --line: rgb(255 255 255 / 14%);
+  --radius: 14px;
+  --card-width: clamp(62px, 18.5vw, 112px);
+
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(circle at 50% 35%, var(--felt-light), var(--felt) 75%) fixed;
+  color: var(--on-felt);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 10%);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.primary {
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+
+.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--on-felt-soft);
+}
+
+input[type='text'],
+select {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 22%);
+}
+
+input[role='switch'] {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  border-radius: 15px;
+  background: rgb(0 0 0 / 35%);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 3px;
+    border-radius: 50%;
+    background: var(--on-felt);
+    transition: transform 0.15s;
+  }
+
+  &:checked {
+    background: var(--gold);
+
+    &::before {
+      transform: translateX(22px);
+    }
+  }
+}
+
+// One setting: what it is on the left, its value on the right.
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+
+  select {
+    width: auto;
+    max-width: 62%;
+  }
+}
+
+// A called Sidi or Barrani looks like nothing else: whoever sees it knows that the round is doubled.
+.stamp {
+  display: inline-block;
+  padding: 0.05em 0.45em;
+  border: 0.1em solid var(--paper);
+  border-radius: 0.3em;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

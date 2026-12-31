@@ -1,0 +1,38 @@
+import { components } from './schema';
+
+type Schemas = components['schemas'];
+
+export type RoomScreen = Schemas['RoomScreen'];
+export type SeatScreen = Schemas['SeatScreen'];
+export type TableScreen = Schemas['TableScreen'];
+export type HandCard = Schemas['HandCard'];
+export type BidChoice = Schemas['BidChoice'];
+export type BidStep = Schemas['BidStep'];
+export type TypedAnswer = Schemas['TypedAnswer'];
+export type TrickCard = Schemas['TrickCard'];
+export type CallScreen = Schemas['CallScreen'];
+export type ContractScreen = Schemas['ContractScreen'];
+export type Place = Schemas['Place'];
+export type Doubling = Schemas['Doubling'];
+export type ResultScreen = Schemas['ResultScreen'];
+export type ResultLine = Schemas['ResultLine'];
+export type UsAndThem = Schemas['UsAndThem'];
+export type RoomSummary = Schemas['RoomSummary'];
+export type GameType = Schemas['GameType'];
+export type Bid = Schemas['Bid'];
+export type Pace = Schemas['Pace'];
+export type Speed = Schemas['Speed'];
+export type RuleSet = Schemas['RuleSet'];
+export type RuleCatalog = Schemas['RuleCatalogScreen'];
+export type RuleOption = Schemas['RuleOption'];
+export type AiLevel = Schemas['AiLevel'];
+export type AiRequest = Schemas['AiRequest'];
+export type AnswerRequest = Schemas['AnswerRequest'];
+export type ClearTableRequest = Schemas['ClearTableRequest'];
+export type OpenRoomRequest = Schemas['OpenRoomRequest'];
+export type PlayAloneRequest = Schemas['PlayAloneRequest'];
+export type ReadyRequest = Schemas['ReadyRequest'];
+export type RoomOpened = Schemas['RoomOpened'];
+export type SitRequest = Schemas['SitRequest'];
+export type Deck = Schemas['Deck'];
+export type Refusal = keyof typeof import('../texts/texts').TEXTS.refusals;
