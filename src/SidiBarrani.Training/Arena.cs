@@ -1,50 +1,48 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
-using SidiBarrani.Game.Cards;
-using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Players;
 
 namespace SidiBarrani.Training;
 
-/// <summary>Compares two players fairly: every deal is played twice, with the teams swapped, so that luck cancels out.</summary>
+/// <summary>Lets two networks bid against each other at thousands of tables, two against two. The tricks are worked out, so only the bidding counts.</summary>
 public static class Arena
 {
-    private const double Ten = 10;
+    private const int Tables = 4096;
 
-    /// <summary>What <paramref name="one"/> writes down more per round than <paramref name="other"/>, in tens, with the margin of a 95 % confidence.</summary>
-    public static (double Difference, double Margin) Compare(RuleSet rules, int deals, Func<Random, IPlayer> one, Func<Random, IPlayer> other)
+    /// <summary>How the first network does against the second, by the given rules and from 0 : 0.</summary>
+    public static Standing Compare(LearningNetwork one, LearningNetwork other, RuleSet rules, int rounds)
     {
-        double[] differences = new double[deals];
-        double unit = rules.Counting == Counting.Tens ? 1 : Ten;
+        int[][] sides = [[PracticeRound.Learner, 0, PracticeRound.Learner, 0], [0, PracticeRound.Learner, 0, PracticeRound.Learner]];
+        PracticeHall hall = new(Tables, random => (rules, default, sides[random.Next(2)]), isLearning: false);
 
-        Parallel.For(0, deals, deal =>
+        while (hall.Finished.Count < rounds)
         {
-            TeamPoints there = Play(rules, deal, one, other);
-            TeamPoints back = Play(rules, deal, other, one);
-            differences[deal] = (there.First - there.Second + back.Second - back.First) / (2 * unit);
-        });
-
-        double average = differences.Average();
-        double variance = differences.Sum(difference => Math.Pow(difference - average, 2)) / (deals - 1);
-
-        return (average, 1.96 * Math.Sqrt(variance / deals));
-    }
-
-    private static TeamPoints Play(RuleSet rules, int deal, Func<Random, IPlayer> first, Func<Random, IPlayer> second)
-    {
-        Random random = new(deal);
-        IPlayer[] players = [first(random), second(random)];
-        GameState game = GameState.Start(rules, Deal.Shuffled(new Random(-deal - 1)), new Seat(deal % Seat.Count));
-
-        while (!game.Round.IsOver)
-        {
-            Seat seat = game.Round.Asked;
-            game = game.With(seat, players[(int)seat.Team].Decide(GameView.Of(game, seat)));
+            hall.Step(who => who == PracticeRound.Learner ? one : other, curiosity: 0);
         }
 
-        return game.Round.Result?.Score ?? default;
+        List<(RoundResult Result, Team Own)> results = [.. hall.Finished
+            .Select(round => (Result: round.Result(), Own: round.SitsAt(new Seat(0)) == PracticeRound.Learner ? Team.First : Team.Second))
+            .Where(round => round.Result is not null)
+            .Select(round => (round.Result!, round.Own))];
+        double[] tens = [.. results.Select(round => (double)Scoring.InTens(rules, round.Result.Score.Of(round.Own)) - Scoring.InTens(rules, round.Result.Score.Of(round.Own.Other)))];
+        double average = tens.Average();
+        double spread = Math.Sqrt(tens.Average(ten => (ten - average) * (ten - average)));
+
+        return new Standing(
+            average,
+            1.96 * spread / Math.Sqrt(tens.Length),
+            Percent(results.Where(round => round.Result.BidBy.Team == round.Own).Select(round => round.Result.IsMade)),
+            Percent(results.Where(round => round.Result.BidBy.Team != round.Own && round.Result.Doubled != Doubling.None).Select(round => !round.Result.IsMade)));
     }
+
+    private static double Percent(IEnumerable<bool> cases) => 100 * cases.Select(isSo => isSo ? 1.0 : 0).DefaultIfEmpty().Average();
 }
+
+/// <summary>How a network does against another one.</summary>
+/// <param name="Tens">What it writes down more per round, in tens.</param>
+/// <param name="Margin">By how much that may be off, with 95 % confidence.</param>
+/// <param name="BidsMade">How many of its bids are made, in percent.</param>
+/// <param name="SidisRight">How many of its Sidis are right, in percent.</param>
+public sealed record Standing(double Tens, double Margin, double BidsMade, double SidisRight);

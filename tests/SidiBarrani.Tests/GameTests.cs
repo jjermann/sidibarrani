@@ -129,7 +129,7 @@ public sealed class GameTests
     [DynamicData(nameof(RuleSets))]
     public void AiPlayer_WithAnySettings_ShouldGiveAllowedAnswersOnly(RuleSet rules)
     {
-        foreach (AiSettings settings in new[] { new AiSettings { DealsPerCard = 3 }, new AiSettings { DealsPerCard = 3, BidsByNetwork = false, Carelessness = 100, Memory = 0 } })
+        foreach (AiSettings settings in new[] { new AiSettings { Guesses = 1 }, new AiSettings { Guesses = 20 } })
         {
             IPlayer player = AiPlayer.For(settings, new Random(1));
             GameState game = GameState.Start(rules, SomeDeal(), Anna);
@@ -143,12 +143,5 @@ public sealed class GameTests
         }
     }
 
-    private static IEnumerable<RuleSet> RuleSets()
-    {
-        yield return RuleSet.House;
-        yield return RuleSet.Published;
-        yield return RuleSet.House with { Doubling = Doubling.None, General = General.None, BidStep = 5, Counting = Counting.Points, NoTrumpGames = false };
-        yield return RuleSet.House with { SidiChance = SidiChance.InTurn, AfterPassing = AfterPassing.OutForThisRound, NobodyBids = NobodyBids.SameSeatOpens };
-        yield return RuleSet.Published with { MatchBonus = false, Bid157 = false, Undertrumping = Undertrumping.Always };
-    }
+    private static IEnumerable<RuleSet> RuleSets() => Examples.RuleSets();
 }

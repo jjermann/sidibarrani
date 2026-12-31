@@ -1,110 +1,133 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using SidiBarrani.Game.Cards;
+using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 
 namespace SidiBarrani.Players;
 
-/// <summary>Plays guessed hands to the end by simple common sense: win cheaply, give points to the partner, save the rest.</summary>
-public static class Playout
+/// <summary>
+/// A round played on in the mind, by the same rules as the real one but without a new state and four views for every answer: a search goes
+/// on with guessed hands in it, training bids millions of times. What a seat may know of it is decided in <see cref="Networks.Sight"/>.
+/// </summary>
+public sealed class Playout
 {
-    private const int Whim = 8;
+    private readonly CardSet[] dealt;
+    private readonly List<Step> calls;
+    private CardPlay play;
 
-    public static CardPlay ToTheEnd(CardPlay play, Random random)
+    public Playout(RuleSet rules, TeamPoints score, Seat opener, IReadOnlyList<CardSet> dealt)
+        : this(rules, score, opener, dealt, Bidding.Start(rules, opener), [], default)
     {
-        while (!play.IsOver)
-        {
-            play.Play(Pick(play, random));
-        }
-
-        return play;
     }
 
-    private static Card Pick(CardPlay play, Random random)
+    private Playout(RuleSet rules, TeamPoints score, Seat opener, IEnumerable<CardSet> dealt, Bidding bidding, IEnumerable<Step> calls, CardPlay play)
     {
-        CardSet allowed = play.Allowed();
-
-        if (allowed.Count == 1)
-        {
-            return allowed.First;
-        }
-
-        if (random.Next(Whim) == 0)
-        {
-            return allowed.At(random.Next(allowed.Count));
-        }
-
-        if (play.CardsInTrick == 0)
-        {
-            return Lead(play, allowed);
-        }
-
-        bool isPartnerAhead = play.BestBy.Team == play.Turn.Team;
-        bool isLast = play.CardsInTrick == Seat.Count - 1;
-
-        if (isPartnerAhead)
-        {
-            return Best(allowed, card => (isLast ? 10 : 3) * Points(play, card) - Strength(play, card));
-        }
-
-        CardSet winning = CardSet.Empty;
-
-        for (CardSet rest = allowed; !rest.IsEmpty; rest = rest.Rest())
-        {
-            winning = play.Beats(rest.First) ? winning.With(rest.First) : winning;
-        }
-
-        return winning.IsEmpty
-            ? Best(allowed, card => -(10 * Points(play, card)) - Strength(play, card))
-            : Best(winning, card => isLast ? (2 * Points(play, card)) - Strength(play, card) : Strength(play, card));
+        Rules = rules;
+        Score = score;
+        Opener = opener;
+        Bidding = bidding;
+        this.dealt = [.. dealt];
+        this.calls = [.. calls];
+        this.play = play;
     }
 
-    // The strongest card left of a suit first, otherwise something cheap.
-    private static Card Lead(CardPlay play, CardSet allowed)
-    {
-        CardSet others = CardSet.Empty;
+    public RuleSet Rules { get; }
 
-        for (Seat seat = play.Turn.Next; seat != play.Turn; seat = seat.Next)
+    /// <summary>The score before the round.</summary>
+    public TeamPoints Score { get; }
+
+    public Seat Opener { get; }
+
+    public Bidding Bidding { get; private set; }
+
+    /// <summary>Everything that was said aloud.</summary>
+    public IReadOnlyList<Step> Calls => calls;
+
+    /// <summary>The tricks as they stand, once the bidding is over and somebody has bid.</summary>
+    public CardPlay Play => play;
+
+    public bool HasContract => Bidding is { IsOver: true, Highest: not null };
+
+    public Seat? FirstLeader => Rules.FirstCard == FirstCard.Opener ? Opener : Bidding.Highest is null ? null : Bidding.HighestBy;
+
+    /// <summary>The round as a seat sees it: the hidden hands are empty until somebody assumes them.</summary>
+    public static Playout Of(GameView view)
+    {
+        IReadOnlyList<Trick> tricks = view.CurrentTrick is { } open ? [.. view.Tricks, open] : view.Tricks;
+        CardSet own = tricks.Where(trick => view.Seat.StepsAfter(trick.Leader) < trick.Cards.Count)
+            .Aggregate(CardSet.Of(view.Hand), (hand, trick) => hand.With(trick.Cards[view.Seat.StepsAfter(trick.Leader)]));
+        Playout round = new(view.Rules, view.Score, view.Opener, Seat.All.Select(seat => seat == view.Seat ? own : CardSet.Empty).ToList());
+
+        foreach (Step call in view.Calls)
         {
-            others = others.Union(play.HandOf(seat));
+            round.StaySilentUntil(() => round.Allows(call));
+            round.Say(call.Seat, call.Answer);
         }
 
-        return Best(allowed, card => IsHighest(play.Type, card, others.OfSuit(card.Suit)) ? 100 + Points(play, card) : -Points(play, card) - Strength(play, card));
+        round.StaySilentUntil(() => round.Bidding.IsOver || (round.Bidding.Question == view.Question && round.Bidding.Asked == view.Seat));
+
+        foreach (Card card in tricks.SelectMany(trick => trick.Cards))
+        {
+            round.play.Play(card);
+        }
+
+        return round;
     }
 
-    private static bool IsHighest(GameType type, Card card, CardSet others)
+    public Playout Copy() => new(Rules, Score, Opener, dealt, Bidding, calls, play);
+
+    /// <summary>The same round, if the hidden cards were held like this.</summary>
+    public Playout Assume(Seat own, IReadOnlyList<CardSet> hidden)
     {
-        for (CardSet rest = others; !rest.IsEmpty; rest = rest.Rest())
+        Playout copy = Copy();
+
+        foreach (Seat seat in Seat.All.Where(seat => seat != own))
         {
-            if (CardValues.Strength(type, rest.First) > CardValues.Strength(type, card))
-            {
-                return false;
-            }
+            copy.dealt[seat.Number] = hidden[seat.Number];
+            copy.play.Assume(seat, hidden[seat.Number]);
         }
 
-        return true;
+        return copy;
     }
 
-    private static int Points(CardPlay play, Card card) => CardValues.Points(play.Type, card, ElevenInUndenufe.Six);
+    /// <summary>The hand of a seat at the beginning of the round.</summary>
+    public CardSet DealtTo(Seat seat) => dealt[seat.Number];
 
-    private static int Strength(CardPlay play, Card card) => CardValues.Strength(play.Type, card);
+    /// <summary>Lets the seat that is asked make a call.</summary>
+    public void Say(Answer call) => Say(Bidding.Asked, call);
 
-    private static Card Best(CardSet cards, Func<Card, int> value)
+    /// <summary>What the round changes for a team if its tricks end like this; nothing if nobody has bid.</summary>
+    public float GainOf(Team team, Outcome outcome) =>
+        Bidding.Highest is { } bid
+            ? WinChance.GainOf(Rules, Score, Scoring.Of(Rules, bid, Bidding.HighestBy, Bidding.Doubled, outcome), team)
+            : 0;
+
+    private void Say(Seat seat, Answer call)
     {
-        Card best = cards.First;
-        int highest = int.MinValue;
+        Bidding = Bidding.With(seat, call);
 
-        for (CardSet rest = cards; !rest.IsEmpty; rest = rest.Rest())
+        if (call != Answer.Nothing)
         {
-            int current = value(rest.First);
-
-            if (current > highest)
-            {
-                highest = current;
-                best = rest.First;
-            }
+            calls.Add(new Step(seat, call));
         }
 
-        return best;
+        if (HasContract)
+        {
+            play = new CardPlay(Rules, Bidding.Highest!.Value.Type, dealt, FirstLeader!.Value);
+        }
+    }
+
+    private bool Allows(Step call) => (call.Seat == Bidding.Asked ? Bidding.Allowed() : Bidding.AllowedEarly(call.Seat)).Contains(call.Answer);
+
+    // Nobody hears a "nothing": it was said wherever the next call would not be possible otherwise.
+    private void StaySilentUntil(Func<bool> isPossible)
+    {
+        while (!isPossible())
+        {
+            Say(Answer.Nothing);
+        }
     }
 }

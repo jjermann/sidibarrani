@@ -33,6 +33,9 @@ public sealed record Round
 
     public ImmutableArray<Step> Steps { get; private init; } = [];
 
+    /// <summary>The tricks in playing order; the last one may still be open.</summary>
+    public ImmutableArray<Trick> Tricks { get; private init; } = [];
+
     public RoundResult? Result { get; private init; }
 
     public bool IsOver { get; private init; }
@@ -63,7 +66,7 @@ public sealed record Round
 
     public Round With(Seat seat, Answer answer)
     {
-        if (!AllowedFor(seat).Contains(answer))
+        if (!IsAllowed(seat, answer))
         {
             throw new InvalidOperationException($"Seat {seat} cannot answer {answer} now.");
         }
@@ -72,6 +75,10 @@ public sealed record Round
 
         return Bidding.IsOver ? next.WithCard(answer.Card!.Value) : next.WithBidding(Bidding.With(seat, answer));
     }
+
+    // The same as looking the answer up in the list, but a search plays millions of cards.
+    private bool IsAllowed(Seat seat, Answer answer) =>
+        Bidding.IsOver && !IsOver ? seat == play.Turn && answer.Card is { } card && play.Allowed().Contains(card) : AllowedFor(seat).Contains(answer);
 
     private Round WithBidding(Bidding bidding)
     {
@@ -87,25 +94,28 @@ public sealed record Round
 
         Round play = this with { Bidding = bidding };
 
-        return new Round(this, bidding, new CardPlay(Rules, bid.Type, Deal.Hands, play.FirstLeader!.Value));
+        return new Round(this, bidding, new CardPlay(Rules, bid.Type, Deal.Hands, play.FirstLeader!.Value), []);
     }
 
     private Round WithCard(Card card)
     {
         CardPlay next = play;
         next.Play(card);
+        ImmutableArray<Trick> before = play.CardsInTrick == 0 ? Tricks : Tricks[..^1];
+        IReadOnlyList<Card> cards = play.CardsInTrick == 0 ? [card] : [.. Tricks[^1].Cards, card];
 
-        return new Round(this, Bidding, next);
+        return new Round(this, Bidding, next, before.Add(new Trick { Leader = play.Leader, Cards = cards, BestBy = next.BestBy }));
     }
 
     // `with` cannot set the private field of the running tricks; this is the one place that does.
-    private Round(Round before, Bidding bidding, CardPlay play)
+    private Round(Round before, Bidding bidding, CardPlay play, ImmutableArray<Trick> tricks)
     {
         Rules = before.Rules;
         Deal = before.Deal;
         Opener = before.Opener;
         Steps = before.Steps;
         Bidding = bidding;
+        Tricks = tricks;
         this.play = play;
         IsOver = play.IsOver;
         Result = play.IsOver ? Scoring.Of(Rules, bidding.Highest!.Value, bidding.HighestBy, bidding.Doubled, play.Outcome) : null;

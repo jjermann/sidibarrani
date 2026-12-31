@@ -8,128 +8,103 @@ using SidiBarrani.Game.Rules;
 
 namespace SidiBarrani.Players;
 
-/// <summary>What a seat can conclude about the cards it does not see, and guesses that fit it.</summary>
+/// <summary>
+/// Guesses who holds the cards a seat does not see. Every guess fits what was played, and one that is twice as likely comes up twice
+/// as often: how likely, says a weight for every card and seat.
+/// </summary>
 public sealed class HiddenHands
 {
     private const int CardsPerHand = 9;
-    private const int Attempts = 30;
-    private const int GuessesToChooseFrom = 3;
+    private const int Places = CardsPerHand + 1;
+    private const int Others = Seat.Count - 1;
 
-    private readonly CardSet unseen;
-    private readonly int[] room = new int[Seat.Count];
-    private readonly CardSet[] possible = [CardSet.Full, CardSet.Full, CardSet.Full, CardSet.Full];
-    private readonly Dictionary<Seat, GameType> namedTypes;
+    private readonly Card[] cards;
+    private readonly Seat[] others;
+    private readonly int[] room;
+    private readonly double[] weights;
 
-    public HiddenHands(GameView view, int memory, Random random)
+    // For the cards from a certain one on: the sum over all ways to deal them when the first two of the others still have so much room.
+    private readonly double[] ways;
+
+    public HiddenHands(GameView view, Func<Card, Seat, double> weightOf)
     {
-        IReadOnlyList<Trick> tricks = view.CurrentTrick is { } current ? [.. view.Tricks, current] : view.Tricks;
-        unseen = CardSet.Full.Except(CardSet.Of(view.Hand)).Except(CardSet.Of(tricks.SelectMany(trick => trick.Cards)));
-        namedTypes = view.Calls
-            .Where(call => call.Answer.Bid is not null)
-            .GroupBy(call => call.Seat)
-            .ToDictionary(calls => calls.Key, calls => calls.Last().Answer.Bid!.Value.Type);
+        IReadOnlyList<Trick> tricks = view.CurrentTrick is { } open ? [.. view.Tricks, open] : view.Tricks;
+        CardSet[] missing = MissingAfter(tricks, view.HighestBid?.Type);
+        cards = [.. CardSet.Full.Except(CardSet.Of(view.Hand)).Except(CardSet.Of(tricks.SelectMany(trick => trick.Cards))).ToList()];
+        others = [view.Seat.Next, view.Seat.Partner, view.Seat.Previous];
+        room = [.. others.Select(seat => CardsPerHand - tricks.Count(trick => seat.StepsAfter(trick.Leader) < trick.Cards.Count))];
+        weights = [.. cards.SelectMany(card => others.Select(seat => missing[seat.Number].Contains(card) ? 0 : weightOf(card, seat)))];
+        ways = new double[(cards.Length + 1) * Places * Places];
+        ways[WaysAt(cards.Length, 0, 0)] = 1;
 
-        foreach (Seat seat in Seat.All)
+        for (int card = cards.Length - 1; card >= 0; card--)
         {
-            room[seat.Number] = seat == view.Seat
-                ? 0
-                : CardsPerHand - tricks.Count(trick => seat.StepsAfter(trick.Leader) < trick.Cards.Count);
+            CountWays(card);
+        }
+    }
+
+    /// <summary>One guess: the hands of all seats, that of the own seat empty.</summary>
+    public CardSet[] Guess(Random random)
+    {
+        CardSet[] hands = new CardSet[Seat.Count];
+        int first = room[0];
+        int second = room[1];
+
+        for (int card = 0; card < cards.Length; card++)
+        {
+            double toFirst = first > 0 ? weights[card * Others] * ways[WaysAt(card + 1, first - 1, second)] : 0;
+            double toSecond = second > 0 ? weights[(card * Others) + 1] * ways[WaysAt(card + 1, first, second - 1)] : 0;
+            double pick = random.NextDouble() * ways[WaysAt(card, first, second)];
+            int taker = pick < toFirst ? 0 : pick < toFirst + toSecond ? 1 : 2;
+            first -= taker == 0 ? 1 : 0;
+            second -= taker == 1 ? 1 : 0;
+            hands[others[taker].Number] = hands[others[taker].Number].With(cards[card]);
         }
 
-        if (view.HighestBid is not { } bid)
-        {
-            return;
-        }
+        return hands;
+    }
+
+    // For every seat the cards it has shown not to hold, by not following suit. A trump on another suit tells nothing: it is always
+    // allowed. And nobody has to give away the jack of trump.
+    private static CardSet[] MissingAfter(IReadOnlyList<Trick> tricks, GameType? type)
+    {
+        CardSet[] missing = new CardSet[Seat.Count];
 
         foreach (Trick trick in tricks)
         {
+            Suit led = trick.Cards[0].Suit;
+            CardSet suit = type is { HasTrump: true } trump && led == (Suit)trump ? CardSet.AllOf(led).Without(Card.Of(led, Rank.Jack)) : CardSet.AllOf(led);
             Seat seat = trick.Leader;
 
             foreach (Card card in trick.Cards)
             {
-                if (random.Next(100) < memory)
-                {
-                    possible[seat.Number] = possible[seat.Number].Except(MissingAfter(bid.Type, trick.Cards[0].Suit, card));
-                }
-
+                bool isDiscard = card.Suit != led && !type!.Value.IsTrump(card);
+                missing[seat.Number] = isDiscard ? missing[seat.Number].Union(suit) : missing[seat.Number];
                 seat = seat.Next;
             }
         }
+
+        return missing;
     }
 
-    /// <summary>Of a few possible distributions the one that fits the bids best: who names hearts probably has some.</summary>
-    public CardSet[] Guess(Random random)
+    private static int WaysAt(int card, int first, int second) => (((card * Places) + first) * Places) + second;
+
+    private void CountWays(int card)
     {
-        CardSet[] best = GuessOnce(random);
+        int left = cards.Length - card;
 
-        for (int i = 1; i < GuessesToChooseFrom && namedTypes.Count > 0; i++)
+        for (int first = 0; first <= Math.Min(left, room[0]); first++)
         {
-            CardSet[] other = GuessOnce(random);
-            best = Fit(other) > Fit(best) ? other : best;
-        }
-
-        return best;
-    }
-
-    // Not following suit tells what is missing. A trump on another suit tells nothing: it is always allowed.
-    private static CardSet MissingAfter(GameType type, Suit led, Card card) =>
-        card.Suit == led || type.IsTrump(card) ? CardSet.Empty
-        : type.HasTrump && led == (Suit)type ? CardSet.AllOf(led).Without(Card.Of(led, Rank.Jack))
-        : CardSet.AllOf(led);
-
-    private int Fit(CardSet[] hands) => namedTypes.Sum(named => HandValue.Of(named.Value, hands[named.Key.Number]));
-
-    private CardSet[] GuessOnce(Random random)
-    {
-        for (int attempt = 0; attempt < Attempts; attempt++)
-        {
-            if (TryGuess(random, possible) is { } hands)
+            for (int second = 0; second <= Math.Min(left - first, room[1]); second++)
             {
-                return hands;
-            }
-        }
-
-        return TryGuess(random, [CardSet.Full, CardSet.Full, CardSet.Full, CardSet.Full])!;
-    }
-
-    private CardSet[]? TryGuess(Random random, CardSet[] allowed)
-    {
-        CardSet[] hands = new CardSet[Seat.Count];
-        Span<int> left = [room[0], room[1], room[2], room[3]];
-
-        for (CardSet rest = unseen; !rest.IsEmpty;)
-        {
-            Card card = rest.At(random.Next(rest.Count));
-            rest = rest.Without(card);
-            int options = 0;
-
-            for (int seat = 0; seat < Seat.Count; seat++)
-            {
-                options += allowed[seat].Contains(card) ? left[seat] : 0;
-            }
-
-            if (options == 0)
-            {
-                return null;
-            }
-
-            int pick = random.Next(options);
-            int taker = 0;
-
-            for (; taker < Seat.Count; taker++)
-            {
-                pick -= allowed[taker].Contains(card) ? left[taker] : 0;
-
-                if (pick < 0)
+                if (left - first - second <= room[2])
                 {
-                    break;
+                    ways[WaysAt(card, first, second)] =
+                        (first > 0 ? weights[card * Others] * ways[WaysAt(card + 1, first - 1, second)] : 0)
+                        + (second > 0 ? weights[(card * Others) + 1] * ways[WaysAt(card + 1, first, second - 1)] : 0)
+                        + (left > first + second ? weights[(card * Others) + 2] * ways[WaysAt(card + 1, first, second)] : 0);
                 }
             }
-
-            hands[taker] = hands[taker].With(card);
-            left[taker]--;
         }
-
-        return hands;
     }
 }

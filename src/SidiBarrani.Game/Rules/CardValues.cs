@@ -20,16 +20,24 @@ public static class CardValues
     private static readonly int[] UndenufeSixPoints = [11, 0, 8, 0, 10, 2, 3, 4, 0];
 
     private static readonly byte[] Strengths = Table(StrengthOf);
+    private static readonly CardSet[] StrongerCards =
+        [.. GameTypes.All.SelectMany(type => Enumerable.Range(0, Card.Count).Select(number => StrongerThan(type, new Card(number))))];
     private static readonly byte[] PointsWithSix = Table((type, card) => PointsOf(type, card, ElevenInUndenufe.Six));
     private static readonly byte[] PointsWithAce = Table((type, card) => PointsOf(type, card, ElevenInUndenufe.Ace));
 
     public static int Strength(GameType type, Card card) => Strengths[((int)type * Card.Count) + card.Number];
+
+    /// <summary>The cards of the same suit that beat a card.</summary>
+    public static CardSet Stronger(GameType type, Card card) => StrongerCards[((int)type * Card.Count) + card.Number];
 
     public static int Points(GameType type, Card card, ElevenInUndenufe eleven) =>
         (eleven == ElevenInUndenufe.Six ? PointsWithSix : PointsWithAce)[((int)type * Card.Count) + card.Number];
 
     private static byte[] Table(Func<GameType, Card, int> value) =>
         [.. GameTypes.All.SelectMany(type => Enumerable.Range(0, Card.Count).Select(number => (byte)value(type, new Card(number))))];
+
+    private static CardSet StrongerThan(GameType type, Card card) =>
+        CardSet.Of(CardSet.AllOf(card.Suit).ToList().Where(other => Strength(type, other) > Strength(type, card)));
 
     private static int StrengthOf(GameType type, Card card) =>
         type.IsTrump(card) ? TrumpStrength + TrumpOrder[(int)card.Rank]

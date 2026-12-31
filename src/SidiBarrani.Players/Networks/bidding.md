@@ -1,20 +1,18 @@
 # bidding.network
 
-Which answer in the bidding brings how much. How such a network is made: `docs/training.md`.
+What every call in the bidding brings, and who holds the hidden cards. How such a network is made: `docs/training.md`.
 
 | | |
 | --- | --- |
-| Version | 1, 2026-12-31 |
-| Trained with | 30,759 finished deals; stand-in 5 minutes; `learn first 8`; `learn second 14 first` (RTX 4060, 4.0 million rounds) |
-| Rules | changing: half house rules, a fifth published rules, the rest at random |
-| Size | 100 numbers in, two layers of 384, one value for each of the 256 answers |
+| Version | 2, 2026-12-31 |
+| Trained with | `learn` for 5 minutes from nothing, without partners, 0.8 million rounds (RTX 4060) |
+| Rules | changing: half house rules, a fifth published rules, the rest at random; any score |
 
-**Results**, in tens written more per round, on the same cards with the teams swapped, both sides playing cards alike:
+**Results** against version 1, in tens written more per round, with 95 % confidence:
 
-| Against | House rules | Published rules |
+| | House rules | Published rules |
 | --- | --- | --- |
-| the search without a network | +18.5 ± 2.8 | +6.9 ± 1.2 |
-| its own first generation | +0.9 ± 1.9 | +0.8 ± 1.2 |
+| bidding alone, more than 20,000 deals each | +4.3 ± 0.3 | +5.8 ± 0.2 |
+| the whole AI with its new card play, 1,104 deals | +5.3 ± 1.5 | not measured |
 
-**Known limits:** it does not look at the score, so it does not play differently near the end of a game. Part of the lead under the
-house rules comes from punishing the search for calling Sidi too often; against people it will be smaller.
+**Known limits:** it has practised only with itself, so it may misread what people mean by a bid.

@@ -2,8 +2,6 @@
 
 How the app is built and why (the ADD). What it is: `product.md`. The game: `rules.md`. The words: `glossary.md`.
 
-> Numbers marked *measured* come from throwaway prototypes on the maintainer's laptop, 2026-12-31.
-
 ## The parts
 
 ```
@@ -17,7 +15,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | Part | Knows | Does not know |
 | --- | --- | --- |
 | `Game` (C# library) | rules and settings, a round, a game, a room with its seats, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
-| `Players` (C# library) | how an AI answers a question, from the view of its seat only | rooms, time, network, other players' cards |
+| `Players` (C# library) | how an AI answers a question, from the view of its seat only | rooms, network, other players' cards |
 | `Server` (ASP.NET Core) | rooms in use, people and their connections, everything that takes time | any rule of the game |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
@@ -54,7 +52,7 @@ only decide which numbers are allowed at the moment. A network therefore always 
 
 After every change, each seat gets a new, complete **view**: its own cards, everything public of this round (bids, tricks),
 the score, the settings, who is asked, its own allowed answers, and what it could bid if it were asked. The view is built in
-one place, `Game`, and it is the only thing that leaves the game: for the browser, the search AI and the network alike. What
+one place, `Game`, and it is the only thing that leaves the game: for the browser and the AI alike. What
 is not in it cannot be sent, seen or used: other hands, "nothing" answers, times.
 
 A view is a whole picture, not a difference. Reconnecting, a slow phone or a skipped message need no special case: the
@@ -78,18 +76,14 @@ of the app are generated:
 Every answer names the **moment** it was meant for (a number that changes with every bid and card). If someone calls Sidi
 while a higher bid arrives, the server refuses it instead of applying it to the wrong bid.
 
-*Rejected:* SignalR. It offers both directions in one connection, which is not needed here, and brings its own library and
-messages that OpenAPI does not describe.
-
 ## Settings in one place
 
 `RuleSet` holds every setting, with the presets as ready-made values and a check for combinations that make no sense. The
 game asks the setting where the difference arises, each in one place. The app shows the common ones and hides the rest
 behind "more"; which ones is a matter of the app. A new setting is one property, one place in the game, one line in the app.
 
-**AI and settings.** The search AI works with every setting without training. A network gets the settings as part of its
-input and is trained with changing settings, so one network serves many tables. For settings it has never seen, the search
-AI plays.
+**AI and settings.** The AI plays by every setting: it works out how cards fall and what they are worth by the rules of the table, and
+its network is trained with changing settings.
 
 ## A room
 
@@ -138,8 +132,8 @@ Each question is answered at the lowest level that can answer it.
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
   objects (`e2e/pages`), which find everything by the words people read, taken from `texts.ts`.
-- The limits for the app's coverage (`angular.json`) only go up. For C# there are none: 96 % of the lines of `Game` were
-  covered when 17 of 19 deliberate faults still went unnoticed. What counts is that such a fault turns a test red.
+- The limits for the app's coverage (`angular.json`) only go up. For C# there are none: what counts is that a
+  deliberate fault turns a test red.
 
 ## Technology at a glance
 
@@ -159,13 +153,10 @@ Each question is answered at the lowest level that can answer it.
 
 ## Decisions
 
-- **.NET 11 and Angular 22**, as in the maintainer's other projects. *Rejected:* Blazor (more compact, but without the
-  existing tooling, and a page that stands still when a phone loses its connection), TypeScript for everything (rules and
-  training could not be one program), Avalonia.
+- **.NET 11 and Angular 22**, as in the maintainer's other projects. Rules, server and training are one program in C#.
 - **A server is needed only to play with others.** Browser to browser would stop for everyone when the host's phone locks,
   10 to 15 % of the connections need a relay anyway, and the host's browser would know all cards.
-- **Alone and without internet** works on the computer, where the server runs locally. On the phone the game would have to
-  run inside the browser; the same C# code can do that (*measured:* 1.45 MB, ready after 0.5 s), but it waits until wanted.
+- **Alone and without internet** works on the computer, where the server runs locally.
 - **No database.** Rooms live in memory; a restart ends them.
 - **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Server` send codes, never sentences.
 
@@ -184,55 +175,22 @@ A new deck is a new folder and needs no code; the server lists what it finds. Th
 
 ### Training in C#
 
-`Training` uses TorchSharp, the C# access to the core of PyTorch. Rules, self-play and learning run in one program,
-without a bridge to Python. *Measured:* it runs on the laptop's graphics card, which can judge about 12,000 rounds per
-second. The price: fewer examples than in Python, and TorchSharp is still a 0.x version. It is not part of what players
-get; `Players` reads the finished network from a file and needs no extra library for it. On a computer without the graphics
-card it learns more slowly, and CI only compiles it.
+`Training` uses TorchSharp, the C# access to the core of PyTorch, so that rules, practice and learning are one program. It is not part of
+what players get: `Players` reads the finished network from a file and needs no library for it. An NVIDIA graphics card is used if there
+is one; CI only compiles it.
 
 ## The AI
 
-### Playing cards by search
+How it plays, what it has learned and how it is trained: `training.md`. What it rests on:
 
-Before each card, the AI deals the cards it cannot see at random, many times and always fitting what was played, plays
-every deal to the end and takes the card that does best on average. It needs no training and works with every setting. In
-two studies, bots that play their cards this way were level with experienced and strong human Jass teams, who took 49.5 %
-and 50.5 % of the points ([2020](https://zenodo.org/records/5769551), [2022](https://zenodo.org/records/7828893)); those
-bots did not have to bid. *Measured:* with 10 deals per card it takes 64 % of the points against random play, with 100
-deals 69 %. After that it grows slowly: 1,000 against 100 deals take 51.3 % ± 0.6.
+- **Learn what only experience shows, work out the rest.** What a bid is worth and what it says about a hand is learned from millions of
+  biddings. How the cards of a guess fall is worked out, the last tricks exactly. So there is nothing to learn about rules, points or
+  scores, and every setting works.
+- **It plays for the game,** not for the points of a round: every result counts by how much it changes the chance to win.
+- **One way for all levels.** A weaker AI thinks through fewer guesses. No setting lets it see other players' cards.
+- **No hidden channel between partners.** An AI has only its own view, without times. All it can "say" is a bid or a card, which everybody
+  sees. All suits are the same to the network, so none can become a signal. Earlier networks practise with it, so that it does not only
+  understand itself ([why that matters](https://arxiv.org/abs/2003.02979)).
 
-### Bidding by what it has learned
-
-For every possible answer a trained network says what will be written down in the end, and the AI takes the best one. It has
-learned that in millions of rounds, by comparing what it expected with what happened (Deep Monte Carlo). It sees what its seat
-sees: the own cards, everything said so far, who leads, and the rules of the table; so one network serves every table. How it
-is trained, why this way and how to make it better: `training.md`.
-
-*Rejected:* bidding by a few trial rounds, as before. It misjudges the bidder and calls Sidi wrongly more often than rightly.
-Only "Anfänger" still bids like that. *Rejected for now:* a network for the cards. *Measured*, a small one took 60 % of the
-points against random play, the search 69 %.
-
-### Partners and secret signals
-
-AIs that only train with copies of themselves develop private codes. In the card game Hanabi, such an AI scored 24.0 with
-its copy but 2.5 with a separately trained partner ([Other-Play](https://arxiv.org/abs/2003.02979)). It cannot be ruled
-out entirely, but it can be kept small and measured:
-
-- **No hidden channel.** An AI has only its own view, without times. All it can "say" is a bid or a card, which everyone
-  sees.
-- **Suits are shuffled separately for each seat** during training. The four suits are equal here, so nothing is lost, but
-  a code such as "hearts means I have the jack" no longer works.
-- **Changing partners** in training, among them the search AI.
-- **A test before release** (not done yet): two networks are trained separately. Mixed pairs must do nearly as well as pairs
-  of the same network.
-
-### Settings and strength
-
-The settings of an AI are its difficulty: how many deals it tries per card, how well it remembers the cards played, how often
-it accepts a slightly weaker card, and whether it bids by the network. A level such as "Anfänger" or "Stark" is a name for one combination.
-No setting lets an AI see other players' cards.
-
-### Measuring
-
-Two AIs are compared on the same cards twice, with the teams swapped, so luck cancels out. A new network gets into the app
-only if it beats the one that is there, together with a note of how it came about (`Players/Networks/bidding.md`).
+The methods are known ones: guessing the hidden hands and playing each guess out is how strong programs play bridge and Skat, and
+learning from the outcome of one's own rounds (Deep Monte Carlo) is how [DouZero](https://arxiv.org/abs/2106.06135) learned DouDizhu.

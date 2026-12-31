@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rooms;
@@ -25,6 +26,25 @@ public static class Examples
     public static Deal SomeDeal(int seed = 1) => Deal.Shuffled(new Random(seed));
 
     public static Round SomeRound(RuleSet? rules = null) => Round.Start(rules ?? RuleSet.House, SomeDeal(), Anna);
+
+    /// <summary>Tables that play by very different rules.</summary>
+    public static IEnumerable<RuleSet> RuleSets()
+    {
+        yield return RuleSet.House;
+        yield return RuleSet.Published;
+        yield return RuleSet.House with { Doubling = Doubling.None, General = General.None, BidStep = 5, Counting = Counting.Points, NoTrumpGames = false };
+        yield return RuleSet.House with { SidiChance = SidiChance.InTurn, AfterPassing = AfterPassing.OutForThisRound, NobodyBids = NobodyBids.SameSeatOpens };
+        yield return RuleSet.Published with { MatchBonus = false, Bid157 = false, Undertrumping = Undertrumping.Always };
+    }
+
+    /// <summary>Anna has bid 60 and leads; nobody wanted more. The deal is the first that fits.</summary>
+    public static GameState AfterBidding(GameType type, Func<int, bool>? fits = null)
+    {
+        int seed = Enumerable.Range(1, 10_000).First(fits ?? (_ => true));
+
+        return GameState.Start(RuleSet.House, SomeDeal(seed), Anna)
+            .With(Anna, Bid(60, type)).With(Beat, Answer.Pass).With(Dario, Answer.Nothing).With(Carla, Answer.Pass).With(Dario, Answer.Pass);
+    }
 
     /// <summary>Two people and two AIs, partners of different kinds.</summary>
     public static Room Table() => Room.Open("ABC234", isListed: true)

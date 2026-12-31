@@ -19,6 +19,14 @@ public struct CardPlay
     private Seat bestBy;
     private int trickPoints;
 
+    public readonly RuleSet Rules => rules;
+
+    /// <summary>The card that wins the trick as it lies.</summary>
+    public readonly Card Best => best;
+
+    /// <summary>What the cards on the table count.</summary>
+    public readonly int PointsInTrick => trickPoints;
+
     public CardPlay(RuleSet rules, GameType type, IReadOnlyList<CardSet> dealt, Seat first)
     {
         this.rules = rules;

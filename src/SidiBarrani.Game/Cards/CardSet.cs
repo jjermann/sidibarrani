@@ -32,6 +32,9 @@ public readonly record struct CardSet(ulong Bits)
 
     public CardSet Except(CardSet other) => new(Bits & ~other.Bits);
 
+    /// <summary>The cards that are in both.</summary>
+    public CardSet Common(CardSet other) => new(Bits & other.Bits);
+
     public CardSet OfSuit(Suit suit) => new(Bits & AllOf(suit).Bits);
 
     /// <summary>The set without its first card: the way to walk through a set without allocating.</summary>

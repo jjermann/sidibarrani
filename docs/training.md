@@ -1,101 +1,69 @@
-# Training
+# The AI
 
-How an AI thinks, how it learns, and how to make it better. The parts of the app: `architecture.md`.
+How an AI thinks, what it has learned, and how to train it. The parts of the app: `architecture.md`.
 
-> Numbers marked *measured* come from the maintainer's laptop (22 threads, RTX 4060), 2026-12-31.
+## How it plays
 
-## Why not like AlphaGo
+**It bids from experience.** A network has learned what every call brings, and the AI makes the best one, at first sight.
 
-AlphaGo looks ahead in a tree of moves. That needs the whole board in sight. Here three hands are hidden, two of them belong to
-opponents and one to a partner, and before the cards there is a bidding in which everybody says something about their hand.
-For such games there are two proven ways, and we use each where it is strong:
+**It thinks about the cards** (`SearchPlayer`). Three hands are hidden, so it thinks in guesses:
 
-| | How it works | Used for |
-| --- | --- | --- |
-| **Search** | Guess the hidden cards many times, always fitting what was played; play every guess to the end; take the card that is best on average | playing cards |
-| **Learning** | Play millions of rounds and remember what came of each answer (Deep Monte Carlo) | bidding |
+1. **Read the hands.** From the bidding the same network says for every hidden card how likely each of the others holds it. Whoever has
+   bid Obenabe probably has aces.
+2. **Guess.** It deals the hidden cards many times, likely hands more often, always fitting what was played (`HiddenHands`).
+3. **See how each guess ends** after every card it may play. The first tricks are played by common sense, the last five are worked
+   out exactly: the best play when all hands lie open (`Foresight`, `PerfectPlay`).
+4. **Play the card that does best on average.** Cards that fall clearly behind are given up early, so most of the time goes into the
+   close decisions.
 
-A search alone bids badly: *measured*, when it gave a bid of the others a chance of 20 to 30 %, the bid was made in 60 % of the
-cases, because its quick trial rounds treat the bidder too badly. A network learns from what really happened.
+What counts as best is the **chance to win the game** (`WinChance`), not the points of the round. At 0 : 0 that is nearly the
+same. Near the end a few points can be worth more than a Match, and a team far behind takes risks.
 
-## What a bid tells
+An AI thinks for 0.7 seconds at most, less than its shortest pause at the table, so its pace tells nothing.
 
-What a bid means depends on how the others bid, and that changes while they learn. So it goes in generations:
+## What it has learned
 
-1. The cards are played by the search, which is decent from the start. So the bidding is learned alone, on **finished deals**:
-   deals that the search has played to the end once in all six game types. Whoever bids on them learns at once what it would
-   have brought. *Measured:* finished deals are true to real rounds (the bidders make 108.4 points on them, 108.5 in rounds
-   that are really played).
-2. The first partner is a **stand-in** for the search: a quick network that bids like it. Its bids mean what they say. A
-   network that only meets itself learns a language of its own: *measured*, such a one lost 26.6 tens per round against the
-   search, although it was fine among copies of itself.
-3. Every later generation practises with the stand-in, with earlier generations and with itself, as partner and as opponent.
+How the cards fall can be worked out. What a bid tells about a hand, and what it brings, only experience shows. So one network
+learns the bidding: for every possible call what it will bring, and for every hidden card who holds it.
 
-The network sees the whole bidding: what every seat has bid in every game type, who has passed, the highest bid, the question,
-who leads, and the rules of the table (`BiddingSight`). It sees nothing that is not in the view of its seat.
+- **What it sees** (`Sight`): its own hand, everything said so far, who leads, the score, and where the rules of the table differ
+  from the house rules. Nothing that is not in the view of its seat.
+- **All suits are equal.** The same part of the network looks at each of the four suits. What it learns about hearts it knows about
+  clubs, and a suit can never become a secret signal between partners.
+- **It learns by bidding against itself**, on new deals all the time and from nothing. After the bidding the tricks are worked out
+  as above, which ends like the same contracts played by strong players.
+- **It always compares two calls on the same deal.** What another call would have brought is found out as well. So the luck of the
+  cards cancels out, as when a tournament plays every deal twice.
+- **It practises with changing rules and any score**, so one network serves every table and every stage of a game.
+- **Earlier networks can sit at its tables**, as partners and as opponents. Then it also understands others than itself.
 
-## What came of it
+How good the network in the app is: `src/SidiBarrani.Players/Networks/bidding.md`.
 
-The network in the app, after 27 minutes of preparation and learning on 30,759 finished deals, against the search that bid
-before it; same cards, teams swapped, both playing cards alike (`src/SidiBarrani.Players/Networks/bidding.md`):
+## Training it
 
-| | House rules | Published rules |
-| --- | --- | --- |
-| tens written more per round | **+18.5 ± 2.8** | **+6.9 ± 1.2** |
-
-These numbers only say that it beats the old AI, not that it plays well: the maintainer still found it weak on 2026-12-31.
-
-79 % of its Sidis are right (the search: 45 %). A second generation was not measurably better than the first (+0.9 ± 1.9): more
-of the same will not help much, see "Making it better".
-
-## Doing it
-
-In the root of the repository; everything lands in `artifacts/training/`, which git ignores. With an NVIDIA card, add
-`-p:Cuda=true` before the `--` (a download of several gigabytes the first time).
+In the root of the repository; everything lands in `artifacts/training/`, which git ignores. An NVIDIA graphics card is used if
+there is one.
 
 ```
-dotnet run -c Release --project src/SidiBarrani.Training -- deals 30
-dotnet run -c Release --project src/SidiBarrani.Training -- stand-in 10
-dotnet run -c Release --project src/SidiBarrani.Training -- learn first 15
+dotnet run -c Release --project src/SidiBarrani.Training -- learn first 30
 dotnet run -c Release --project src/SidiBarrani.Training -- learn second 30 first
-dotnet run -c Release --project src/SidiBarrani.Training -- compare second Strong
+dotnet run -c Release --project src/SidiBarrani.Training -- compare second app
 ```
 
-While a network learns, a page shows its curve (`artifacts/training/second.html`, open it in the browser and reload): how much it
-writes per round against the stand-in, how many of its bids are made, how many of its Sidis are right.
-
-**Bidding or playing?** `compare` tells them apart, because the levels differ in one thing at a time: `Strong` against `search`
-differs only in the bidding, `Strong` against `Good` mainly in how long the AI thinks about a card.
-
-The number is always the minutes. `compare` plays every deal twice with the teams swapped, so luck cancels out, and gives the
-difference in tens per round with its margin.
+`learn <name> <minutes> [partners]` trains a network from nothing. While it learns, a page shows how it does against the network in
+the app (`artifacts/training/<name>.html`, reload it in the browser). `compare` lets two networks bid against each other on 200,000
+deals; `app` is the one in the app.
 
 **Into the app** goes a network only if it beats the one that is there by more than the margin, under the house rules and the
 published ones: copy it to `src/SidiBarrani.Players/Networks/bidding.network` and write down in `bidding.md` beside it how it came
-about.
+about. What a network sees and says is part of its file: after a change of `Sight` or `Network` it has to be trained anew.
 
-## Making it better
-
-| Lever | What to expect |
-| --- | --- |
-| More minutes, a further generation | costs nothing but time, but little to gain: the second was hardly better than the first |
-| More finished deals | when a network does well in practice and worse in `compare`: it knows its deals by heart |
-| Other partners | more kinds of them make it more robust against people |
-| More in sight, for example the score near the end of a game | a new number in `BiddingSight`; all networks have to be trained again |
-| **Reading the bids while playing cards** | the next big step, see below |
-
-**Reading the bids while playing cards.** Whoever has bid Obenabe probably holds aces. Today the search uses that only roughly: of
-three guesses it takes the one that fits the bids best. The trained network knows more: it can say how likely somebody with a
-certain hand would have bid exactly like that. Guesses that explain the whole bidding would then count more than others.
+**The card play** is not trained. Its yardstick are situations in which it matters which card is played:
+`situations 7 5` collects them for five minutes, with seven cards in hand, and `cards 320` says how many card points the AI loses
+there with every card against the best one if all hands lay open. Nobody can lose nothing: the best card often depends on hands
+that nobody at the table sees.
 
 ## Difficulty
 
-An AI is made weaker by letting it think less, not by letting it cheat for or against you:
-
-| Level | Guesses per card | Remembers | Bids |
-| --- | --- | --- | --- |
-| Anfänger | 5: plays by intuition | 30 % of what was shown | by a few trial rounds |
-| Gut | 30 | 80 % | with the network |
-| Stark | 200 | everything | with the network |
-
-*Measured*, house rules: "Stark" writes 4.1 ± 1.9 tens more per round than "Gut", "Gut" 28.4 ± 3.8 more than "Anfänger".
+An AI is made weaker by letting it think less, not by letting it cheat for or against you: "Anfänger" acts on one guess, "Gut" on
+8, "Stark" on up to 320.

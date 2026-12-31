@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -8,65 +7,65 @@ using System.Threading;
 using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Players.Networks;
 using SidiBarrani.Training;
 
-// How the AI learns to bid. What the steps are for and what came of them: docs/training.md.
+// How the AI learns to bid, and how good it is. What stands behind it: docs/training.md.
 const string Usage = """
     dotnet run -c Release --project src/SidiBarrani.Training -- <command>
 
-      deals <minutes>                      finish deals to practise on; adds to those there are
-      stand-in <minutes>                   learn to bid like the search, the first partner of every training
-      learn <name> <minutes> [partners]    train a network with the stand-in and earlier networks as partners
-      compare <one> <other> [deals]        let two players meet on the same cards: a network by its name, or a level of the
-                                           app: Strong, Good, Beginner; "search" is Strong without a network
+      learn <name> <minutes> [partners]   train a network from nothing; partners are earlier networks it also has to get along with
+      compare <one> <other>               let two networks bid against each other on the same rules
+      situations <cards> <minutes>        collect situations with so many cards in hand and the best card if all hands lay open
+      cards <guesses>                     how much the AI loses in these situations when it thinks with so many guesses
+
+    A network is called by its name; "app" is the one in the app.
     """;
-const string StandInName = "stand-in";
-const int Width = 384;
+const string InTheApp = "app";
+const int RoundsToCompare = 200_000;
 
 string folder = Directory.CreateDirectory(Path.Combine("artifacts", "training")).FullName;
-string dealsFile = Path.Combine(folder, "deals.bin");
+string situations = Path.Combine(folder, "situations.txt");
 Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal;
 
 switch (args)
 {
-    case ["deals", string minutes]:
-        using (CancellationTokenSource time = new(Minutes(minutes)))
-        {
-            Console.WriteLine($"{FinishedDeals.Produce(dealsFile, time.Token):N0} deals finished, {FinishedDeals.Read(dealsFile).Count:N0} in all.");
-        }
-
-        break;
-
-    case [StandInName, string minutes]:
-        StandIn.Train(FileOf(StandInName), Minutes(minutes));
-        break;
-
     case ["learn", string name, string minutes, .. string[] partners]:
-        using (LearningNetwork network = LearningNetwork.New(Width))
+        using (LearningNetwork network = LearningNetwork.New())
         {
-            List<Partner> all = [.. partners.Prepend(StandInName).Select(partner => new Partner(LearningNetwork.Load(FileOf(partner)), partner == StandInName))];
             LearningCurve curve = new(name);
             string page = Path.Combine(folder, $"{name}.html");
             Console.WriteLine($"Watch it learn: {page}");
-            new Learner(FinishedDeals.Read(dealsFile), network, all).Learn(Minutes(minutes), (progress, line) =>
+            new Learner(network, [.. partners.Select(NetworkOf)], NetworkOf(InTheApp)).Learn(Minutes(minutes), report =>
             {
                 network.Save(FileOf(name));
-                curve.Add(progress, page);
-                Console.WriteLine(line);
+                curve.Add(report.Minutes, report.Standing, page);
+                Console.WriteLine(LineOf(report));
             });
             network.Save(FileOf(name));
         }
 
         break;
 
-    case ["compare", string one, string other, .. string[] deals]:
+    case ["compare", string one, string other]:
         foreach ((string name, RuleSet rules) in new[] { ("house rules", RuleSet.House), ("published rules", RuleSet.Published) })
         {
-            (double difference, double margin) = Arena.Compare(rules, deals is [string number] ? int.Parse(number, CultureInfo.InvariantCulture) : 1000, PlayerOf(one), PlayerOf(other));
-            Console.WriteLine($"{name}: {one} writes {difference:+0.0;-0.0} ± {margin:0.0} tens more per round than {other}");
+            Standing standing = Arena.Compare(NetworkOf(one), NetworkOf(other), rules, RoundsToCompare);
+            Console.WriteLine($"{name}: {one} writes {standing.Tens:+0.0;-0.0} ± {standing.Margin:0.0} tens more per round than {other}, makes {standing.BidsMade:0} % of its bids, {standing.SidisRight:0} % of its Sidis are right");
         }
 
+        break;
+
+    case ["situations", string cards, string minutes]:
+        using (CancellationTokenSource time = new(Minutes(minutes)))
+        {
+            Yardstick.Make(situations, int.Parse(cards, CultureInfo.InvariantCulture), time.Token);
+        }
+
+        break;
+
+    case ["cards", string guesses]:
+        AiSettings settings = new() { Guesses = int.Parse(guesses, CultureInfo.InvariantCulture) };
+        Console.WriteLine($"{Yardstick.Read(situations).LossOf(() => AiPlayer.For(settings, new Random(), workers: 1)):0.00} card points lost with every card");
         break;
 
     default:
@@ -76,21 +75,10 @@ switch (args)
 
 string FileOf(string name) => Path.Combine(folder, $"{name}.network");
 
+LearningNetwork NetworkOf(string name) => (name == InTheApp ? LearningNetwork.Of(AiPlayer.Bidding) : LearningNetwork.Load(FileOf(name))).Copy();
+
 static TimeSpan Minutes(string number) => TimeSpan.FromMinutes(double.Parse(number, CultureInfo.InvariantCulture));
 
-Func<Random, IPlayer> PlayerOf(string name)
-{
-    if (name == "search")
-    {
-        return random => new SearchPlayer(AiSettings.Default, random);
-    }
-
-    if (Enum.TryParse(name, out AiLevel level))
-    {
-        return random => AiPlayer.For(level.Settings, random);
-    }
-
-    Network network = Network.Read(File.OpenRead(FileOf(name)));
-
-    return random => new TrainedPlayer(network, new SearchPlayer(AiSettings.Default, random));
-}
+static string LineOf(Report report) => string.Create(
+    CultureInfo.InvariantCulture,
+    $"{report.Minutes,5:0.0} min  {report.Rounds,12:N0} rounds  off by {report.Lesson.Gains:0.00}, differences {report.Lesson.Differences:0.00}, holders {report.Lesson.Holders:0.000}  against the app {report.Standing.Tens,5:+0.0;-0.0} ± {report.Standing.Margin:0.0} tens  bids made {report.Standing.BidsMade,3:0} %  Sidis right {report.Standing.SidisRight,3:0} %");

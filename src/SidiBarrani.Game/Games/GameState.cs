@@ -29,7 +29,7 @@ public sealed record GameState
 
     public Team? Winner { get; private init; }
 
-    public int Target => Scoring.Written(Rules, Rules.Target);
+    public int Target => TargetOf(Rules);
 
     /// <summary>The round is over and the next one needs cards.</summary>
     public bool NeedsDeal => Round.IsOver && Winner is null;
@@ -41,10 +41,11 @@ public sealed record GameState
     public int Moment =>
         (Finished.Count * MomentsPerRound) + Round.Steps.Count(step => step.Answer.Kind is AnswerKind.Bid or AnswerKind.Card);
 
-    public static GameState Start(RuleSet rules, Deal deal, Seat opener) =>
+    /// <summary>Begins a game, or goes on from a score.</summary>
+    public static GameState Start(RuleSet rules, Deal deal, Seat opener, TeamPoints score = default) =>
         rules.FirstProblem() is { } problem
             ? throw new ArgumentException($"The setting {problem} is not possible.", nameof(rules))
-            : new GameState(rules, Round.Start(rules, deal, opener));
+            : new GameState(rules, Round.Start(rules, deal, opener)) { Score = score };
 
     public GameState With(Seat seat, Answer answer)
     {
@@ -57,7 +58,7 @@ public sealed record GameState
 
         TeamPoints score = Score.Plus(result.Score);
 
-        return this with { Round = round, Score = score, Winner = WinnerOf(score, result) };
+        return this with { Round = round, Score = score, Winner = WinnerOf(Rules, score, result.Winner) };
     }
 
     public GameState NextRound(Deal deal)
@@ -73,18 +74,16 @@ public sealed record GameState
         return this with { Finished = Finished.Add(Round), Round = Round.Start(Rules, deal, opener) };
     }
 
-    private Team? WinnerOf(TeamPoints score, RoundResult last)
-    {
-        bool first = score.First >= Target;
-        bool second = score.Second >= Target;
-
-        return (first, second) switch
+    /// <summary>Who has won with this score after a round won by <paramref name="last"/>, or null if the game goes on.</summary>
+    public static Team? WinnerOf(RuleSet rules, TeamPoints score, Team last) =>
+        (score.First >= TargetOf(rules), score.Second >= TargetOf(rules)) switch
         {
             (false, false) => null,
             (true, false) => Team.First,
             (false, true) => Team.Second,
-            _ when Rules.BothReachTarget == BothReachTarget.RoundWinner => last.Winner,
+            _ when rules.BothReachTarget == BothReachTarget.RoundWinner => last,
             _ => score.First == score.Second ? null : score.First > score.Second ? Team.First : Team.Second,
         };
-    }
+
+    private static int TargetOf(RuleSet rules) => Scoring.Written(rules, rules.Target);
 }

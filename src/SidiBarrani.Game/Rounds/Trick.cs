@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using SidiBarrani.Game.Cards;
-using SidiBarrani.Game.Rounds;
 
-namespace SidiBarrani.Game.Games;
+namespace SidiBarrani.Game.Rounds;
 
 /// <summary>The cards of one trick in playing order, beginning with the seat that led.</summary>
 public sealed record Trick

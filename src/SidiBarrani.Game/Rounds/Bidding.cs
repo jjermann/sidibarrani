@@ -138,7 +138,7 @@ public sealed record Bidding
             : from points in Rules.BidPoints()
               where points > lowest
               from type in GameTypes.All
-              where Rules.AllowsBid(points, type)
+              where Rules.NoTrumpGames || type.HasTrump
               select Answer.Say(new Bid(points, type));
     }
 }

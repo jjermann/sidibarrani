@@ -59,8 +59,7 @@ public sealed record GameView
     public static GameView Of(GameState game, Seat seat)
     {
         Round round = game.Round;
-        List<Trick> tricks = TricksOf(round);
-        bool isTrickOpen = tricks.Count > round.Play.Tricks;
+        bool isTrickOpen = round.Tricks.Length > round.Play.Tricks;
 
         return new GameView
         {
@@ -78,38 +77,13 @@ public sealed record GameView
             HighestBid = round.Bidding.Highest,
             HighestBidBy = round.Bidding.Highest is null ? null : round.Bidding.HighestBy,
             Doubled = round.Bidding.Doubled,
-            Tricks = isTrickOpen ? tricks[..^1] : tricks,
-            CurrentTrick = isTrickOpen ? tricks[^1] : null,
+            Tricks = isTrickOpen ? round.Tricks[..^1] : round.Tricks,
+            CurrentTrick = isTrickOpen ? round.Tricks[^1] : null,
             Question = round.Question,
             Asked = round.IsOver ? null : round.Asked,
             Allowed = round.AllowedFor(seat),
             PossibleBids = [.. round.Bidding.BidsOf(seat)],
             Moment = game.Moment,
         };
-    }
-
-    private static List<Trick> TricksOf(Round round)
-    {
-        if (round.Bidding.Highest is not { } bid || !round.Bidding.IsOver)
-        {
-            return [];
-        }
-
-        CardPlay play = new(round.Rules, bid.Type, round.Deal.Hands, round.FirstLeader!.Value);
-        List<Trick> tricks = [];
-
-        foreach (Step[] steps in round.Steps.Where(step => step.Answer.Kind == AnswerKind.Card).Chunk(Seat.Count))
-        {
-            Seat leader = play.Turn;
-
-            foreach (Step step in steps)
-            {
-                play.Play(step.Answer.Card!.Value);
-            }
-
-            tricks.Add(new Trick { Leader = leader, Cards = [.. steps.Select(step => step.Answer.Card!.Value)], BestBy = play.BestBy });
-        }
-
-        return tricks;
     }
 }

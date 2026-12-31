@@ -27,6 +27,11 @@ public sealed record Deal
         return new Deal([.. pack.Chunk(CardsPerSeat).Select(CardSet.Of)]);
     }
 
+    public static Deal Of(IReadOnlyList<CardSet> hands) =>
+        hands.All(hand => hand.Count == CardsPerSeat) && hands.Aggregate(CardSet.Empty, (all, hand) => all.Union(hand)) == CardSet.Full
+            ? new Deal(hands)
+            : throw new ArgumentException("Every seat gets nine cards, and each card is there once.", nameof(hands));
+
     public static Deal Shuffled(Random random)
     {
         Card[] pack = [.. CardSet.Full.ToList()];

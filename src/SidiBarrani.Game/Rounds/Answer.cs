@@ -48,6 +48,9 @@ public readonly record struct Answer(int Number)
             ? new Bid(BidPoints[(Number - FirstBid) % BidsPerType], (GameType)((Number - FirstBid) / BidsPerType))
             : null;
 
+    /// <summary>For a bid how high it is, from 0: the same for all game types.</summary>
+    public int Height => (Number - FirstBid) % BidsPerType;
+
     public static Answer Play(Card card) => new(card.Number);
 
     public static Answer Say(Bid bid) => new(FirstBid + ((int)bid.Type * BidsPerType) + Array.IndexOf(BidPoints, bid.Points));

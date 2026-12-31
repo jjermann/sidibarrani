@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SidiBarrani.Game.Rules;
 
@@ -99,6 +98,4 @@ public sealed record RuleSet
             yield return GeneralPoints;
         }
     }
-
-    public bool AllowsBid(int points, GameType type) => (NoTrumpGames || type.HasTrump) && BidPoints().Contains(points);
 }

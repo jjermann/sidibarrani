@@ -1,27 +1,29 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 
 namespace SidiBarrani.Training;
 
-/// <summary>How an answer is picked while learning.</summary>
+/// <summary>Tries something out while learning.</summary>
 public static class Explorer
 {
     private const int MostStepsUp = 14;
 
-    /// <summary>Any answer, but no absurd ones all the time: a third of them no bid, and high bids rarely.</summary>
-    public static Answer Any(GameView view, Random random)
+    /// <summary>Any of the allowed answers, but no absurd bids all the time: a third of the calls are no bid, and high bids are rare.</summary>
+    public static Answer Any(IReadOnlyList<Answer> allowed, Random random)
     {
-        List<Answer> bids = [.. view.Allowed.Where(answer => answer.Bid is not null)];
+        int others = 0;
 
-        if (bids.Count == 0 || random.Next(3) == 0)
+        while (others < allowed.Count && allowed[others].Kind != AnswerKind.Bid)
         {
-            List<Answer> others = [.. view.Allowed.Where(answer => answer.Bid is null)];
+            others++;
+        }
 
-            return others[random.Next(others.Count)];
+        // The bids come last, from low to high.
+        if (others == allowed.Count || random.Next(3) == 0)
+        {
+            return allowed[random.Next(others)];
         }
 
         int stepsUp = 0;
@@ -31,33 +33,20 @@ public static class Explorer
             stepsUp++;
         }
 
-        return bids[Math.Min(bids.Count - 1, (stepsUp * GameTypes.Count) + random.Next(GameTypes.Count))];
+        return allowed[Math.Min(allowed.Count - 1, others + (stepsUp * GameTypes.Count) + random.Next(GameTypes.Count))];
     }
 
-    /// <summary>The answer the network expects most of.</summary>
-    public static Answer Best(GameView view, ReadOnlySpan<float> values)
+    /// <summary>Any answer but the given one.</summary>
+    public static Answer Other(IReadOnlyList<Answer> allowed, Answer answer, Random random)
     {
-        Answer best = view.Allowed[0];
-
-        foreach (Answer answer in view.Allowed)
+        while (true)
         {
-            best = values[answer.Number] > values[best.Number] ? answer : best;
+            Answer other = Any(allowed, random);
+
+            if (other != answer)
+            {
+                return other;
+            }
         }
-
-        return best;
-    }
-
-    /// <summary>Each answer as often as a stand-in holds it to be the one of the search.</summary>
-    public static Answer Likely(GameView view, ReadOnlySpan<float> values, Random random)
-    {
-        // Adding a noise of this shape to each value and taking the highest picks in proportion to the exponentials.
-        float[] noisy = values.ToArray();
-
-        foreach (Answer answer in view.Allowed)
-        {
-            noisy[answer.Number] -= (float)Math.Log(-Math.Log(random.NextDouble() + double.Epsilon));
-        }
-
-        return Best(view, noisy);
     }
 }

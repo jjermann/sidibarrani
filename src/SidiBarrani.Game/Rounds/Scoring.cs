@@ -13,6 +13,9 @@ public static class Scoring
     /// <summary>Points in the unit in which the settings count.</summary>
     public static int Written(RuleSet rules, int points) => rules.Counting == Counting.Tens ? (points + HalfOfTen) / Ten : points;
 
+    /// <summary>What is written down, in tens: the same for every way of counting.</summary>
+    public static int InTens(RuleSet rules, int written) => rules.Counting == Counting.Tens ? written : (written + HalfOfTen) / Ten;
+
     public static int FactorOf(Doubling doubled) => doubled switch { Doubling.Sidi => 2, Doubling.SidiAndBarrani => 4, _ => 1 };
 
     public static TeamPoints CardPointsOf(RuleSet rules, Bid bid, Outcome outcome)

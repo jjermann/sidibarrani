@@ -1,18 +1,47 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using SidiBarrani.Game.Cards;
 
 namespace SidiBarrani.Players.Networks;
 
-/// <summary>A trained network: layers of numbers from a file, worked out by multiplying and adding, without any library.</summary>
+/// <summary>
+/// A trained network: layers of numbers from a file. One part looks at each of the four suits, always with the same weights, one at the
+/// table as a whole; then they tell each other what they have found, once or several times. How it is worked out: <see cref="Look"/>.
+/// </summary>
 public sealed class Network
 {
+    // What it says about a suit: for each height what a bid brings, for each card who may hold it.
+    public const int Heights = 32;
+    public const int Others = 3;
+    public const int OfSuit = Heights + (Card.RanksPerSuit * Others);
+
+    // What it says about the table: what the four other calls bring, and the bids without trump.
+    public const int OtherCalls = 4;
+    public const int OfTable = OtherCalls + (2 * Heights);
+
+    private const int LayersPerExchange = 3;
+
+    private readonly IReadOnlyList<NetworkLayer> layers;
+
     private Network(IReadOnlyList<NetworkLayer> layers)
     {
-        Layers = layers;
+        this.layers = layers;
+        Exchanges = [.. layers.Skip(2).SkipLast(2).Chunk(LayersPerExchange).Select(three => new Exchange(three[0], three[1], three[2]))];
     }
 
-    public IReadOnlyList<NetworkLayer> Layers { get; }
+    public NetworkLayer Suit => layers[0];
+
+    public NetworkLayer Table => layers[1];
+
+    public IReadOnlyList<Exchange> Exchanges { get; }
+
+    public NetworkLayer LastOfSuit => layers[^2];
+
+    public NetworkLayer LastOfTable => layers[^1];
+
+    public int Width => Suit.Outputs;
 
     public static Network Read(Stream file)
     {
@@ -23,7 +52,7 @@ public sealed class Network
         {
             int inputs = reader.ReadInt32();
             int outputs = reader.ReadInt32();
-            layers[i] = new NetworkLayer(inputs, Numbers(reader, inputs * outputs), Numbers(reader, outputs));
+            layers[i] = new NetworkLayer(outputs, Numbers(reader, inputs * outputs), Numbers(reader, outputs));
         }
 
         return new Network(layers);
@@ -38,22 +67,10 @@ public sealed class Network
         foreach (NetworkLayer layer in layers)
         {
             writer.Write(layer.Inputs);
-            writer.Write(layer.Added.Length);
+            writer.Write(layer.Outputs);
             Array.ForEach(layer.Weights, number => writer.Write((Half)number));
             Array.ForEach(layer.Added, number => writer.Write((Half)number));
         }
-    }
-
-    public float[] Values(ReadOnlySpan<float> seen)
-    {
-        float[] values = seen.ToArray();
-
-        for (int i = 0; i < Layers.Count; i++)
-        {
-            values = Layers[i].Values(values, isLast: i == Layers.Count - 1);
-        }
-
-        return values;
     }
 
     // Half the size of the usual numbers, and more than exact enough.
@@ -68,4 +85,7 @@ public sealed class Network
 
         return numbers;
     }
+
+    /// <summary>What a suit makes of itself, and what both the suits and the table make of all suits and the table together.</summary>
+    public sealed record Exchange(NetworkLayer Own, NetworkLayer ToSuits, NetworkLayer ToTable);
 }
