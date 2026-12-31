@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Sidibarrani.Application\Sidibarrani.Application.csproj" />
     <ProjectReference Include="..\Sidibarrani.Domain\Sidibarrani.Domain.csproj" />
+    <ProjectReference Include="..\Sidibarrani.Infrastructure\Sidibarrani.Infrastructure.csproj" />
   </ItemGroup>
 
   <Target Name="NSwag" AfterTargets="Build">
