@@ -25,6 +25,9 @@ public sealed class Sight
     private const int FarTens = 26;
     private const int NearTens = 41;
 
+    // Practice games go to 2000 points: whoever is farther away than that looks as if they were just there.
+    private const int FarthestPractised = 20;
+
     // A suit: where the numbers of each kind of mark begin.
     private const int Held = 0;
     private const int Bids = Held + Card.RanksPerSuit;
@@ -149,7 +152,7 @@ public sealed class Sight
         for (int which = 0; which < 2; which++)
         {
             int tens = WinChance.Missing(round.Rules, round.Score, which == 0 ? own.Team : own.Team.Other);
-            MarkTable(Far + (which * FarTens) + Math.Min(tens / 10, FarTens - 1));
+            MarkTable(Far + (which * FarTens) + Math.Min(tens / 10, FarthestPractised));
             MarkTable(Near + (which * NearTens) + Math.Min(tens, NearTens - 1));
         }
     }

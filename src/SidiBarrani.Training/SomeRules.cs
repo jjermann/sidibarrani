@@ -32,6 +32,7 @@ public static class SomeRules
                 Doubling = OneOf<Doubling>(random),
                 SidiChance = OneOf<SidiChance>(random),
                 FirstCard = OneOf<FirstCard>(random),
+                Undertrumping = OneOf<Undertrumping>(random),
                 ElevenInUndenufe = OneOf<ElevenInUndenufe>(random),
                 Counting = OneOf<Counting>(random),
                 Multiplies = OneOf<Multiplies>(random),

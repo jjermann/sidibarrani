@@ -27,7 +27,7 @@ The maintainer is away for some hours. In this order:
 Commits carry no co-author line. Those already on GitHub do; taking them out would rewrite `develop` and is for the maintainer to decide.
 
 From the maintainer's last look at the app: the header and footer, and the end of a game (won or lost), are a bit confusing; the sounds could
-be better. An independent review of the new AI was under way; if its findings are not in this file, let it be done again.
+be better. The findings on the new AI lie in `work/reviews/ai.md`; its tests (1) come first.
 
 ## Next, in this order
 

@@ -28,9 +28,13 @@ public static class WinChance
     public static double Of(int own, int others) =>
         own <= 0 ? 1 : others <= 0 ? 0 : 1 / (1 + Math.Exp((own - others) / (Steady + (PerRoot * Math.Sqrt(Math.Min(own, others))))));
 
-    /// <summary>How many tens a team still needs to win.</summary>
-    public static int Missing(RuleSet rules, TeamPoints score, Team team) =>
-        Scoring.InTens(rules, Math.Max(0, Scoring.Written(rules, rules.Target) - score.Of(team)));
+    /// <summary>How many tens a team still needs to win. A single missing point is still missing.</summary>
+    public static int Missing(RuleSet rules, TeamPoints score, Team team)
+    {
+        int missing = Math.Max(0, Scoring.Written(rules, rules.Target) - score.Of(team));
+
+        return rules.Counting == Counting.Tens ? missing : (missing + 9) / 10;
+    }
 
     /// <summary>
     /// What a round changes for a team, from the score before it. One is the difference between winning and losing a usual round at that

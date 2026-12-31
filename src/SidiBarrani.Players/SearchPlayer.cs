@@ -57,7 +57,7 @@ public sealed class SearchPlayer(Network network, int guesses, TimeSpan longest,
             candidates.ForEach(candidate => candidate.Gains.AddRange(new float[heat]));
             Parallel.For(0, Minds.Length, worker =>
             {
-                for (int i = worker; i < heat; i += Minds.Length)
+                for (int i = worker; i < heat && clock.Elapsed < longest; i += Minds.Length)
                 {
                     Follow(worlds[i], candidates, guessed + i, Minds[worker], view.Seat.Team);
                 }
