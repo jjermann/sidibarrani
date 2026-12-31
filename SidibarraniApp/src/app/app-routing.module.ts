@@ -1,18 +1,27 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { SidibarraniMainComponent } from './sidibarrani-main/sidibarrani-main.component';
-import { WeatherComponent } from './weather/weather.component';
+import { GameLobbyComponent } from './game-lobby/game-lobby.component';
+import { LoginComponent } from './login/login.component';
+import { MainComponent } from './main/main.component';
+import { AuthGuard } from './services/auth.guard';
 
 const routes: Routes = [
   {
+    path: 'login',
+    component: LoginComponent,
+    title: 'Login'
+  },
+  {
     path: 'main',
-    component: SidibarraniMainComponent,
+    component: MainComponent,
+    canActivate: [AuthGuard],
     title: 'Sidiebarrani'
   },
   {
-    path: 'weather',
-    component: WeatherComponent,
-    title: 'Weather'
+    path: 'game/:game/lobby',
+    component: GameLobbyComponent,
+    canActivate: [AuthGuard],
+    title: 'Game'
   },
   {
     path: '',
@@ -23,6 +32,9 @@ const routes: Routes = [
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
+  providers: [
+    AuthGuard
+  ]
 })
 export class AppRoutingModule { }

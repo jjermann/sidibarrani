@@ -1,0 +1,23 @@
+<form
+  [formGroup] = "formGroup"
+  (submit)="create()"
+>
+  <label for="name">Name:</label>
+  <input
+    id="name"
+    type="text"
+    [formControl]="formGroup.controls.gameName"
+  >
+  <div
+    *ngIf="formGroup.controls.gameName.invalid && (formGroup.controls.gameName.dirty || formGroup.controls.gameName.touched)"
+    class="alert"
+  >Please specify a game name (length between 5 and 20).</div>
+  <div>
+    <button type="submit">Create</button>
+  </div>
+</form>
+
+<div *ngFor="let gameLobby of gameLobbyList">
+  <span>{{gameLobby.gameName}}</span>
+  <button (click)="joinGame(gameLobby.gameId!)">Join</button>
+</div>

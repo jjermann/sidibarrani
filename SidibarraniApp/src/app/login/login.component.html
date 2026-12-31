@@ -1,0 +1,18 @@
+<form
+  [formGroup] = "formGroup"
+  (submit)="login()"
+>
+  <label for="name">Name:</label>
+  <input
+    id="name"
+    type="text"
+    [formControl]="formGroup.controls.playerName"
+  >
+  <div
+    *ngIf="formGroup.controls.playerName.invalid && (formGroup.controls.playerName.dirty || formGroup.controls.playerName.touched)"
+    class="alert"
+  >Please specify a user name (length between 5 and 20).</div>
+  <div>
+    <button type="submit">Login</button>
+  </div>
+</form>
