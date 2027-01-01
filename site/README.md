@@ -31,8 +31,8 @@ the files that CI has built and played for that commit (`./check.sh --phone`): w
 
 | File | From |
 | --- | --- |
-| `pictures/` cards and back | `decks/french-jass`, scaled down |
-| `pictures/app-*.webp` | The app with that deck, 390 x 844, taken by `app-pictures.mjs`. The round is laid out so that it shows the hand, the bids and the trick of the page |
+| `pictures/` cards and back | `decks/french-jass`, scaled down by `take-pictures.mjs`, which also makes the next two |
+| `pictures/app-*.webp` | The app with that deck, 390 x 844. The round is laid out so that it shows the hand, the bids and the trick of the page |
 | `pictures/preview.jpg` | The first screen of this page at 1200 x 630; without its buttons; the text stays within the middle square, which some apps cut out |
 | `pictures/address.svg` | The address as a QR code, drawn by `app/src/app/room/qr-code.ts` |
 | `lettering.woff2` | [Roboto Serif](https://github.com/googlefonts/RobotoSerif), condensed and bold, cut down to the letters needed; SIL Open Font License 1.1, named in the file |

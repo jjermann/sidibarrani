@@ -32,7 +32,7 @@ if (leftOver.length > 0) {
   throw new Error(`Empty ${app} and build the app again: ${leftOver.length} of its files are not of this version, such as ${leftOver[0]}`);
 }
 
-const notPublished = ['build.mjs', 'app-pictures.mjs', 'README.md'];
+const notPublished = ['build.mjs', 'take-pictures.mjs', 'README.md'];
 cpSync(import.meta.dirname, out, { recursive: true, filter: (file) => !notPublished.includes(basename(file)) });
 cpSync(app, join(out, 'app'), { recursive: true });
 

@@ -145,12 +145,16 @@ export class TablePage {
     } else if (goesOn && (await this.nextRound.isVisible())) {
       await this.touch(this.nextRound);
     } else if (await this.playable.first().isVisible()) {
+      const cards: number = await this.hand.getByRole('button').count();
       await this.touch(this.playable.first());
 
       if (this.isTouch) {
         await expect(this.tapAgain).toBeVisible({ timeout: NEXT_LOOK_MS });
         await this.touch(this.playable.first());
       }
+
+      // It only leaves the hand with the next screen, and whoever counts the cards then must not count it too.
+      await expect(this.hand.getByRole('button')).toHaveCount(cards - 1, { timeout: NEXT_LOOK_MS });
     }
   }
 
