@@ -7,6 +7,7 @@ What every card promises compared with the others, and who holds the hidden ones
 | Version | 1, 2027-01-01 |
 | First | 100 minutes from nothing, 32 million rounds, 88 million questions: `learn cards1 100 only=cards from=night+nothing` |
 | Then | 85 and 25 minutes together with the bidding, see `bidding.md` |
+| Not practised yet | the same five inputs as in `bidding.md`, without weight so far: the lowest bid of the table and which of the others are strangers |
 | Size | 128 numbers wide. Twice as wide it learned half as fast and was 5.2 ± 0.2 tens behind after five minutes |
 
 **The whole AI** against the one before, which calculated the cards (each deal twice with the sides exchanged, 95 % confidence):

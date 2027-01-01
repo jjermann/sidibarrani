@@ -84,7 +84,7 @@ public sealed class PracticeHall(int tables, Func<PracticeRound?> newRound)
 
         if (isBidding)
         {
-            float[] values = brain.ValuesOfCalls(sights);
+            float[] values = brain.ValuesOfCalls(asked, sights);
             Parallel.For(0, asked.Length, i =>
             {
                 Random random = Random.Shared;

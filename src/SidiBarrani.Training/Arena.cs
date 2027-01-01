@@ -10,35 +10,55 @@ using SidiBarrani.Players;
 namespace SidiBarrani.Training;
 
 /// <summary>
-/// Lets two brains play against each other at first sight, two against two. Every deal is played twice with the sides exchanged, so the
-/// luck of the cards cancels out. If both bid with the same network, only their cards count.
+/// Lets two brains play against each other at first sight, two against two, or each of them with a partner of the same kind. Every deal is
+/// played twice with the sides exchanged, so the luck of the cards cancels out. If both bid with the same network, only their cards count.
 /// </summary>
 public static class Arena
 {
     private const int Tables = 8192;
 
-    /// <summary>How the first brain does against the second, by the given rules and from 0 : 0.</summary>
-    public static Standing Compare(IBrain one, IBrain other, RuleSet rules, int deals)
+    /// <summary>How the first brain does against the second, from 0 : 0.</summary>
+    /// <param name="one">The first.</param>
+    /// <param name="other">The second.</param>
+    /// <param name="rules">By which rules.</param>
+    /// <param name="deals">How many deals, each of them played twice.</param>
+    /// <param name="partner">Who sits opposite each of the two; without one they sit opposite themselves.</param>
+    /// <param name="strangers">Those among them who have no agreements with the others.</param>
+    public static Standing Compare(
+        IBrain one,
+        IBrain other,
+        RuleSet rules,
+        int deals,
+        IBrain? partner = null,
+        IReadOnlyCollection<IBrain>? strangers = null)
     {
-        int[][] sides = [[PracticeRound.Learner, 0, PracticeRound.Learner, 0], [0, PracticeRound.Learner, 0, PracticeRound.Learner]];
+        const int One = PracticeRound.Learner;
+        IBrain[] others = partner is null ? [other] : [other, partner];
+        int[][] sides = partner is null ? [[One, 0, One, 0], [0, One, 0, One]] : [[One, 0, 1, 1], [0, One, 1, 1]];
         int first = Random.Shared.Next(int.MaxValue / 2);
         int begun = 0;
         PracticeHall hall = new(Tables, () =>
         {
             int number = begun++;
             Random random = new(first + (number / 2));
+            int[] seats = sides[number % 2];
 
             return number >= 2 * deals
                 ? null
                 : new PracticeRound(
-                    new Playout(rules, default, new Seat(random.Next(Seat.Count)), Deal.Shuffled(random).Hands),
-                    sides[number % 2],
+                    new Playout(
+                        rules,
+                        default,
+                        new Seat(random.Next(Seat.Count)),
+                        Deal.Shuffled(random).Hands,
+                        Seat.All.Where(seat => strangers?.Contains(BrainOf(seats[seat.Number])) == true)),
+                    seats,
                     number / 2);
         });
 
         do
         {
-            hall.Step(who => who == PracticeRound.Learner ? one : other, new Curiosity());
+            hall.Step(BrainOf, new Curiosity());
         }
         while (!hall.IsEmpty);
 
@@ -55,6 +75,8 @@ public static class Arena
             Percent(results
                 .Where(round => round.Result.BidBy.Team != round.Own && round.Result.Doubled != Doubling.None)
                 .Select(round => !round.Result.IsMade)));
+
+        IBrain BrainOf(int who) => who == One ? one : others[who];
     }
 
     private static Team OwnTeam(PracticeRound round) => round.SitsAt(new Seat(0)) == PracticeRound.Learner ? Team.First : Team.Second;

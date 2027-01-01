@@ -240,6 +240,43 @@ public sealed class RoomTests
     }
 
     [TestMethod]
+    public void Strangers_ShouldBeThePeopleToWhomTheCardsWereDealtWhateverHappensDuringTheRound()
+    {
+        // Arrange: Anna and Beat are opponents, and each of them has an AI as partner
+        Room room = Running();
+
+        // Act
+        Room stoodIn = room.SetPresence(Friend, isPresent: false).StandIn(Me, Beat);
+        Room joined = room.Sit(Guid.NewGuid(), "Eva", Carla);
+
+        // Assert
+        Table().Strangers.ShouldBeEmpty("nobody has cards yet");
+        room.Strangers.ShouldBe([Anna, Beat]);
+        stoodIn.Strangers.ShouldBe([Anna, Beat], "what Beat has bid was still a person's");
+        room.Leave(Friend).Strangers.ShouldBe([Anna, Beat], "the same if he goes for good");
+        joined.Strangers.ShouldBe([Anna, Beat], "an AI plays Carla's round to its end");
+    }
+
+    [TestMethod]
+    public void Strangers_OfTheNextRound_ShouldBeWhoeverPlaysThemselvesByThen()
+    {
+        // Arrange: during the first round an AI stands in for Beat, and Eva comes
+        Room over = Running()
+            .SetPresence(Friend, isPresent: false)
+            .StandIn(Me, Beat)
+            .Sit(Guid.NewGuid(), "Eva", Carla)
+            .AfterBidding()
+            .AfterCards(36);
+
+        // Act
+        Room dealt = over.Ready(Me).Deal(SomeDeal(2), Anna);
+
+        // Assert
+        dealt.Strangers.ShouldBe([Anna, Carla], "the AI has Beat's cards from the beginning");
+        dealt.SetPresence(Friend, isPresent: true).Strangers.ShouldBe([Anna, Carla], "and has already bid when he comes back");
+    }
+
+    [TestMethod]
     public void FreeSeat_InARunningGame_ShouldGoToSomebodyNewButItsCardsOnlyWithTheNextDeal()
     {
         // Arrange

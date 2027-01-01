@@ -103,7 +103,7 @@ public sealed class HiddenHandsTests
     }
 
     private static HiddenHands HiddenFrom(GameView view, Func<Card, Seat, double> weightOf) =>
-        new(view.Seat, CardSet.Of(view.Hand), Playout.Of(view).Tricks, weightOf);
+        new(view.Seat, CardSet.Of(view.Hand), Playout.Of(view, []).Tricks, weightOf);
 
     private static Card Puur => Card.Of(Suit.Hearts, Rank.Jack);
 

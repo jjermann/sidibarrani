@@ -57,6 +57,7 @@ public sealed class ThinkingPlayerTests
             AiPlayer.Bidding,
             AiPlayer.Cards,
             AiSettings.Default,
+            strangers: [],
             longest: TimeSpan.Zero,
             workers: 1,
             new Random(1));
@@ -129,7 +130,7 @@ public sealed class ThinkingPlayerTests
         GameState small = AfterSevenHearts(Carla).With(Anna, Answer.Play(Card.Parse("spades-ace")));
         small = small.With(Beat, small.Round.AllowedFor(Beat)[0]);
         GameState big = GameOf("clubs-jack clubs-9 clubs-ace clubs-king clubs-queen clubs-10 clubs-8 hearts-6 hearts-7", Anna);
-        IPlayer careless = AiPlayer.For(AiLevel.Beginner.Settings, TimeSpan.Zero, new Random(1));
+        IPlayer careless = AiPlayer.For(AiLevel.Beginner.Settings, strangers: [], TimeSpan.Zero, new Random(1));
 
         // Act
         Answer[] cards = [.. Enumerable.Range(0, 200).Select(_ => careless.Decide(GameView.Of(small, Carla)))];
@@ -144,7 +145,8 @@ public sealed class ThinkingPlayerTests
     public void FirstSight_WithANetworkForOtherEyes_ShouldBeRefused() =>
         Should.Throw<ArgumentException>(() => new FirstSight(bidding: AiPlayer.Cards, cards: AiPlayer.Bidding));
 
-    private static IPlayer PlayerWith(int guesses) => AiPlayer.For(new AiSettings { Guesses = guesses }, TimeSpan.FromMinutes(1), new Random(1));
+    private static IPlayer PlayerWith(int guesses) =>
+        AiPlayer.For(new AiSettings { Guesses = guesses }, strangers: [], TimeSpan.FromMinutes(1), new Random(1));
 
     // Anna has the given hand, the others what is left.
     private static GameState GameOf(string anna, Seat opener)

@@ -12,30 +12,47 @@ using SidiBarrani.Players;
 
 namespace SidiBarrani.Training;
 
+/// <summary>Makes somebody for the table of a duel, from who is a stranger there and where their guesses come from.</summary>
+public delegate IPlayer PlayerMaker(IReadOnlyList<Seat> strangers, Random random);
+
 /// <summary>
-/// Two whole players against each other, thinking and all, each deal twice with the sides exchanged, so that the luck of the cards cancels
-/// out.
+/// Two whole players against each other, thinking and all, two against two, or each of them with a partner of the same kind. Each deal is
+/// played twice with the sides exchanged, so that the luck of the cards cancels out.
 /// </summary>
 public static class Duel
 {
     // The rest is for whoever else works on this computer.
     private static readonly int Threads = Math.Max(1, Environment.ProcessorCount * 2 / 3);
 
-    public static string Between(Func<Random, IPlayer> one, Func<Random, IPlayer> other, RuleSet rules, TimeSpan time)
+    /// <summary>How the first player does against the second, from 0 : 0.</summary>
+    /// <param name="one">The first.</param>
+    /// <param name="other">The second.</param>
+    /// <param name="rules">By which rules.</param>
+    /// <param name="time">For how long new deals begin; each of them is played to its end.</param>
+    /// <param name="partner">Who sits opposite each of the two; without one they sit opposite themselves.</param>
+    /// <param name="strangers">Those among them who have no agreements with the others.</param>
+    public static string Between(
+        PlayerMaker one,
+        PlayerMaker other,
+        RuleSet rules,
+        TimeSpan time,
+        PlayerMaker? partner = null,
+        IReadOnlyCollection<PlayerMaker>? strangers = null)
     {
+        PlayerMaker[][] sides = [[one, other, partner ?? one, partner ?? other], [other, one, partner ?? other, partner ?? one]];
         Stopwatch clock = Stopwatch.StartNew();
         List<double> tens = [];
         List<double> points = [];
         int deals = -1;
         Thread[] all = [.. Enumerable.Range(0, Threads).Select(_ => new Thread(() =>
         {
-            while (clock.Elapsed < time)
+            do
             {
                 int seed = Interlocked.Increment(ref deals);
                 GameState start = GameState.Start(rules, Deal.Shuffled(new Random(seed + 7_000_000)), new Seat(seed % Seat.Count));
 
-                GameState there = Play(start, one(new Random(seed)), other(new Random(seed + 1)));
-                GameState back = Play(start, other(new Random(seed + 2)), one(new Random(seed + 3)));
+                GameState there = Play(start, sides[0], strangers ?? [], seed);
+                GameState back = Play(start, sides[1], strangers ?? [], seed + Seat.Count);
 
                 lock (tens)
                 {
@@ -43,6 +60,7 @@ public static class Duel
                     points.Add((there.Round.Play.Points.First - back.Round.Play.Points.First) / 2.0);
                 }
             }
+            while (clock.Elapsed < time);
         }))];
         Array.ForEach(all, thread => thread.Start());
         Array.ForEach(all, thread => thread.Join());
@@ -55,14 +73,16 @@ public static class Duel
             + $" ({tens.Count} deals)";
     }
 
-    private static GameState Play(GameState start, IPlayer first, IPlayer second)
+    private static GameState Play(GameState start, PlayerMaker[] seats, IReadOnlyCollection<PlayerMaker> strangers, int seed)
     {
+        Seat[] whereStrangersSit = [.. Seat.All.Where(seat => strangers.Contains(seats[seat.Number]))];
+        IPlayer[] players = [.. seats.Select((maker, seat) => maker(whereStrangersSit, new Random(seed + seat)))];
         GameState game = start;
 
         while (!game.Round.IsOver)
         {
             Seat seat = game.Round.Asked;
-            game = game.With(seat, (seat.Team == Team.First ? first : second).Decide(GameView.Of(game, seat)));
+            game = game.With(seat, players[seat.Number].Decide(GameView.Of(game, seat)));
         }
 
         return game;

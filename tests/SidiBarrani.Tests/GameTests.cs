@@ -136,7 +136,7 @@ public sealed class GameTests
     {
         foreach (AiSettings settings in new[] { new AiSettings { Guesses = 1 }, new AiSettings { Guesses = 20 } })
         {
-            IPlayer player = AiPlayer.For(settings, TimeSpan.FromSeconds(1), new Random(1));
+            IPlayer player = AiPlayer.For(settings, strangers: [Beat], TimeSpan.FromSeconds(1), new Random(1));
             GameState game = GameState.Start(rules, SomeDeal(), Anna);
 
             while (!game.Round.IsOver)

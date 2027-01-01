@@ -79,14 +79,19 @@ flowchart LR
 - **All suits are equal.** The same part of a network looks at each of the four suits. What it learns about hearts it knows about clubs, and a
   suit can never become a secret signal between partners.
 - **Changing rules and any score,** so the same networks serve every table and every stage of a game.
-- **Earlier AIs sit at some of the tables** as partners and opponents, so that it also gets along with others than itself.
+- **Earlier AIs and strangers sit at some of the tables.** Those who practise together come to mean more by a bid than it says, as two people do
+  who often play together. A stranger does not know these agreements: an AI that has learned apart from ours, or one that simply bids what its
+  hand is worth (`PlainPerson`). An AI is told who is a stranger, and in the app that is every person, which everybody at the table sees anyway.
+  So it can keep its own code among its own kind and bid in a way that speaks for itself with everybody else. The networks in the app have
+  not practised with strangers yet: so far they treat them like everybody else.
 - **Steady players.** Single lessons are noisy. At the tables sits the average of the last ones.
 
 Nobody interferes with what it finds good, for example by rewarding high bids: the chance to win already contains all that, and every extra
 reward would teach it something slightly different from winning.
 
-**What a network sees** is decided in one place (`Sight`): the own hand, everything said and played, the score, and where the rules of the table
-differ from the house rules. Nothing that is not in the view of its seat.
+**What a network sees** is decided in one place (`Sight`): the own hand, everything said and played, the score, where the rules of the table
+differ from the house rules, and which of the others are strangers. All but the last is in the view of its seat; who is a stranger an AI is told
+beside it, because that is no part of the game. Nothing else reaches it.
 
 ## Training it
 
@@ -100,16 +105,29 @@ without it, it takes many times as long.
 | `duel` | a match between whole players who think as in the app. This is what counts | an hour for a clear result |
 
 ```
-dotnet run -c Release --project src/SidiBarrani.Training -- learn next 300 from=app partners=app against=app rate=1e-3 tries=0.05
+dotnet run -c Release --project src/SidiBarrani.Training -- learn next 300 from=app partners=app strangers=plain against=app rate=1e-3 tries=0.05
 dotnet run -c Release --project src/SidiBarrani.Training -- compare next app
 dotnet run -c Release --project src/SidiBarrani.Training -- duel next:320 app:320 30
 ```
 
 `app` is the AI in the app. With `against=app` the page `artifacts/training/next.html` shows meanwhile how it does (reload it in the browser).
+With `partners=`, earlier ones of its own kind, the learner meets only itself at four of ten tables. With `strangers=` at two, and at six
+somebody else sits opposite it, as people do in the app.
 **To use the computer for something else meanwhile,** put an empty file `artifacts/training/pause` there: the training rests until it is gone.
 
 **The numbers** are in tens written per round, as on the slate: +1 is ten points more for each round than the other side. The winner of a usual
 round writes about 17 tens more than the loser. ± is how far off it may be, with 95 % confidence.
+
+**Closest to the app** comes a match with people in it, because there every AI has at least one at its table. `plain` is the nearest we have to a
+person. It sits opposite each of the two, and is a stranger to everybody:
+
+```
+dotnet run -c Release --project src/SidiBarrani.Training -- compare next app partner=plain strangers=plain
+dotnet run -c Release --project src/SidiBarrani.Training -- duel next:320 app:320 60 partner=plain strangers=plain
+```
+
+Without `strangers=` all four count as of one kind, which never happens in the app. In `learn` the rival of `against=` is a stranger if it is
+named under `strangers=` too.
 
 **Into the app** go networks only if they beat the ones that are there by more than that, by the house rules and by the published ones: copy
 both to `src/SidiBarrani.Players/Networks/` and write down beside them how they came about. What a network sees and says is part of its file, so

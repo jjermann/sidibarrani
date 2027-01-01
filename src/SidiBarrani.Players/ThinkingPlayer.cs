@@ -17,6 +17,7 @@ namespace SidiBarrani.Players;
 /// <param name="bidding">What it has learned about bidding.</param>
 /// <param name="cards">What it has learned about the cards.</param>
 /// <param name="settings">How many guesses it makes, rounded up to whole heats, and how careless it is.</param>
+/// <param name="strangers">Who has no agreements with the others.</param>
 /// <param name="longest">How long it thinks at most; a slow computer then tries fewer guesses.</param>
 /// <param name="workers">How many guesses are followed at the same time.</param>
 /// <param name="random">Where the guesses come from.</param>
@@ -24,6 +25,7 @@ public sealed class ThinkingPlayer(
     Network bidding,
     Network cards,
     AiSettings settings,
+    IReadOnlyList<Seat> strangers,
     TimeSpan longest,
     int workers,
     Random random) : IPlayer
@@ -55,7 +57,7 @@ public sealed class ThinkingPlayer(
         }
 
         Stopwatch clock = Stopwatch.StartNew();
-        Playout round = Playout.Of(view);
+        Playout round = Playout.Of(view, strangers);
         Look look = Minds[0].At(round);
         List<Candidate> candidates = CandidatesIn(round, look);
         HiddenHands hidden = new(view.Seat, round.HandOf(view.Seat), round.Tricks, look.LikelihoodOf);

@@ -92,6 +92,12 @@ public sealed record Room
     /// <summary>The one person this table was for has left it: nobody will come any more.</summary>
     public bool IsDeserted => !IsShared && Holders.All(holder => holder is null);
 
+    /// <summary>
+    /// The seats that are strangers to the AIs: where a person played when the cards were dealt. That holds for the whole round, also if an
+    /// AI goes on there, because what was bid before still was a person's.
+    /// </summary>
+    public IReadOnlyList<Seat> Strangers { get; private init; } = [];
+
     /// <summary>A full trick lies on the table until it is put away or the next card is played.</summary>
     public bool HasFullTrick => Game is { Round.IsTrickFull: true } && !IsCleared;
 
@@ -226,14 +232,19 @@ public sealed record Room
         return this with { Agreed = Agreed.SetItem(SeatOrRefuse(person).Number, isReady ? rules : null) };
     }
 
-    public Room Deal(Deal deal, Seat firstOpener) => this with
+    public Room Deal(Deal deal, Seat firstOpener)
     {
-        Agreed = Nobody,
-        IsCleared = false,
-        Holders = [.. Holders.Select(holder => holder is { IsPresent: true } ? holder with { HasStandIn = false } : holder)],
-        DealtTo = [.. Holders.Select(holder => holder?.Id)],
-        Game = IsPlaying ? Game!.NextRound(deal) : GameState.Start(Rules, deal, firstOpener),
-    };
+        Room dealt = this with
+        {
+            Agreed = Nobody,
+            IsCleared = false,
+            Holders = [.. Holders.Select(holder => holder is { IsPresent: true } ? holder with { HasStandIn = false } : holder)],
+            DealtTo = [.. Holders.Select(holder => holder?.Id)],
+            Game = IsPlaying ? Game!.NextRound(deal) : GameState.Start(Rules, deal, firstOpener),
+        };
+
+        return dealt with { Strangers = [.. Seat.All.Where(seat => dealt.AiOf(seat) is null)] };
+    }
 
     public Room Answer(Guid person, Answer answer, int moment)
     {

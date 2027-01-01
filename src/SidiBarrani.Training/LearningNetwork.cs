@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using SidiBarrani.Game.Cards;
+using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players.Networks;
 using TorchSharp;
 using TorchSharp.Modules;
@@ -65,6 +66,9 @@ public sealed class LearningNetwork : IDisposable
             table.weight!.mul_(SmallAtFirst);
             lastOfSuit.weight.mul_(SmallAtFirst);
             lastOfTable.weight.mul_(SmallAtFirst);
+
+            // Whoever has never practised with strangers plays with them as with everybody else.
+            table.weight!.narrow(0, Sight.Strangers, Seat.Count - 1).zero_();
 
             // Before anything is learned the higher bid looks worse; otherwise every absurd one would look better than an honest small
             // loss.
@@ -131,13 +135,10 @@ public sealed class LearningNetwork : IDisposable
     public void Save(string file) => Network.Write(File.Create(file), [FirstLayerOf(suit), FirstLayerOf(table), .. Linears().Select(LayerOf)]);
 
     /// <summary>The same network once more: it answers while this one learns, with half the digits and twice as fast.</summary>
-    public LearningNetwork Copy()
-    {
-        LearningNetwork copy = new(shape, Processor.type == DeviceType.CUDA ? ScalarType.Float16 : ScalarType.Float32);
-        copy.Follow(this);
+    public LearningNetwork Copy() => CopyIn(Processor.type == DeviceType.CUDA ? ScalarType.Float16 : ScalarType.Float32);
 
-        return copy;
-    }
+    /// <summary>The same network once more, as exact as this one.</summary>
+    public LearningNetwork ExactCopy() => CopyIn(ScalarType.Float32);
 
     /// <summary>Takes over what another network has learned.</summary>
     public void Follow(LearningNetwork other)
@@ -147,6 +148,17 @@ public sealed class LearningNetwork : IDisposable
         foreach ((Parameter own, Parameter others) in parameters.Zip(other.parameters))
         {
             own.copy_(others);
+        }
+    }
+
+    /// <summary>Goes a part of the way towards another network.</summary>
+    public void Approach(LearningNetwork other, double share)
+    {
+        using IDisposable forgets = no_grad();
+
+        foreach ((Parameter own, Parameter others) in parameters.Zip(other.parameters))
+        {
+            own.lerp_(others, share);
         }
     }
 
@@ -242,6 +254,14 @@ public sealed class LearningNetwork : IDisposable
     {
         optimizer.Dispose();
         Array.ForEach(modules, module => module.Dispose());
+    }
+
+    private LearningNetwork CopyIn(ScalarType precision)
+    {
+        LearningNetwork copy = new(shape, precision);
+        copy.Follow(this);
+
+        return copy;
     }
 
     // Beside a graphics card the library's own threads have nothing to do but wait, and that would take the processor away from the tables.

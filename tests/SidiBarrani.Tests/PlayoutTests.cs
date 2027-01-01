@@ -30,13 +30,13 @@ public sealed class PlayoutTests
             Random random = new(seed);
             TeamPoints score = new(20, 30);
             GameState game = GameState.Start(rules, SomeDeal(seed), Beat, score);
-            Playout playout = new(rules, score, Beat, SomeDeal(seed).Hands);
+            Playout playout = new(rules, score, Beat, SomeDeal(seed).Hands, strangers: [Dario]);
 
             while (!playout.Bidding.IsOver)
             {
                 // Act
                 Seat asked = playout.Bidding.Asked;
-                Playout seen = Playout.Of(GameView.Of(game, asked));
+                Playout seen = Playout.Of(GameView.Of(game, asked), strangers: [Dario]);
                 sight.Look(playout);
                 inReality.Look(seen);
 
@@ -94,7 +94,7 @@ public sealed class PlayoutTests
             // Arrange: the playout knows all hands, a view only those of its seat
             Random random = new(seed);
             GameState game = GameState.Start(rules, SomeDeal(seed), Beat);
-            Playout playout = new(rules, default, Beat, SomeDeal(seed).Hands);
+            Playout playout = new(rules, default, Beat, SomeDeal(seed).Hands, strangers: [Dario]);
 
             while (!playout.Bidding.IsOver)
             {
@@ -108,7 +108,7 @@ public sealed class PlayoutTests
             while (!playout.IsOver)
             {
                 // Act
-                Playout seen = Playout.Of(GameView.Of(game, game.Round.Asked));
+                Playout seen = Playout.Of(GameView.Of(game, game.Round.Asked), strangers: [Dario]);
                 sight.Look(playout);
                 inReality.Look(seen);
 
@@ -180,6 +180,8 @@ public sealed class PlayoutTests
             After(RuleSet.House, default, Bid(RuleSet.MatchPoints)),
             After(RuleSet.House, default, Bid(RuleSet.GeneralPoints)),
             After(RuleSet.Published, default, Bid(50)),
+            After(RuleSet.House with { LowestBid = 50 }, default, Bid(50)),
+            After(RuleSet.House with { LowestBid = 60 }, default, Bid(60)),
             After(RuleSet.House, new TeamPoints(190, 0), Bid(50)),
             After(RuleSet.House, new TeamPoints(0, 190), Bid(50)),
             After(RuleSet.House, default, Bid(50), Answer.Sidi),
@@ -208,6 +210,78 @@ public sealed class PlayoutTests
     }
 
     [TestMethod]
+    public void Sight_WithAStrangerAtTheTable_ShouldTellWhereTheySitAndNothingElse()
+    {
+        // Arrange: the same round, once among those who have agreements with each other, and three times Carla has none
+        Random random = new(3);
+        Playout known = new(RuleSet.House, default, Anna, SomeDeal().Hands);
+        Playout[] withStranger =
+            [.. Enumerable.Range(0, 3).Select(_ => new Playout(RuleSet.House, default, Anna, SomeDeal().Hands, strangers: [Carla]))];
+        Sight sight = new();
+        Sight ofStranger = new();
+        HashSet<int> seats = [];
+
+        while (!known.IsOver)
+        {
+            // Act: one goes on as it is, one as a copy, and one as with guessed hands, which are the right ones here
+            CardSet[] hands = [.. Seat.All.Select(known.HandOf)];
+            withStranger = [withStranger[0], withStranger[1].Copy(), withStranger[2].Assume(known.Asked, hands)];
+            sight.Look(known);
+
+            // Assert: for Carla all three others are strangers
+            int[] strangers = known.Asked == Carla ? [1, 2, 3] : [Carla.StepsAfter(known.Asked)];
+            seats.UnionWith(strangers);
+            short[] marks = [.. strangers.Select(steps => (short)(Sight.Strangers + steps - 1))];
+            Answer[] allowed = [.. known.Allowed];
+            Answer answer = allowed[random.Next(Math.Min(allowed.Length, 3))];
+
+            foreach (Playout round in withStranger)
+            {
+                ofStranger.Look(round);
+                ofStranger[4].ToArray().Except(sight[4].ToArray()).ShouldBe(marks);
+                sight[4].ToArray().Except(ofStranger[4].ToArray()).ShouldBeEmpty();
+
+                for (int suit = 0; suit < 4; suit++)
+                {
+                    ofStranger[suit].ToArray().ShouldBe(sight[suit].ToArray());
+                }
+
+                round.Say(answer);
+            }
+
+            known.Say(answer);
+        }
+
+        seats.Count.ShouldBe(3, "she was the next one, the partner and the previous one");
+    }
+
+    [TestMethod]
+    public void Sight_AfterTheLongestBiddingThereIs_ShouldHaveRoomForEveryMark()
+    {
+        // Arrange: as much as possible differs from the house rules, and everybody raises Undenufe by the smallest step
+        RuleSet rules = RuleSet.Published with
+        {
+            BidStep = 5,
+            General = General.WhenBid,
+            SidiChance = SidiChance.InTurn,
+            Undertrumping = Undertrumping.Always,
+            AfterPassing = AfterPassing.OutForThisRound,
+        };
+        Playout round = new(rules, default, Anna, SomeDeal().Hands, strangers: [Anna, Beat, Carla, Dario]);
+        Sight sight = new();
+
+        while (!round.IsOver)
+        {
+            // Act
+            sight.Look(round);
+
+            // Assert
+            sight[4].Length.ShouldBeLessThanOrEqualTo(Sight.MostMarks);
+            round.Say(round.Allowed.FirstOrDefault(answer => answer.Bid?.Type == GameType.Undenufe, round.Allowed.Last()));
+        }
+    }
+
+    [TestMethod]
     public void Assume_InTheMiddleOfTheTricks_ShouldLeadBackToTheRealSituation()
     {
         // Arrange
@@ -219,7 +293,7 @@ public sealed class PlayoutTests
             GameView view = GameView.Of(game, game.Round.Asked);
 
             // Act
-            Playout known = Playout.Of(view);
+            Playout known = Playout.Of(view, strangers: []);
             CardPlay play = known.Assume(view.Seat, [.. Seat.All.Select(game.Round.HandOf)]).Tricks.Play;
 
             // Assert
@@ -240,7 +314,7 @@ public sealed class PlayoutTests
         IReadOnlyList<CardSet> guess = SomeDeal(2).Hands;
 
         // Act
-        Playout assumed = Playout.Of(GameView.Of(game, Beat)).Assume(Beat, guess);
+        Playout assumed = Playout.Of(GameView.Of(game, Beat), strangers: []).Assume(Beat, guess);
 
         // Assert
         assumed.HandOf(Beat).ShouldBe(SomeDeal().Hands[Beat.Number]);

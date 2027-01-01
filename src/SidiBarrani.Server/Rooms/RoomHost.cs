@@ -197,7 +197,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
             return new NextStep(pause, () =>
             {
-                Answer answer = AiPlayer.For(ai, pause * ShareToThink, Random.Shared).Decide(GameView.Of(room.Game, seat));
+                Answer answer = AiPlayer.For(ai, room.Strangers, pause * ShareToThink, Random.Shared).Decide(GameView.Of(room.Game, seat));
 
                 return current => current.AnswerFor(seat, answer);
             });

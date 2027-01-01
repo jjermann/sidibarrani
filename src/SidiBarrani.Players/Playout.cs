@@ -19,10 +19,22 @@ public sealed class Playout
     private readonly CardSet[] dealt;
     private readonly List<Step> calls;
     private readonly short[]?[] contracts;
+
+    // One bit for each seat of somebody who has no agreements with the others.
+    private readonly int strangers;
     private RememberedPlay tricks;
 
-    public Playout(RuleSet rules, TeamPoints score, Seat opener, IEnumerable<CardSet> dealt)
-        : this(rules, score, opener, [.. dealt], Bidding.Start(rules, opener), [], new short[]?[Seat.Count], default)
+    public Playout(RuleSet rules, TeamPoints score, Seat opener, IEnumerable<CardSet> dealt, IEnumerable<Seat>? strangers = null)
+        : this(
+            rules,
+            score,
+            opener,
+            [.. dealt],
+            (strangers ?? []).Aggregate(0, (bits, seat) => bits | (1 << seat.Number)),
+            Bidding.Start(rules, opener),
+            [],
+            new short[]?[Seat.Count],
+            default)
     {
     }
 
@@ -31,6 +43,7 @@ public sealed class Playout
         TeamPoints score,
         Seat opener,
         CardSet[] dealt,
+        int strangers,
         Bidding bidding,
         List<Step> calls,
         short[]?[] contracts,
@@ -41,6 +54,7 @@ public sealed class Playout
         Opener = opener;
         Bidding = bidding;
         this.dealt = dealt;
+        this.strangers = strangers;
         this.calls = calls;
         this.contracts = contracts;
         this.tricks = tricks;
@@ -80,12 +94,15 @@ public sealed class Playout
         HasContract ? Scoring.Of(Rules, Bidding.Highest!.Value, Bidding.HighestBy, Bidding.Doubled, tricks.Play.Outcome) : null;
 
     /// <summary>The round as a seat sees it: the hidden hands are empty until somebody assumes them.</summary>
-    public static Playout Of(GameView view)
+    /// <param name="view">What the seat sees of the game.</param>
+    /// <param name="strangers">Who has no agreements with the others. That is no part of the game, but known at every table.</param>
+    public static Playout Of(GameView view, IEnumerable<Seat> strangers)
     {
         IReadOnlyList<Trick> played = view.CurrentTrick is { } open ? [.. view.Tricks, open] : view.Tricks;
         CardSet own = played.Where(trick => view.Seat.StepsAfter(trick.Leader) < trick.Cards.Count)
             .Aggregate(CardSet.Of(view.Hand), (hand, trick) => hand.With(trick.Cards[view.Seat.StepsAfter(trick.Leader)]));
-        Playout round = new(view.Rules, view.Score, view.Opener, Seat.All.Select(seat => seat == view.Seat ? own : CardSet.Empty));
+        Playout round =
+            new(view.Rules, view.Score, view.Opener, Seat.All.Select(seat => seat == view.Seat ? own : CardSet.Empty), strangers);
 
         foreach (Step call in view.Calls)
         {
@@ -122,6 +139,12 @@ public sealed class Playout
 
         return copy;
     }
+
+    /// <summary>
+    /// Whether two seats have no agreements, because one of them is a stranger to all others. Those who have practised together can mean
+    /// more by a bid than it says; between strangers it has to speak for itself.
+    /// </summary>
+    public bool AreStrangers(Seat one, Seat other) => (strangers & ((1 << one.Number) | (1 << other.Number))) != 0;
 
     /// <summary>The hand of a seat at the beginning of the round.</summary>
     public CardSet DealtTo(Seat seat) => dealt[seat.Number];
@@ -161,7 +184,16 @@ public sealed class Playout
 
     // What is seen of the bidding stays the same for all tricks, whoever holds the cards: that is worth sharing.
     private Playout With(CardSet[] hands) =>
-        new(Rules, Score, Opener, hands, Bidding, IsBidding ? [.. calls] : calls, IsBidding ? new short[]?[Seat.Count] : contracts, tricks);
+        new(
+            Rules,
+            Score,
+            Opener,
+            hands,
+            strangers,
+            Bidding,
+            IsBidding ? [.. calls] : calls,
+            IsBidding ? new short[]?[Seat.Count] : contracts,
+            tricks);
 
     private void Call(Seat seat, Answer call)
     {

@@ -17,14 +17,17 @@ public sealed class Sight
 
     /// <summary>How many different marks a suit can have in the bidding, and the table.</summary>
     public const int OfSuit = IsHighest + 1;
-    public const int OfTable = Rules + 24;
+    public const int OfTable = Strangers + Seat.Count - 1;
 
     /// <summary>The same for the tricks: their marks come after those of the bidding, which stay in sight.</summary>
     public const int OfSuitInTricks = Role + 4;
     public const int OfTableInTricks = Winners + Seat.Count;
 
     /// <summary>More marks than any list ever has.</summary>
-    public const int MostMarks = 64;
+    public const int MostMarks = 72;
+
+    /// <summary>Where the marks begin that tell which of the others are strangers: the next one, the partner, the previous one.</summary>
+    public const int Strangers = Rules + 26;
 
     private const int SuitCount = 4;
     private const int Heights = 32;
@@ -33,6 +36,9 @@ public sealed class Sight
 
     // Practice games go to 2000 points: whoever is farther away than that looks as if they were just there.
     private const int FarthestPractised = 20;
+
+    // A table that begins even higher looks as if it began here.
+    private const int HighestPractised = 60;
 
     // A suit: where the numbers of each kind of mark begin.
     private const int Held = 0;
@@ -133,6 +139,7 @@ public sealed class Sight
         LookAtHighestBid(round.Bidding, own);
         LookAtScore(round, own);
         LookAtRules(round.Rules);
+        LookAtStrangers(round, own);
     }
 
     /// <summary>What stays in sight of the bidding during the tricks. It is the same for all of them, so it is worth keeping.</summary>
@@ -143,6 +150,7 @@ public sealed class Sight
         LookAtHighestBid(round.Bidding, own);
         LookAtScore(round, own);
         LookAtRules(round.Rules);
+        LookAtStrangers(round, own);
     }
 
     private void LookAtTricks(Playout round, in RememberedPlay tricks)
@@ -346,6 +354,15 @@ public sealed class Sight
         MarkTableIf(rules.NoTrumpGames != house.NoTrumpGames, Rules + 21);
         MarkTableIf(rules.Bid157 != house.Bid157, Rules + 22);
         MarkTableIf(rules.BidStep != house.BidStep, Rules + 23);
+        MarkTableIf(rules.LowestBid > house.LowestBid && rules.LowestBid < HighestPractised, Rules + 24);
+        MarkTableIf(rules.LowestBid >= HighestPractised, Rules + 25);
+    }
+
+    private void LookAtStrangers(Playout round, Seat own)
+    {
+        MarkTableIf(round.AreStrangers(own, own.Next), Strangers);
+        MarkTableIf(round.AreStrangers(own, own.Partner), Strangers + 1);
+        MarkTableIf(round.AreStrangers(own, own.Previous), Strangers + 2);
     }
 
     private void Mark(Suit suit, int mark) => marks[((int)suit * MostMarks) + counts[(int)suit]++] = (short)mark;

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players.Networks;
 
 namespace SidiBarrani.Players;
@@ -14,10 +16,11 @@ public static class AiPlayer
     public static Network Cards { get; } = Shipped("cards.network");
 
     /// <param name="settings">How it plays.</param>
+    /// <param name="strangers">Where people play. The AIs have learned together, but with a person they have no agreements.</param>
     /// <param name="longest">How long it may think.</param>
     /// <param name="random">Where its guesses come from.</param>
-    public static IPlayer For(AiSettings settings, TimeSpan longest, Random random) =>
-        new ThinkingPlayer(Bidding, Cards, settings, longest, workers: Math.Max(1, Environment.ProcessorCount / 2), random);
+    public static IPlayer For(AiSettings settings, IReadOnlyList<Seat> strangers, TimeSpan longest, Random random) =>
+        new ThinkingPlayer(Bidding, Cards, settings, strangers, longest, workers: Math.Max(1, Environment.ProcessorCount / 2), random);
 
     private static Network Shipped(string name)
     {

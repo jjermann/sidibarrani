@@ -15,7 +15,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | Part | Knows | Does not know |
 | --- | --- | --- |
 | `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
-| `Players` (C# library) | how an AI answers a question, from the view of its seat only; its networks, settings and levels | rooms, network, other players' cards |
+| `Players` (C# library) | how an AI answers a question, knowing only the view of its seat and which of the others are strangers; its networks, settings and levels | rooms, network, other players' cards |
 | `Server` (ASP.NET Core) | rooms with their seats, people and their connections, everything that takes time | any rule of the game |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
@@ -105,6 +105,11 @@ A view is a whole picture, not a difference. Reconnecting, a slow phone or a ski
 newest view is always enough.
 
 An AI sees the present round completely and the score, not the cards of earlier rounds: they are dealt anew every time.
+
+**Beside the view an AI gets one thing that is no part of the game:** which of the others are strangers, with whom it has no agreements. Those
+are the people, as everybody at the table sees them (`Room.Strangers`). Who is one is settled when the cards are dealt and stays so for the
+round, also if an AI goes on for somebody: what was bid before still was a person's. The networks in the app have not practised with strangers
+yet, so it changes nothing so far.
 
 **The app stays simple.** From the view the server makes a `RoomScreen`: everything seen from one's own seat and already
 decided (is it my turn, who is missing, which cards may be played, every step of the result), each possible action with the
@@ -268,9 +273,9 @@ How it plays, what it has learned and how it is trained: `ai.md`. What it rests 
   players who know no more than at a real table.
 - **It plays for the game,** not for the points of a round: every result counts by how much it changes the chance to win.
 - **One way for all levels.** A weaker AI thinks less and is more careless. No setting lets it see other players' cards.
-- **No hidden channel between partners.** An AI has only its own view, without times. All it can "say" is a bid or a card, which everybody
-  sees. All suits are the same to the network, so none can become a signal. Earlier networks practise with it, so that it does not only
-  understand itself ([why that matters](https://arxiv.org/abs/2003.02979)).
+- **No hidden channel between partners.** An AI has only its own view, without times, and knows who is a stranger. All it can "say" is a bid
+  or a card, which everybody sees. All suits are the same to the network, so none can become a signal. Earlier networks practise with it, so
+  that it does not only understand itself ([why that matters](https://arxiv.org/abs/2003.02979)).
 
 The methods are known ones: guessing the hidden hands and playing each guess out is how strong programs play bridge and Skat; learning from
 the outcome of one's own rounds is how [DouZero](https://arxiv.org/abs/2106.06135) learned DouDizhu; and letting a learned player play the

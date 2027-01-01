@@ -16,6 +16,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | Stärke der KI | `AiLevel`, `AiSettings` | How much it thinks before it answers, and how careless it is; for all AIs of a table or for each seat |
 | | first sight | What an AI makes of a round without thinking: what every answer promises, and who holds the hidden cards |
 | | guess | One way the hidden cards could lie; an AI that thinks lets many of them go on to the end of the round |
+| | stranger | Somebody one has no agreements with: a bid means to them what it says, and no more. For the AIs, who have practised together, every person is one; in the training also an AI that has learned apart |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
 | Runde | `Round` | One deal, from the first bid to the last trick |
 | Gebot | `Bid` | A number of points and a game type |
