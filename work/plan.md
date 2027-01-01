@@ -64,8 +64,8 @@ today, behind **Caddy,** a small web server that gets its HTTPS certificate by i
 
 1. **One limit for all AIs that think,** half of the processors together. Today each table takes that much for itself, and with 30 tables on two
    processors a command waits up to 4 seconds (tried; 0.07 with the limit). Under load only the AIs get weaker.
-2. **Tables survive a restart:** one file per table in a volume, written after every change. The same form as on the device (`KeptRoom`), but for
-   several people.
+2. **Tables that survive a restart: only if it costs next to nothing.** The maintainer accepts that a restart or an update ends the running
+   games. The library needs a kept table for the device anyway; if a file per table is then a few lines more, they come along, otherwise not.
 3. **Page policy** (what a page may load) and HSTS in `AppFiles.cs`; needs `inlineCritical: false` in `angular.json`, and `'wasm-unsafe-eval'` for
    the tables in the page.
 4. **Limits:** 200 tables, requests up to 16 KB, logs of limited size. New tables are not shown to strangers.
