@@ -104,6 +104,16 @@ describe('RoomPage', () => {
       expect(me.rules().preset).toBe('House');
     });
 
+    it('should still be the own rules while this person plays by others', async () => {
+      const own = createExampleRules({ target: 500 });
+      streams[0]!.send(createExampleRoom({ preset: 'Custom', rules: own }));
+      await expect.poll(() => me.rules()).toEqual({ preset: 'Custom', rules: own });
+
+      streams[0]!.send(createExampleRoom({ preset: 'House' }));
+
+      await expect.poll(() => me.rules()).toEqual({ preset: 'House', rules: own });
+    });
+
     it('should be the name of the rules this person has chosen, and every value only of own ones', async () => {
       const own = createExampleRules({ target: 500 });
       streams[0]!.send(createExampleRoom({ preset: 'Published', rules: createExampleRules({ counting: 'Points' }) }));

@@ -1,6 +1,6 @@
 import { Locator } from '@playwright/test';
 import { fill } from '../src/app/texts/fill';
-import { TEXTS } from '../src/app/texts/texts';
+import { CARD_NAMES, TEXTS } from '../src/app/texts/texts';
 import { expect, Person, test } from './fixtures';
 import { SetupPage } from './pages/setup.page';
 import { TablePage } from './pages/table.page';
@@ -26,6 +26,23 @@ test('one person plays a round against three AIs', async ({ anna }) => {
 
   await expect(table.result).toContainText(new RegExp(`${TEXTS.result.roundWon}|${TEXTS.result.roundLost}|${TEXTS.result.nobodyBid}`));
   await expect(table.clearTrick).toBeHidden();
+});
+
+test('one person plays with Swiss cards, in their words, and changes the deck in the middle of the round', async ({ anna }) => {
+  const namedBy = (names: Record<string, string>): RegExp => new RegExp(Object.values(names).join('|'));
+  await anna.start.chooseDeck('Deutschschweizer Karten');
+  const table: TablePage = await anna.start.playAlone();
+  await table.playUntil(table.lastTrick, 'bid');
+
+  const swiss: string[] = await table.words();
+  await table.chooseDeck('Französische Jasskarten');
+  const french: string[] = await table.words();
+  await table.playRound();
+
+  expect(swiss.length).toBeGreaterThan(1);
+  expect(swiss.filter((words: string) => !namedBy(CARD_NAMES.Swiss.types).test(words))).toEqual([]);
+  expect(french.filter((words: string) => !namedBy(CARD_NAMES.French.types).test(words))).toEqual([]);
+  await expect(table.result).toBeVisible();
 });
 
 test('a whole game can be played again, and its rules are still there the next time', async ({ anna }) => {

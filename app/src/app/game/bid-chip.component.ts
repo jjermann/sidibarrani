@@ -1,5 +1,6 @@
-import { Component, computed, input, InputSignal, Signal } from '@angular/core';
+import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
 import { Bid } from '../api/types';
+import { Suits } from '../cards/suits';
 import { TypeIconComponent } from '../cards/type-icon.component';
 import { bidLabel, pointsLabel } from './labels';
 
@@ -28,8 +29,10 @@ import { bidLabel, pointsLabel } from './labels';
   `,
 })
 export class BidChipComponent {
+  private readonly suits: Suits = inject(Suits);
+
   public readonly bid: InputSignal<Bid> = input.required<Bid>();
 
-  protected readonly name: Signal<string> = computed(() => bidLabel(this.bid()));
+  protected readonly name: Signal<string> = computed(() => bidLabel(this.bid(), this.suits.names()));
   protected readonly points: Signal<string> = computed(() => pointsLabel(this.bid().points));
 }

@@ -60,7 +60,8 @@ too. Outbidding costs little if the others would have made their bid anyway, unl
 found out how far one can go.
 
 **Levels** (`AiSettings`). All have learned the same and see the same; none cheats for or against you. "Stark" thinks. "Gut" answers at first
-sight. "Anfänger" does that too, but carelessly: small mistakes slip out often, big ones rarely.
+sight. "Anfänger" does that too, but carelessly: small mistakes slip out often, big ones rarely. Three are enough: one in between would change
+about 7 of 100 games, and nobody would notice.
 
 ## How it learns
 

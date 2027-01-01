@@ -137,7 +137,9 @@ server says which ones the app offers and in which group. A new setting is one p
 its texts in the app.
 
 The browser remembers what its person chose last, and opens the next table with it. It names a preset (`RulePreset`) and keeps every value
-only of own rules: a preset that gains a setting would otherwise no longer be one for whoever chose it.
+only of own rules: a preset that gains a setting would otherwise no longer be one for whoever chose it. The own rules stay while a preset is
+chosen, and "Eigene" leads back to them. If the server no longer accepts them, they are forgotten, and the table opens with the house rules and
+says so.
 
 **AI and settings.** The AI plays by every setting: it has practised with changing ones, and the round that goes on in its mind is played
 and written down by the rules of the table.
@@ -245,18 +247,27 @@ Each question is answered at the lowest level that can answer it.
 
 ### Card decks are exchangeable
 
-Each player picks a deck. A deck is a folder with 36 pictures and a back, named the same in every deck, plus a
-`deck.json` with its display name, origin and licence. If its own numbers are too small to be read on a phone, the app writes number
-and suit into the corner:
+Each player picks a deck. A deck is a folder with 36 pictures and a back, named the same in every deck, plus a `deck.json` with its suits, and with
+its name, origin and licence as players read them:
 
 ```json
-{ "name": "Französische Jasskarten", "origin": "…", "licence": "…", "needsCorners": true }
+{ "name": "Deutschschweizer Karten", "suits": "Swiss", "origin": "…", "licence": "…" }
 ```
 
-A new deck is a new folder and needs no code; the server lists what it finds. The folder name starts with the suits:
-`french-jass`, the classic Swiss picture and the default, and `french-bellot`, a free deck with French court cards; later
-`swiss-…`. A folder ending in `.local` stays out of git. Everything in `decks/` is served; what the pictures of `french-jass` are made from lies in
-`art/french-jass`.
+Without a word about its suits a deck has French ones.
+
+A new deck is a new folder and needs no code; the server lists what it finds. `french-jass`, the classic French-Swiss picture, is the default,
+`french-bellot` a free deck of poker cards, `swiss-hasle` the cards of German Switzerland. A folder ending in `.local` stays out of git.
+Everything in `decks/` is served; what the pictures are made from lies in `art/`.
+
+**The app writes number and symbol into the corner of every card.** What is printed there is too small for a phone, whatever the deck.
+
+**Names and symbols follow the deck,** in the app alone: the server sends `Hearts` and `hearts-queen`, and whoever plays with Swiss cards reads
+"Rosen" and "Rosen Ober" where their partner reads "Herz" and "Herz Dame". `texts.ts` has the names once for each kind of suits (`CARD_NAMES`),
+`symbols.ts` the drawings, and `Suits` gives those of the chosen deck. Whatever shows or says a suit asks there, so another deck changes all of it at
+once; ESLint keeps everybody else away from the names. No other text names a suit, but has a place for it, which a spec checks. The browser remembers
+the decks as the server described them last: so the first thing one sees after a reload is already in the right words. Another language brings its own
+names in the same way.
 
 ### Training in C#
 

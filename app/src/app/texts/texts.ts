@@ -1,6 +1,27 @@
 import { defineTexts } from './fill';
 
-/** Everything a person reads or hears. A key says where the text is shown. */
+// What is called the same with every deck.
+const NUMBERS = { '6': '6', '7': '7', '8': '8', '9': '9', '10': '10' };
+const WITHOUT_TRUMP = { Obenabe: 'Obenabe', Undenufe: 'Undenufe' };
+
+/**
+ * What suits and cards are called, and what stands in the corner of a card, once for each kind of suits a deck can have. Only `Suits` knows
+ * which of them is right, so it alone reads them here; and no text below names one, but has a place for it.
+ */
+export const CARD_NAMES = defineTexts({
+  French: {
+    types: { Hearts: 'Herz', Spades: 'Schaufel', Diamonds: 'Ecke', Clubs: 'Kreuz', ...WITHOUT_TRUMP },
+    ranks: { ...NUMBERS, jack: 'Bauer', queen: 'Dame', king: 'König', ace: 'Ass' },
+    corners: { ...NUMBERS, jack: 'B', queen: 'D', king: 'K', ace: 'A' },
+  },
+  Swiss: {
+    types: { Hearts: 'Rosen', Spades: 'Schilten', Diamonds: 'Schellen', Clubs: 'Eicheln', ...WITHOUT_TRUMP },
+    ranks: { ...NUMBERS, '10': 'Banner', 'jack': 'Under', 'queen': 'Ober', 'king': 'König', 'ace': 'Ass' },
+    corners: { ...NUMBERS, jack: 'U', queen: 'O', king: 'K', ace: 'A' },
+  },
+});
+
+/** Everything else a person reads or hears. A key says where the text is shown. */
 export const TEXTS = defineTexts({
   common: {
     appName: 'Sidi Barrani',
@@ -11,12 +32,8 @@ export const TEXTS = defineTexts({
     them: 'Gegner',
     and: ' und ',
   },
-  gameTypes: { Hearts: 'Herz', Spades: 'Schaufel', Diamonds: 'Ecke', Clubs: 'Kreuz', Obenabe: 'Obenabe', Undenufe: 'Undenufe' },
   cards: {
-    suits: { hearts: 'Herz', spades: 'Schaufel', diamonds: 'Ecke', clubs: 'Kreuz' },
-    ranks: { '6': '6', '7': '7', '8': '8', '9': '9', '10': '10', 'jack': 'Bauer', 'queen': 'Dame', 'king': 'König', 'ace': 'Ass' },
-    /** In the corner of a card, large enough for a phone. */
-    corners: { '6': '6', '7': '7', '8': '8', '9': '9', '10': '10', 'jack': 'B', 'queen': 'D', 'king': 'K', 'ace': 'A' },
+    name: '{suit} {rank}',
     of: '{card} von {name}',
     back: 'Verdeckte Karte',
   },
@@ -62,6 +79,17 @@ export const TEXTS = defineTexts({
     openTables: 'Offene Tische',
     freeSeats: '{count} frei',
     playing: 'Spiel läuft, {count} frei',
+    ownRulesRefused: 'Deine eigenen Regeln gehen so nicht mehr. Es gelten die Hausregeln.',
+    /** Where the pictures of the cards come from. */
+    about: 'Über',
+  },
+  settings: {
+    title: 'Einstellungen',
+    hint: 'Dein Name, Töne, Kartenbild',
+    forAll: 'Für alle am Tisch',
+    forMe: 'Nur für dich',
+    sounds: 'Töne',
+    deck: 'Kartenbild',
   },
   setup: {
     alone: 'Allein',
@@ -121,7 +149,7 @@ export const TEXTS = defineTexts({
     meanings: {
       House: 'Gezählt wird in Zehnern, mit Sidi und Barrani.',
       Published: 'Genaue Punkte, mit Sidi, aber ohne Barrani.',
-      Custom: 'Angepasst, siehe unten.',
+      Custom: '{preset}, aber {changes}.',
     },
     adjust: 'Regeln anpassen',
     look: 'Alle Regeln ansehen',
@@ -181,6 +209,8 @@ export const TEXTS = defineTexts({
       bidding:
         'Wer bietet, sagt, wie viele der 157 Kartenpunkte sein Team macht und was gespielt wird. Jedes Gebot muss höher sein als das letzte.',
       result: 'Geschafft: Das Gebot zählt zu den Kartenpunkten dazu. Nicht geschafft: Es zählt für die Gegner.',
+      withTrump: 'Eine Farbe als Trumpf',
+      trump: 'sticht alle anderen, zuoberst der Trumpf-{jack} (Puur), dann die Trumpf-Neun (Näll)',
       Obenabe: 'kein Trumpf, die höchste Karte sticht',
       Undenufe: 'kein Trumpf, die tiefste Karte sticht',
       Sidi: 'Die Gegner glauben nicht an das Gebot: {what} zählt doppelt.',
@@ -231,8 +261,6 @@ export const TEXTS = defineTexts({
     end: 'Spiel beenden',
     endQuestion: 'Spiel beenden? Der Stand geht verloren.',
     menu: 'Menü',
-    deck: 'Kartenbild',
-    sounds: 'Töne',
     tapAgain: '{card}: nochmals tippen zum Spielen',
     turnTitle: 'Du bist an der Reihe!',
     reconnecting: 'Verbindung wird wiederhergestellt …',

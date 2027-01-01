@@ -1,5 +1,6 @@
 import { Dialog, expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
+import { takeDeck } from './deck-sheet';
 
 const CARDS_PER_HAND: number = 9;
 const ENABLED: { disabled: false } = { disabled: false };
@@ -64,6 +65,19 @@ export class TablePage {
 
   public async playRound(): Promise<void> {
     await this.playUntil(this.result);
+  }
+
+  public async chooseDeck(name: string): Promise<void> {
+    await this.menu.click();
+    await takeDeck(this.page, name);
+  }
+
+  /** What the own cards are called, and what is played. */
+  public async words(): Promise<string[]> {
+    return this.hand
+      .getByRole('img')
+      .or(this.head.getByRole('img'))
+      .evaluateAll((named: Element[]) => named.map((one: Element) => one.getAttribute('alt') ?? one.getAttribute('aria-label') ?? ''));
   }
 
   /** To the start page; game and seat stay. */

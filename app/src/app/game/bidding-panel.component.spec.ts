@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page } from 'vitest/browser';
 import { TableScreen } from '../api/types';
+import { Decks } from '../cards/decks';
 import { createExampleBids, createExampleContract, createExampleTable } from '../testing/example-factories';
 import { press } from '../testing/page';
+import { createRoomApiStub } from '../testing/room-api.stub';
 import { BiddingPanelComponent } from './bidding-panel.component';
 
 const MAY_DOUBLE: Partial<TableScreen> = { sidi: 38, contract: createExampleContract(), moment: 1 };
@@ -23,9 +25,14 @@ describe('BiddingPanelComponent', () => {
 
   beforeEach(() => {
     answers = [];
+    TestBed.configureTestingModule({ providers: [createRoomApiStub().provider] });
     fixture = TestBed.createComponent(BiddingPanelComponent);
     fixture.componentRef.setInput('hasDoubling', true);
     fixture.componentInstance.answered.subscribe((answer: number) => answers.push(answer));
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('should bid the chosen points and game type', async () => {
@@ -36,6 +43,18 @@ describe('BiddingPanelComponent', () => {
     await press(button('50 Ecke bieten'));
 
     expect(answers).toEqual([502]);
+  });
+
+  it('should bid the same in the words of the chosen deck, also when it changes in between', async () => {
+    await show(createExampleTable({ bids: createExampleBids([40, 50]) }));
+    await press(button('Ecke'));
+
+    TestBed.inject(Decks).chosen.set('swiss-hasle');
+    await expect.element(button('Schellen')).toHaveAttribute('aria-pressed', 'true');
+    await press(button('40 Schellen bieten'));
+
+    expect(answers).toEqual([402]);
+    expect(button('Obenabe').elements().length).toBe(1);
   });
 
   it('should start again at the lowest bid when somebody has bid higher', async () => {

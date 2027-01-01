@@ -317,8 +317,10 @@ export interface components {
             name: string;
             origin: string;
             licence: string;
-            needsCorners: boolean;
+            suits: components["schemas"]["DeckSuits"];
         };
+        /** @enum {unknown} */
+        DeckSuits: "French" | "Swiss";
         /** @enum {unknown} */
         Doubling: "None" | "Sidi" | "SidiAndBarrani";
         /** @enum {unknown} */

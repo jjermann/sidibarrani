@@ -19,6 +19,7 @@ import { Bid, Place, RoomScreen, SeatScreen, Speed, TableScreen, TrickCard } fro
 import { cardName } from '../cards/card-names';
 import { Decks } from '../cards/decks';
 import { PlayingCardComponent } from '../cards/playing-card.component';
+import { Suits } from '../cards/suits';
 import { ruleNews } from '../room/rule-texts';
 import { PLACE_CLASSES } from '../seats';
 import { keepAwake } from '../shared/keep-awake';
@@ -65,6 +66,7 @@ const VISIT_FOR_MS: number = 2500;
 export class GameTableComponent {
   private readonly api: RoomApi = inject(RoomApi);
   private readonly sounds: Sounds = inject(Sounds);
+  private readonly suits: Suits = inject(Suits);
   private readonly announcement: Passing<AnnouncementText> = passing<AnnouncementText>();
   private before: RoomScreen | null = null;
 
@@ -85,8 +87,8 @@ export class GameTableComponent {
   /** Something lies over the table: closing it with a touch must not play the card below. */
   protected readonly isCovered: WritableSignal<boolean> = signal(false);
   protected readonly announced: Signal<AnnouncementText | null> = this.announcement.current;
-  /** What has just happened, for somebody who does not see the table. */
-  protected readonly spoken: WritableSignal<string> = signal('');
+  /** What has just happened, for somebody who does not see the table. With another deck it would be in the wrong words, and goes. */
+  protected readonly spoken: WritableSignal<string> = linkedSignal({ source: this.suits.names, computation: () => '' });
   protected readonly hasDoubling: Signal<boolean> = computed(() => this.room().rules.doubling !== 'None');
   protected readonly isBidding: Signal<boolean> = computed(() => !['PlayCard', 'None'].includes(this.table().question));
   protected readonly canPlay: Signal<boolean> = computed(() => this.table().isMyTurn && this.table().question === 'PlayCard');
@@ -161,7 +163,7 @@ export class GameTableComponent {
           : fill(TEXTS.table.barraniFor, { name: this.nameAt(contract?.doubledBy) });
       case 'PlayCard':
         return lifted !== null
-          ? fill(TEXTS.table.tapAgain, { card: cardName(lifted) })
+          ? fill(TEXTS.table.tapAgain, { card: cardName(lifted, this.suits.names()) })
           : isMyTurn
             ? TEXTS.table.yourTurn
             : fill(TEXTS.table.waitingFor, { name });
@@ -232,7 +234,7 @@ export class GameTableComponent {
     });
 
     const visits: string[] = visitsOf(before, now);
-    const sentences: string[] = [...sentencesOf(before, now), ...visits];
+    const sentences: string[] = [...sentencesOf(before, now, this.suits.names()), ...visits];
     const news: Announcement | null = announcementOf(before.table, now.table);
 
     if (sentences.length > 0) {

@@ -1,5 +1,5 @@
 import { computed, effect, linkedSignal, Signal } from '@angular/core';
-import { RoomScreen, RuleSet } from '../api/types';
+import { RoomScreen, RuleCatalog, RuleSet } from '../api/types';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 
@@ -21,6 +21,18 @@ export function valueText(key: RuleKey, value: RuleSet[RuleKey], rules: RuleSet)
   return key === 'target' && rules.counting === 'Tens'
     ? fill(TEXTS.rules.inTens, { points: value, tens: Number(value) / TEN })
     : (CHOICES[key]?.[value] ?? String(value));
+}
+
+/** Own rules in words: the preset they are nearest to, and what differs from it. */
+export function ownRulesInWords(rules: RuleSet, { house, published }: RuleCatalog): string {
+  const fromHouse: string[] = changesOf(house, rules);
+  const fromPublished: string[] = changesOf(published, rules);
+  const isNearHouse: boolean = fromHouse.length <= fromPublished.length;
+
+  return fill(TEXTS.rules.meanings.Custom, {
+    preset: isNearHouse ? TEXTS.rules.presets.House : TEXTS.rules.presets.Published,
+    changes: (isNearHouse ? fromHouse : fromPublished).join(', '),
+  });
 }
 
 /**

@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { ContractScreen, ResultScreen } from '../api/types';
 import { createExampleContract, createExampleResult } from '../testing/example-factories';
 import { press } from '../testing/page';
+import { createRoomApiStub } from '../testing/room-api.stub';
 import { RoundResultComponent } from './round-result.component';
 
 /** The rows of the table as a person reads them: `In Zehnern | 7 | 9`. */
@@ -24,6 +25,7 @@ describe('RoundResultComponent', () => {
   }
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [createRoomApiStub().provider] });
     fixture = TestBed.createComponent(RoundResultComponent);
     fixture.componentRef.setInput('by', 'Trudi');
     fixture.componentRef.setInput('score', { us: 24, them: 42 });

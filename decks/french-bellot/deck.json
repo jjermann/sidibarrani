@@ -1,5 +1,6 @@
 {
-  "name": "Französische Karten (Bellot)",
-  "origin": "SVG-cards by David Bellot, https://github.com/htdebeer/SVG-cards, converted to WebP",
-  "licence": "LGPL-2.1, see LICENSE.txt"
+  "name": "Pokerkarten",
+  "suits": "French",
+  "origin": "SVG-cards von David Bellot (https://github.com/htdebeer/SVG-cards), in WebP umgewandelt.",
+  "licence": "LGPL 2.1 (https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)."
 }

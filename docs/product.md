@@ -24,9 +24,13 @@ phone and computer. It is a private project for a small circle, not a public pla
    any time during a game.
 7. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
    until you leave for good, or until nobody has been at the table for twelve hours.
-8. **Pick your deck.** French cards first; other decks, such as Swiss ones, can be added.
+8. **Pick your deck.** French Jass cards first, poker cards, or the cards of German Switzerland. Names and symbols follow it: whoever plays with
+   Swiss cards reads "Rosen" where their partner reads "Herz".
 
-Rules, strength and pace that somebody chose also count for the next table they open.
+Rules, strength and pace that somebody chose also count for the next table they open, so there is no page for defaults. There are three places to
+set something, with one question each: **Einstellungen** on the start page (what is mine: name, sounds, cards), the **page of the table** (what do
+we play: rules, strength), and the **menu in a game** (what can still change, for everybody or only for me). What is mine stays in the browser of
+this device.
 
 ## What always holds
 

@@ -106,9 +106,48 @@ app-code-field {
   padding-bottom: 12px;
 }
 
+// What belongs to this person, whatever they play: a place of its own, and no part of the two ways into a game.
 .settings {
-  display: grid;
-  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 20%);
+
+  &__title {
+    position: relative;
+    display: grid;
+    padding: 10px 44px 10px 20px;
+    color: inherit;
+
+    // An arrow onwards, drawn: a character would be read out.
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 0.35em);
+      right: 20px;
+      width: 0.45em;
+      height: 0.45em;
+      border: solid var(--on-felt-soft);
+      border-width: 0 2px 2px 0;
+      rotate: 45deg;
+    }
+  }
+
+  &[open] &__title::after {
+    top: calc(50% - 0.1em);
+    rotate: 225deg;
+  }
+
+  &__hint {
+    color: var(--on-felt-soft);
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+
+  &__content {
+    display: grid;
+    gap: 12px;
+    padding: 4px 20px 14px;
+  }
 }
 
 .tables {

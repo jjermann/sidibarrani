@@ -73,6 +73,24 @@ module.exports = tseslint.config(
     },
   },
   {
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/**/*.spec.ts', 'src/app/cards/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/texts/texts'],
+              importNames: ['CARD_NAMES'],
+              message: 'What a suit or a card is called depends on the deck: ask `Suits`.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     ignores: ['src/index.html'],
     extends: [...angular.configs.templateRecommended, prettierConfig],

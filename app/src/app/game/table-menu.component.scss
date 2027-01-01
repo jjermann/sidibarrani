@@ -7,7 +7,6 @@
 .menu {
   position: fixed;
   inset: calc(60px + env(safe-area-inset-top)) max(8px, calc(50vw - 442px)) auto auto;
-  // minmax: a long name of a deck has to give way on a narrow phone, not push everything over the edge.
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   width: min(94vw, 360px);
@@ -26,11 +25,13 @@
     display: grid;
   }
 
-  button {
-    margin-top: 10px;
+  h2 {
+    margin-top: 8px;
+    color: var(--on-felt-soft);
+    font-size: 0.85rem;
   }
 
-  app-invite {
-    margin-bottom: 8px;
+  button {
+    margin-top: 10px;
   }
 }

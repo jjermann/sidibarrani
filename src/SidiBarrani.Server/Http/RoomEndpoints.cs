@@ -27,6 +27,8 @@ public static class RoomEndpoints
                 .WithName("WatchRooms");
             rooms.MapPost("/", (Person me, OpenRoomRequest request, RoomRegistry registry) =>
             {
+                // Tried on a table that nobody sees: what is refused must not leave one behind.
+                WithChoice(Room.Open("", me.Id, request.Name, request.IsShared, isListed: false), me.Id, request);
                 RoomHost host = registry.Open(me.Id, request.Name, request.IsShared);
                 host.ExecuteFor(me.Id, room => WithChoice(room, me.Id, request));
 

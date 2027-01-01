@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -12,6 +13,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
+using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
 using SidiBarrani.Server.Http;
@@ -83,20 +85,37 @@ public sealed class ServerTests
     }
 
     [TestMethod]
-    public async Task Decks_ShouldBeListedWithTheirPicturesAndTheDefaultFirst()
+    public async Task Decks_ShouldBeListedWithTheirSuitsAndTheDefaultFirst()
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
 
         // Act
         JsonNode[] decks = (await client.GetFromJsonAsync<JsonNode[]>("/api/decks"))!;
-        HttpResponseMessage picture = await client.GetAsync($"/decks/{decks[0]["key"]}/hearts-6.webp");
 
         // Assert
         decks[0]["key"]!.ToString().ShouldBe("french-jass");
-        decks.ShouldAllBe(deck => deck["name"]!.ToString() != "" && deck["licence"]!.ToString() != "");
-        picture.StatusCode.ShouldBe(HttpStatusCode.OK);
-        picture.Headers.CacheControl!.MaxAge.ShouldBe(TimeSpan.FromDays(1));
+        decks.ShouldAllBe(deck => deck["name"]!.ToString() != "" && deck["origin"]!.ToString() != "" && deck["licence"]!.ToString() != "");
+        decks.Single(deck => deck["key"]!.ToString() == "swiss-hasle")["suits"]!.ToString().ShouldBe("Swiss");
+    }
+
+    [TestMethod]
+    [DataRow("french-jass")]
+    [DataRow("french-bellot")]
+    [DataRow("swiss-hasle")]
+    public async Task Deck_ShouldHaveAPictureOfEveryCardAndABackThatABrowserKeeps(string deck)
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+        IEnumerable<string> pictures = Enumerable.Range(0, Card.Count).Select(number => new Card(number).Code).Append("back");
+
+        // Act
+        HttpResponseMessage[] responses =
+            await Task.WhenAll(pictures.Select(picture => client.GetAsync(new Uri($"/decks/{deck}/{picture}.webp", UriKind.Relative))));
+
+        // Assert
+        responses.ShouldAllBe(response => response.StatusCode == HttpStatusCode.OK);
+        responses.ShouldAllBe(response => response.Headers.CacheControl!.MaxAge == TimeSpan.FromDays(1));
     }
 
     [TestMethod]
@@ -209,6 +228,27 @@ public sealed class ServerTests
 
         static OpenRoomRequest With(RulePreset preset, RuleSet? rules = null) =>
             ForOne with { Name = "Anna", IsShared = true, IsReady = false, Preset = preset, Rules = rules };
+    }
+
+    [TestMethod]
+    public async Task Table_WhenItsRulesAreNotPossible_ShouldNotBeLeftBehind()
+    {
+        // Arrange
+        using WebApplicationFactory<Program> atHome = Factory.WithWebHostBuilder(host => host.UseSetting("Rooms:ListsNewRooms", "true"));
+        using HttpClient client = atHome.CreateClient();
+        OpenRoomRequest possible = ForOne with { Name = "Anna", IsShared = true, IsReady = false };
+        OpenRoomRequest impossible = possible with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 17 } };
+
+        // Act
+        HttpResponseMessage refused = await client.PostAsJsonAsync("/api/rooms", impossible, Json);
+        JsonArray afterTheRefusal = (await client.GetFromJsonAsync<JsonArray>("/api/rooms"))!;
+        await client.PostAsJsonAsync("/api/rooms", possible, Json);
+        JsonArray afterwards = (await client.GetFromJsonAsync<JsonArray>("/api/rooms"))!;
+
+        // Assert
+        refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        afterTheRefusal.ShouldBeEmpty();
+        afterwards.Count.ShouldBe(1);
     }
 
     [TestMethod]

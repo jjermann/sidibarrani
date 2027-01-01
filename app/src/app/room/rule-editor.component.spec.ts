@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page, userEvent } from 'vitest/browser';
 import { RuleSet } from '../api/types';
+import { Me } from '../shared/me';
 import { createExampleRules } from '../testing/example-factories';
 import { press } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
@@ -21,6 +22,10 @@ describe('RuleEditorComponent', () => {
     await fixture.whenStable();
   });
 
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   async function openSettings(): Promise<void> {
     await press(page.getByText('Regeln anpassen'));
   }
@@ -32,11 +37,23 @@ describe('RuleEditorComponent', () => {
   });
 
   it.each([
-    { preset: 'House', pressed: ['true', 'false'], words: 'Gezählt wird in Zehnern, mit Sidi und Barrani.' },
-    { preset: 'Published', pressed: ['false', 'true'], words: 'Genaue Punkte, mit Sidi, aber ohne Barrani.' },
-    { preset: 'Custom', pressed: ['false', 'false'], words: 'Angepasst, siehe unten.' },
-  ] as const)('should say in a few words what $preset means', async ({ preset, pressed, words }) => {
+    { preset: 'House', rules: {}, pressed: ['true', 'false', 'false'], words: 'Gezählt wird in Zehnern, mit Sidi und Barrani.' },
+    { preset: 'Published', rules: {}, pressed: ['false', 'true', 'false'], words: 'Genaue Punkte, mit Sidi, aber ohne Barrani.' },
+    {
+      preset: 'Custom',
+      rules: { target: 500, noTrumpGames: false },
+      pressed: ['false', 'false', 'true'],
+      words: 'Hausregeln, aber Obenabe und Undenufe: nein, Zielpunkte: 500 (geschrieben 50).',
+    },
+    {
+      preset: 'Custom',
+      rules: { target: 500, counting: 'Points', multiplies: 'BidOnly' },
+      pressed: ['false', 'false', 'true'],
+      words: 'Offiziell, aber Zielpunkte: 500.',
+    },
+  ] as const)('should say in a few words what $preset means: "$words"', async ({ preset, rules, pressed, words }) => {
     fixture.componentRef.setInput('preset', preset);
+    fixture.componentRef.setInput('rules', createExampleRules(rules));
 
     await expect.element(page.getByText(words)).toBeVisible();
     expect(
@@ -46,6 +63,34 @@ describe('RuleEditorComponent', () => {
         .elements()
         .map((button: Element) => button.getAttribute('aria-pressed')),
     ).toEqual(pressed);
+  });
+
+  it('should lead back to the own rules after a look at others', async () => {
+    const own: RuleSet = createExampleRules({ target: 500 });
+    TestBed.inject(Me).rules.set({ preset: 'House', rules: own });
+
+    await press(page.getByRole('button', { name: 'Eigene' }));
+
+    expect(changes).toEqual([own]);
+    await expect.element(page.getByText('Schritte beim Bieten')).not.toBeVisible();
+  });
+
+  it('should unfold the settings for somebody who has no own rules yet', async () => {
+    await press(page.getByRole('button', { name: 'Eigene' }));
+
+    await expect.element(page.getByText('Schritte beim Bieten')).toBeVisible();
+    expect(changes).toEqual([]);
+  });
+
+  it('should fold the settings in again, also after the button has unfolded them', async () => {
+    await press(page.getByRole('button', { name: 'Eigene' }));
+    await expect.element(page.getByText('Schritte beim Bieten')).toBeVisible();
+
+    await press(page.getByText('Regeln anpassen'));
+    await expect.element(page.getByText('Schritte beim Bieten')).not.toBeVisible();
+    await press(page.getByRole('button', { name: 'Eigene' }));
+
+    await expect.element(page.getByText('Schritte beim Bieten')).toBeVisible();
   });
 
   it('should send a number as a number and a choice by its name', async () => {

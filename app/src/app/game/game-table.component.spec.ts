@@ -268,15 +268,70 @@ describe('GameTableComponent', () => {
       .toMatchTextContent('Beat hat die Regeln geändert: Zielpunkte: 500 (geschrieben 50). Bereit?');
   });
 
-  it('should show the cards of the deck chosen in the menu', async () => {
-    await show(createExamplePlay());
+  describe('when another deck is chosen in the middle of a game', () => {
+    const ROOM: RoomScreen = createExampleRoomWith('Right', { lastCall: { number: 2, kind: 'Bid' }, lastBid: createExampleBid() });
 
-    await press(page.getByRole('button', { name: 'Menü' }));
-    await userEvent.selectOptions(page.getByRole('combobox', { name: 'Kartenbild' }), 'Französische Karten');
+    /** Everything that can be read or heard, also where it is folded in at the moment. */
+    function words(): string {
+      const element: HTMLElement = fixture.nativeElement as HTMLElement;
+      const names: (string | null)[] = [...element.querySelectorAll('[alt], [aria-label]')].map(
+        (named: Element) => named.getAttribute('alt') ?? named.getAttribute('aria-label'),
+      );
 
-    await expect
-      .poll(() => page.getByRole('img', { name: 'Schaufel Ass' }).element().getAttribute('src'))
-      .toBe('/decks/french-bellot/spades-ace.webp');
+      return [element.textContent, ...names].join(' ');
+    }
+
+    async function lookAtDecks(): Promise<void> {
+      await press(page.getByRole('button', { name: 'Menü' }));
+      await press(page.getByRole('button', { name: /^Kartenbild/ }));
+    }
+
+    it('should change pictures, symbols and words at once, and make no noise about it', async () => {
+      const played = vi.spyOn(TestBed.inject(Sounds), 'play');
+      await show(createExampleTable());
+      await show(createExampleTable({ contract: createExampleContract() }), ROOM);
+      await expect.element(page.getByText('Trudi bietet 90 Ecke.')).toBeInTheDocument();
+      const before: string = words();
+      played.mockClear();
+
+      await lookAtDecks();
+      await press(page.getByRole('button', { name: 'Deutschschweizer Karten' }));
+      await press(page.getByRole('button', { name: 'Schliessen' }));
+
+      await expect.element(page.getByRole('button', { name: 'Rosen 6' })).toBeVisible();
+      await expect.element(page.getByRole('img', { name: 'Schilten Ass' })).toHaveAttribute('src', '/decks/swiss-hasle/spades-ace.webp');
+      await expect.element(page.getByRole('banner').getByRole('img', { name: '90 Schellen' })).toBeVisible();
+      await expect.element(page.getByRole('main').getByRole('img', { name: '90 Schellen' })).toBeVisible();
+      await expect.element(page.getByRole('button', { name: '40 Schilten bieten' })).toBeVisible();
+      expect(before).toContain('Trumpf-Bauer');
+      expect(before).toContain('Herz 6');
+      expect(words()).not.toMatch(/Herz|Schaufel|Ecke|Kreuz|Bauer|Dame/);
+      expect(played).not.toHaveBeenCalled();
+    });
+
+    it('should have the menu out of the way while one looks, and keep the table from being touched', async () => {
+      const isOpen = (selector: string): boolean => document.querySelector(selector)!.matches(':popover-open');
+      await show(createExamplePlay());
+      const card: Element = page.getByRole('button', { name: 'Schaufel Ass' }).element();
+
+      await lookAtDecks();
+      await expect.element(page.getByRole('button', { name: 'Pokerkarten' })).toBeVisible();
+
+      expect([isOpen('app-deck-sheet'), isOpen('#table-menu')]).toEqual([true, false]);
+      await expect.poll(() => card.closest('[inert]')).not.toBeNull();
+      await press(page.getByRole('button', { name: 'Schliessen' }));
+      await expect.poll(() => card.closest('[inert]')).toBeNull();
+    });
+
+    it('should lead keys back to the menu they came from', async () => {
+      await show(createExamplePlay());
+      await lookAtDecks();
+      await expect.element(page.getByRole('dialog', { name: 'Kartenbild' })).toHaveFocus();
+
+      await userEvent.keyboard('{Escape}');
+
+      await expect.element(page.getByRole('button', { name: 'Menü' })).toHaveFocus();
+    });
   });
 
   it('should name a card that was touched once, instead of the trick it clears away', async () => {

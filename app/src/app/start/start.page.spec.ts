@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
-import { RoomApi } from '../api/room-api';
+import { Reply, RoomApi } from '../api/room-api';
 import { RoomScreen, RoomSummary } from '../api/types';
-import { Me } from '../shared/me';
+import { ChosenRules, Me } from '../shared/me';
+import { Notices } from '../shared/notices';
 import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
 import { createExamplePlay, createExampleRoom, createExampleRoomWith, createExampleRules } from '../testing/example-factories';
 import { press, settle } from '../testing/page';
@@ -111,6 +112,72 @@ describe('StartPage', () => {
     ]);
   });
 
+  it('should not send own rules along with a preset, whatever they are', async () => {
+    me.rules.set({ preset: 'Published', rules: createExampleRules({ target: 500 }) });
+    await open();
+
+    await press(page.getByRole('button', { name: /Offizielle Regeln, KI stark/ }));
+
+    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ preset: 'Published', rules: null })]]);
+  });
+
+  describe('when somebody has own rules', () => {
+    const OWN: ChosenRules = { preset: 'Custom', rules: createExampleRules({ target: 17 }) };
+
+    /** A server that answers like this to own rules, and like that to the house rules. */
+    async function playWith(toOwn: Reply<string>, toHouse: Reply<string>): Promise<string[]> {
+      const asked: string[] = [];
+      me.rules.set(OWN);
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockImplementation(async ({ preset }) => {
+        asked.push(preset);
+
+        return preset === 'Custom' ? toOwn : toHouse;
+      });
+      await open();
+      await press(page.getByRole('button', { name: /Eigene Regeln, KI stark/ }));
+      await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toBeEnabled();
+
+      return asked;
+    }
+
+    it('should play by the house rules if the server no longer accepts them, say so, and forget them', async () => {
+      const asked: string[] = await playWith({ value: null, isRefused: true }, { value: 'NEW234', isRefused: false });
+
+      expect(asked).toEqual(['Custom', 'House']);
+      expect(visited).toEqual([['/tisch', 'NEW234']]);
+      expect(TestBed.inject(Notices).current()).toBe('Deine eigenen Regeln gehen so nicht mehr. Es gelten die Hausregeln.');
+      expect(me.rules()).toEqual({ preset: 'House', rules: null });
+    });
+
+    it('should keep them when only the line is broken', async () => {
+      const asked: string[] = await playWith({ value: null, isRefused: false }, { value: 'NEW234', isRefused: false });
+
+      expect(asked).toEqual(['Custom']);
+      expect(visited).toEqual([]);
+      expect(me.rules()).toEqual(OWN);
+    });
+
+    it('should keep them when the server has another reason', async () => {
+      const asked: string[] = await playWith({ value: null, isRefused: true }, { value: null, isRefused: true });
+
+      expect(asked).toEqual(['Custom', 'House']);
+      expect(visited).toEqual([]);
+      expect(TestBed.inject(Notices).current()).toBeNull();
+      expect(me.rules()).toEqual(OWN);
+    });
+  });
+
+  it('should have the decks to choose from among the settings', async () => {
+    await open();
+
+    await press(page.getByText('Einstellungen'));
+    await press(page.getByRole('button', { name: 'Kartenbild Französische Jasskarten' }));
+    await press(page.getByRole('button', { name: 'Pokerkarten' }));
+    await press(page.getByRole('button', { name: 'Schliessen' }));
+
+    await expect.element(page.getByRole('button', { name: 'Kartenbild Pokerkarten' })).toBeVisible();
+  });
+
   it('should say so when the AIs are of different strength', async () => {
     me.rules.set({ preset: 'Published', rules: null });
     me.levels.set(['Strong', 'Strong', 'Beginner', 'Strong']);
@@ -132,7 +199,7 @@ describe('StartPage', () => {
   it('should ask for the name only when friends will read it, and then open the table', async () => {
     await open();
     await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Tisch öffnen und einladen');
-    const atFirst: Element[] = page.getByLabelText('Dein Name').elements();
+    await expect.element(page.getByLabelText('Dein Name')).not.toBeVisible();
 
     await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
     await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
@@ -141,7 +208,6 @@ describe('StartPage', () => {
     await userEvent.type(page.getByLabelText('Dein Name'), 'Anna{Enter}');
 
     await expect.poll(() => visited).toEqual([['/tisch', 'NEW234']]);
-    expect(atFirst).toEqual([]);
     expect(whileAsked).toEqual(['Tisch öffnen']);
     expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true, isReady: false })]]);
   });
@@ -150,6 +216,7 @@ describe('StartPage', () => {
     me.name.set('Anna');
     await open();
 
+    await press(page.getByText('Einstellungen'));
     await userEvent.fill(page.getByLabelText('Dein Name'), 'Annegret');
     await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
 
@@ -160,6 +227,7 @@ describe('StartPage', () => {
     me.name.set('Anna');
     await open();
 
+    await press(page.getByText('Einstellungen'));
     await userEvent.clear(page.getByLabelText('Dein Name'));
     await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
 
@@ -291,7 +359,7 @@ describe('StartPage', () => {
 
     it('should no longer know the table that was left, also when no other one could be opened', async () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true);
-      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockResolvedValue(null);
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockResolvedValue({ value: null, isRefused: false });
       await open();
       await connect();
 
@@ -359,7 +427,7 @@ describe('StartPage', () => {
     });
 
     it('should not move anything on the page', async () => {
-      const top = (): number => page.getByRole('combobox', { name: 'Kartenbild' }).element().getBoundingClientRect().top;
+      const top = (): number => page.getByText('Einstellungen').element().getBoundingClientRect().top;
       await open();
       await connect();
       const before: number = top();

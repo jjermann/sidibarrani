@@ -5,7 +5,7 @@ import { RoomScreen, SeatScreen, TableScreen } from '../api/types';
 import { GameTableComponent } from '../game/game-table.component';
 import { HeldRoom, holdTrick } from '../game/hold-trick';
 import { leavingTables } from '../leave-table';
-import { Me } from '../shared/me';
+import { ChosenRules, Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
 import { RoomSetupComponent } from './room-setup.component';
 
@@ -112,7 +112,7 @@ export class RoomPage {
 
       // From the screen and not from what was touched: the server may have changed something else along with it.
       if (room?.canSetUp === true && room.rulesBy === null) {
-        this.me.rules.set({ preset: room.preset, rules: room.preset === 'Custom' ? room.rules : null });
+        this.me.rules.update(({ rules }: ChosenRules) => ({ preset: room.preset, rules: room.preset === 'Custom' ? room.rules : rules }));
       }
     });
   }

@@ -40,7 +40,7 @@ export class SetupPage {
     await this.page.getByText(TEXTS.rules.adjust).click();
     await this.page.getByRole('combobox', { name: TEXTS.rules.names.target }).selectOption('500');
     // Whoever begins before the new rules are back on the page agrees to the old ones, and is refused.
-    await expect(this.page.getByText(TEXTS.rules.meanings.Custom)).toBeVisible();
+    await expect(this.page.getByRole('button', { name: TEXTS.rules.presets.Custom, pressed: true })).toBeVisible();
   }
 
   /** Lets everybody who opens the app find the table. */

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Notices } from '../shared/notices';
 import { createExampleRules } from '../testing/example-factories';
-import { RoomApi } from './room-api';
+import { Reply, RoomApi } from './room-api';
 
 describe('RoomApi', () => {
   let sent: { url: string; method: string | undefined; body: unknown }[];
@@ -42,6 +42,38 @@ describe('RoomApi', () => {
     expect(sent).toEqual([
       { url: '/api/rooms/ABC234/me/ready', method: 'PUT', body: { isReady: true, rules: createExampleRules({ target: 500 }) } },
     ]);
+  });
+
+  it.each([
+    { what: 'a table', answer: () => Response.json({ code: 'NEW234' }), expected: { value: 'NEW234', isRefused: false } },
+    {
+      what: 'a refusal',
+      answer: () => Response.json({ refusal: 'SettingNotPossible' }, { status: 409 }),
+      expected: { value: null, isRefused: true },
+    },
+    { what: 'words it does not understand', answer: () => Response.json({}, { status: 400 }), expected: { value: null, isRefused: true } },
+    { what: 'a failure', answer: () => Response.json({}, { status: 500 }), expected: { value: null, isRefused: false } },
+    {
+      what: 'silence',
+      answer: () => {
+        throw new TypeError('Failed to fetch');
+      },
+      expected: { value: null, isRefused: false },
+    },
+  ])('should know whether the server did not want a new table, or only could not be asked: $what', async ({ answer, expected }) => {
+    serverAnswers(answer);
+
+    const opened: Reply<string> = await TestBed.inject(RoomApi).openRoom({
+      name: 'Anna',
+      isShared: true,
+      isReady: false,
+      preset: 'Custom',
+      rules: createExampleRules({ target: 17 }),
+      levels: ['Strong', 'Strong', 'Strong', 'Strong'],
+      pace: null,
+    });
+
+    expect(opened).toEqual(expected);
   });
 
   it('should give up on a line that is dead without saying so', async () => {

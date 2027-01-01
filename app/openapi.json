@@ -1016,7 +1016,7 @@
           "name",
           "origin",
           "licence",
-          "needsCorners"
+          "suits"
         ],
         "type": "object",
         "properties": {
@@ -1032,10 +1032,16 @@
           "licence": {
             "type": "string"
           },
-          "needsCorners": {
-            "type": "boolean"
+          "suits": {
+            "$ref": "#/components/schemas/DeckSuits"
           }
         }
+      },
+      "DeckSuits": {
+        "enum": [
+          "French",
+          "Swiss"
+        ]
       },
       "Doubling": {
         "enum": [

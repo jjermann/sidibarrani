@@ -1,7 +1,7 @@
 import { Provider } from '@angular/core';
 import { RoomApi } from '../api/room-api';
-import { RoomScreen } from '../api/types';
-import { createExampleCatalog } from './example-factories';
+import { Deck, RoomScreen } from '../api/types';
+import { createExampleCatalog, createExampleDeck, createExampleSwissDeck } from './example-factories';
 
 type Command = {
   [Name in keyof RoomApi]: RoomApi[Name] extends (...args: never[]) => Promise<boolean> ? Name : never;
@@ -29,11 +29,13 @@ export interface RoomApiStub {
   readonly provider: Provider;
 }
 
+const DECKS: Deck[] = [createExampleDeck(), createExampleDeck({ key: 'french-bellot', name: 'Pokerkarten' }), createExampleSwissDeck()];
+
 /**
  * The server without a server: commands are noted down and succeed unless they are `refused`, a new table always has the code `NEW234`.
- * It knows the given rooms, if somebody looks for one.
+ * It knows the given rooms, if somebody looks for one, and has the given decks.
  */
-export function createRoomApiStub(rooms: RoomScreen[] = []): RoomApiStub {
+export function createRoomApiStub(rooms: RoomScreen[] = [], decks: Deck[] = DECKS): RoomApiStub {
   const calls: [string, ...unknown[]][] = [];
   const refused: Set<Command> = new Set<Command>();
   const note =
@@ -49,13 +51,9 @@ export function createRoomApiStub(rooms: RoomScreen[] = []): RoomApiStub {
   const api: Partial<RoomApi> = {
     ...commands,
     find: (code: string) => Promise.resolve(rooms.find((room: RoomScreen) => room.code === code) ?? null),
-    openRoom: note('openRoom', 'NEW234'),
+    openRoom: note('openRoom', { value: 'NEW234', isRefused: false }),
     rules: () => Promise.resolve(createExampleCatalog()),
-    decks: () =>
-      Promise.resolve([
-        { key: 'french-jass', name: 'Französische Jasskarten', origin: '', licence: '', needsCorners: true },
-        { key: 'french-bellot', name: 'Französische Karten', origin: '', licence: '', needsCorners: false },
-      ]),
+    decks: () => Promise.resolve(decks),
   };
 
   return { calls, refused, provider: { provide: RoomApi, useValue: api } };

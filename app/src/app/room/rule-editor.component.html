@@ -6,11 +6,14 @@
       <button type="button" [attr.aria-pressed]="preset() === 'Published'" (click)="choose('published')">
         {{ texts.rules.presets.Published }}
       </button>
+      <button type="button" [attr.aria-pressed]="preset() === 'Custom'" (click)="chooseOwn(settings)">
+        {{ texts.rules.presets.Custom }}
+      </button>
     </div>
   }
-  <p class="meaning">{{ texts.rules.meanings[preset()] }}</p>
+  <p class="meaning">{{ meaning() }}</p>
 
-  <details>
+  <details #settings>
     <summary>{{ isEditable() ? texts.rules.adjust : texts.rules.look }}</summary>
     @for (group of groups(); track group.title) {
       <fieldset>

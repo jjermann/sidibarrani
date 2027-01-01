@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { SeatScreen } from '../api/types';
 import { createExampleBid, createExampleSeat } from '../testing/example-factories';
 import { press } from '../testing/page';
+import { createRoomApiStub } from '../testing/room-api.stub';
 import { SeatComponent } from './seat.component';
 
 describe('SeatComponent', () => {
@@ -21,6 +22,7 @@ describe('SeatComponent', () => {
   }
 
   beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [createRoomApiStub().provider] });
     fixture = TestBed.createComponent(SeatComponent);
   });
 

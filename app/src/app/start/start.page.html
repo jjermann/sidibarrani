@@ -59,11 +59,22 @@
     </section>
   }
 
-  <section class="settings">
-    @if (hasName && !isAskingForName()) {
-      <app-name-field />
-    }
-    <app-deck-select />
+  <details class="settings">
+    <summary class="settings__title">
+      <span>{{ texts.settings.title }}</span>
+      <span class="settings__hint">{{ texts.settings.hint }}</span>
+    </summary>
+    <div class="settings__content">
+      @if (!isAskingForName()) {
+        <app-name-field />
+      }
+      <app-own-settings (lookAtDecks)="decks.show()" />
+      <app-deck-sheet #decks />
+    </div>
+  </details>
+
+  <section>
     <app-rule-help />
+    <app-about />
   </section>
 </main>

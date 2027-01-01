@@ -2,6 +2,7 @@ import {
   Bid,
   BidChoice,
   ContractScreen,
+  Deck,
   GameType,
   HandCard,
   Place,
@@ -167,6 +168,22 @@ export function createExampleResult(overrides: Partial<ResultScreen> = {}): Resu
     hasWon: null,
     ...overrides,
   };
+}
+
+export function createExampleDeck(overrides: Partial<Deck> = {}): Deck {
+  return {
+    key: 'french-jass',
+    name: 'Französische Jasskarten',
+    origin: 'Für diese App gemacht.',
+    licence: 'Eigene Bilder.',
+    suits: 'French',
+    ...overrides,
+  };
+}
+
+/** A deck with Rosen, Schilten, Schellen and Eicheln. */
+export function createExampleSwissDeck(): Deck {
+  return createExampleDeck({ key: 'swiss-hasle', name: 'Deutschschweizer Karten', suits: 'Swiss' });
 }
 
 /** One setting of each kind: a number, a choice and a switch. */

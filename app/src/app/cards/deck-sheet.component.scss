@@ -1,0 +1,81 @@
+:host {
+  // In the middle of what is above the own hand.
+  bottom: calc(var(--card-width) * 1.5625 + 32px + env(safe-area-inset-bottom));
+  gap: 10px;
+  width: min(94vw, 380px);
+  max-height: calc(100dvh - var(--card-width) * 1.5625 - 48px);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--felt);
+  color: inherit;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+  overflow-y: auto;
+  outline: none;
+}
+
+// Only while it is open: a display of its own would show it always.
+:host(:popover-open) {
+  display: grid;
+}
+
+h2 {
+  font-size: 1.2rem;
+}
+
+.deck {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-width: 2px;
+  background: rgb(0 0 0 / 22%);
+  font-weight: 400;
+  text-align: left;
+
+  &[aria-pressed='true'] {
+    border-color: var(--gold);
+  }
+
+  // As in a hand, where each card covers half of the one before; what is below tells nothing more.
+  &__cards {
+    --card-width: min(18.5vw, 72px);
+
+    display: flex;
+    flex: none;
+    align-items: start;
+    height: calc(var(--card-width) * 0.92);
+    overflow: hidden;
+  }
+
+  &__name {
+    min-width: 0;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+app-playing-card:not(:last-child) {
+  margin-right: calc(var(--card-width) * -0.53);
+}
+
+// A phone on its side is too low for a list: the decks lie next to each other, at the top, so that the own hand stays in sight.
+@media (height < 520px) and (orientation: landscape) {
+  :host {
+    bottom: auto;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    width: min(96vw, 760px);
+    max-height: calc(100dvh - 16px);
+    margin-top: 8px;
+  }
+
+  h2,
+  button:not(.deck) {
+    grid-column: 1 / -1;
+  }
+
+  .deck {
+    flex-direction: column;
+    justify-content: center;
+  }
+}

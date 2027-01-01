@@ -1,5 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
+import { takeDeck } from './deck-sheet';
 import { SetupPage } from './setup.page';
 import { TablePage } from './table.page';
 
@@ -16,6 +17,11 @@ export class StartPage {
 
   public async open(): Promise<void> {
     await this.page.goto('/');
+  }
+
+  public async chooseDeck(name: string): Promise<void> {
+    await this.page.getByText(TEXTS.settings.title).click();
+    await takeDeck(this.page, name);
   }
 
   /** Straight into the cards. */

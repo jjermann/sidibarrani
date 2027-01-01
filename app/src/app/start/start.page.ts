@@ -1,16 +1,19 @@
 import { Component, computed, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { live, Live } from '../api/live';
-import { RoomApi } from '../api/room-api';
+import { Reply, RoomApi } from '../api/room-api';
 import { AiLevel, OpenRoomRequest, RoomScreen, RoomSummary, SeatScreen, UsAndThem } from '../api/types';
-import { DeckSelectComponent } from '../cards/deck-select.component';
+import { DeckSheetComponent } from '../cards/deck-sheet.component';
 import { leavingTables } from '../leave-table';
 import { NameFieldComponent } from '../name-field.component';
+import { OwnSettingsComponent } from '../own-settings.component';
 import { RuleHelpComponent } from '../rule-help.component';
 import { levelOfAll } from '../seats';
-import { Me } from '../shared/me';
+import { ChosenRules, Me } from '../shared/me';
+import { Notices } from '../shared/notices';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
+import { AboutComponent } from './about.component';
 import { CodeFieldComponent } from './code-field.component';
 
 interface TableRow {
@@ -22,13 +25,14 @@ interface TableRow {
 /** The two ways into a game, alone and with friends: each goes on where this person has left off, or begins. */
 @Component({
   selector: 'app-start-page',
-  imports: [CodeFieldComponent, DeckSelectComponent, NameFieldComponent, RuleHelpComponent],
+  imports: [AboutComponent, CodeFieldComponent, DeckSheetComponent, NameFieldComponent, OwnSettingsComponent, RuleHelpComponent],
   templateUrl: './start.page.html',
   styleUrl: './start.page.scss',
 })
 export class StartPage {
   private readonly api: RoomApi = inject(RoomApi);
   private readonly router: Router = inject(Router);
+  private readonly notices: Notices = inject(Notices);
   private readonly leave: (table: RoomScreen) => Promise<boolean> = leavingTables();
   private readonly tables: Live<RoomSummary[]> = live<RoomSummary[]>(() => '/api/rooms/stream');
   protected readonly me: Me = inject(Me);
@@ -36,8 +40,6 @@ export class StartPage {
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly isBusy: WritableSignal<boolean> = signal(false);
   protected readonly isAskingForName: WritableSignal<boolean> = signal(false);
-  /** Whoever has told their name can change it here. */
-  protected readonly hasName: boolean = this.me.name() !== '';
   protected readonly isCutOff: Signal<boolean> = computed(() => this.tables.isConnected() === false);
 
   // What the server has said last about each remembered table.
@@ -142,19 +144,37 @@ export class StartPage {
 
   /** Opens a table with what this person chose last. */
   private async open(table: Pick<OpenRoomRequest, 'isShared' | 'isReady'>): Promise<void> {
-    this.isBusy.set(true);
-    const code: string | null = await this.api.openRoom({
+    const { preset, rules }: ChosenRules = this.me.rules();
+    const isOwn: boolean = preset === 'Custom';
+    const wish: OpenRoomRequest = {
       ...table,
-      ...this.me.rules(),
+      preset,
+      rules: isOwn ? rules : null,
       name: this.me.name(),
       levels: this.me.levels(),
       pace: this.me.pace(),
-    });
+    };
+    this.isBusy.set(true);
+    const { value, isRefused }: Reply<string> = await this.api.openRoom(wish);
+    const code: string | null = isOwn && isRefused ? await this.openByHouseRules(wish) : value;
     this.isBusy.set(false);
 
     if (code !== null) {
       await this.goTo(code);
     }
+  }
+
+  /** Own rules that this browser has kept for long may no longer be possible. If it was them, they go, and do not stand in the way again. */
+  private async openByHouseRules(wish: OpenRoomRequest): Promise<string | null> {
+    const house: ChosenRules = { preset: 'House', rules: null };
+    const { value }: Reply<string> = await this.api.openRoom({ ...wish, ...house });
+
+    if (value !== null) {
+      this.me.rules.set(house);
+      this.notices.show(TEXTS.start.ownRulesRefused);
+    }
+
+    return value;
   }
 
   /** Asks what has become of a remembered table. Where no seat waits any more, or no game alone goes on, it is forgotten. */

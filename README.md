@@ -38,7 +38,13 @@ The documents are for everybody. Only [CLAUDE.md](CLAUDE.md) and the skills in `
 
 ## Pictures and licences
 
-- **Französische Jasskarten** (`decks/french-jass`): made for this app after the French-Swiss pattern of the 19th century, the figures with the help
-  of an image AI.
-- **Französische Karten (Bellot)** (`decks/french-bellot`): [SVG-cards](https://github.com/htdebeer/SVG-cards) by David Bellot, LGPL 2.1, converted
-  to WebP.
+The app names the same under "Über" on its start page.
+
+- **Französische Jasskarten** (`decks/french-jass`): made for this app after the [French-Swiss pattern](https://i-p-c-s.org/pattern/ps-60.html) of
+  the 19th century. Jacks, queens and kings were redrawn and coloured with an image AI from old black and white figures; numbers, aces and back are
+  drawn by code.
+- **Pokerkarten** (`decks/french-bellot`): [SVG-cards](https://github.com/htdebeer/SVG-cards) by David Bellot, LGPL 2.1, converted to WebP.
+- **Deutschschweizer Karten** (`decks/swiss-hasle`): after a deck from Hasle bei Burgdorf, late 19th century. Photos: © The Trustees of the British
+  Museum ([1896,0501.805](https://www.britishmuseum.org/collection/object/P_1896-0501-805)), CC BY-NC-SA 4.0; worked on for this app, the figures
+  redrawn with the help of an image AI. These pictures are under [the same licence](https://creativecommons.org/licenses/by-nc-sa/4.0/), so they must
+  never be used for anything that earns money.

@@ -1,5 +1,5 @@
 import { Bid, Doubling, Place, ResultScreen, RoomScreen, SeatScreen, TableScreen, TrickCard } from '../api/types';
-import { cardName } from '../cards/card-names';
+import { cardName, CardNames } from '../cards/card-names';
 import { Sound } from '../shared/sounds';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
@@ -78,8 +78,11 @@ function soundOf(result: ResultScreen | null): Sound {
         : 'roundLost';
 }
 
-/** The same in words, for somebody who does not see the table: what the others say and play, and who takes the trick. */
-export function sentencesOf(before: RoomScreen, after: RoomScreen): string[] {
+/**
+ * The same in words, for somebody who does not see the table: what the others say and play, and who takes the trick. Suits and cards have the
+ * given names.
+ */
+export function sentencesOf(before: RoomScreen, after: RoomScreen, names: CardNames): string[] {
   const earlier: TableScreen | null = before.table;
   const now: TableScreen | null = after.table;
 
@@ -90,13 +93,13 @@ export function sentencesOf(before: RoomScreen, after: RoomScreen): string[] {
   const said: number = numberOfCalls(before);
   const calls: string[] = after.seats
     .filter(({ isMe, lastCall }: SeatScreen) => !isMe && lastCall !== null && lastCall.number > said)
-    .flatMap((seat: SeatScreen) => callInWords(seat));
-  const announced: string[] = announcementInWords(after, announcementOf(earlier, now), now.contract?.bid);
+    .flatMap((seat: SeatScreen) => callInWords(seat, names));
+  const announced: string[] = announcementInWords(after, announcementOf(earlier, now), now.contract?.bid, names);
   const played: TrickCard | undefined = now.trick.at(-1);
   const cards: string[] =
     played === undefined || played.place === 'Me' || played.card === earlier.trick.at(-1)?.card
       ? []
-      : [fill(TEXTS.spoken.plays, { name: nameAt(after, played.place), card: cardName(played.card) })];
+      : [fill(TEXTS.spoken.plays, { name: nameAt(after, played.place), card: cardName(played.card, names) })];
   const winner: Place | undefined = now.trick.find((card: TrickCard) => card.isWinning)?.place;
   const isTaken: boolean = now.isTrickFull && !earlier.isTrickFull && winner !== undefined;
   const taken: string = winner === 'Me' ? TEXTS.spoken.takeYours : fill(TEXTS.spoken.takes, { name: nameAt(after, winner) });
@@ -105,15 +108,15 @@ export function sentencesOf(before: RoomScreen, after: RoomScreen): string[] {
 }
 
 /** A Sidi or Barrani is not among them: it may end the bidding, and then no seat shows a call any more. */
-function callInWords({ name, lastCall, lastBid }: SeatScreen): string[] {
+function callInWords({ name, lastCall, lastBid }: SeatScreen, names: CardNames): string[] {
   return lastCall?.kind === 'Pass'
     ? [fill(TEXTS.spoken.passes, { name })]
     : lastCall?.kind === 'Bid' && lastBid !== null
-      ? [fill(TEXTS.spoken.bids, { name, bid: bidLabel(lastBid) })]
+      ? [fill(TEXTS.spoken.bids, { name, bid: bidLabel(lastBid, names) })]
       : [];
 }
 
-function announcementInWords(room: RoomScreen, news: Announcement | null, bid: Bid | undefined): string[] {
+function announcementInWords(room: RoomScreen, news: Announcement | null, bid: Bid | undefined, names: CardNames): string[] {
   if (news === null || bid === undefined) {
     return [];
   }
@@ -121,7 +124,7 @@ function announcementInWords(room: RoomScreen, news: Announcement | null, bid: B
   const { by, call }: Announcement = news;
 
   return call === null
-    ? [fill(by === 'Me' ? TEXTS.spoken.youPlay : TEXTS.spoken.isPlayed, { name: nameAt(room, by), bid: bidLabel(bid) })]
+    ? [fill(by === 'Me' ? TEXTS.spoken.youPlay : TEXTS.spoken.isPlayed, { name: nameAt(room, by), bid: bidLabel(bid, names) })]
     : by === 'Me'
       ? []
       : [fill(TEXTS.spoken.doubles, { name: nameAt(room, by), call: call === 'Sidi' ? TEXTS.calls.Sidi : TEXTS.calls.Barrani })];

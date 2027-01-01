@@ -24,8 +24,7 @@ trial code of the two architecture reviews. The older branches (`ai`, `ai-review
 1. **The ways into a game** and **the public page** as a trial of the solo version: both are being built, see the table.
 2. **One app,** see below: alone on the device, with friends on the server, one build, one address.
 3. **A server for friends,** see below.
-4. **Settings in their places,** with a preview of the card decks, see below.
-5. **The AI plays well with people,** see below.
+4. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
@@ -73,32 +72,6 @@ cards anyway. It would plug in at `Person` alone; nothing has to be prepared.
 
 Found on the way: an AppHost that was not stopped with Ctrl+C can stay behind and block the ports of the next start.
 
-## Settings in their places
-
-After a separate review. Three places, one question each: **Einstellungen** (what is mine: name, sounds, cards), the **table page** (what do we
-play: rules, strength), the **menu in the game** (what can still change). A new table starts as one has last set one up, so there is no page for
-defaults. Everything that is mine stays in the browser of this device; nothing follows to another one.
-
-1. **The app writes its corner on every deck** (B D K A, as in the texts), so readability is no longer a question of the deck; `needsCorners` goes.
-2. **A sheet instead of the dropdown:** every deck shows ♠10 ♦K ♣D ♥B as they overlap in a hand, and the own hand below changes at once. With
-   one deck only there is no choice to show. "Bellot" becomes "Pokerkarten". Pictures: `artifacts/reviews/settings/`.
-3. **"Einstellungen"** folds out at the bottom of the start page; the menu in the game has the headings "Für alle am Tisch" and "Nur für dich".
-4. **"Eigene"** as a third button beside the two presets, naming what differs; today "Hausregeln" wipes one's own rules.
-
-**The Swiss deck** (`decks/swiss-hasle.local`, hand-over in `work/card-deck.local.md`) is part of this step, because it changes words and symbols:
-
-- `deck.json` says which suits a deck has (`"suits": "French"` or `"Swiss"`), and the server passes it on. Everything else follows from the deck one
-  has chosen, in the app alone: whoever plays with Swiss cards reads "Rosen" where their partner reads "Herz". The server keeps sending codes.
-- `texts.ts` holds the names once for each kind of suits: Rosen, Schilten, Schellen, Eicheln for hearts, spades, diamonds, clubs; Under, Ober,
-  König, Banner for jack, queen, king, ten; corners U O K A. Sentences keep their placeholders (`{bid}`, `{card}`) and never name a suit.
-- One place in the app gives the names and symbols of the chosen deck; whatever shows or speaks a suit asks there: bid, trump, buttons, corners,
-  announcements, what a screen reader says. Four small symbols are to be drawn. Changing the deck in the middle of a game changes all of it at once.
-- The pictures go in like the French ones: smaller, sources in `art/swiss-hasle`, credits beside the others. Licence: CC BY-NC-SA 4.0, so
-  never for anything that earns money.
-
-**Strength:** three levels, for all AIs at once or for each seat ("Verschieden"): a strong partner can sit with somebody who still learns. A level in between would change about 7 of 100 games, and nobody would notice. To check on real phones: an
-AI thinks only as long as its pause, so on a slow one "schnell" may make it weaker.
-
 ## The AI plays well with people
 
 The maintainer's round has no signs, except that a raise by 20 can mean "I have the Puur". But the AI has found a language of its own (30,000
@@ -123,3 +96,4 @@ of the others (nothing measurable).
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.
 - **Sidi among people:** whoever is faster wins. To be tried with two people.
+- **The AI on a slow phone:** it thinks only as long as its pause, so "schnell" may make it weaker there. To be tried on real phones.

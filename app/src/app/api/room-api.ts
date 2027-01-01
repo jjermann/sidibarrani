@@ -22,9 +22,18 @@ import {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
+/** What came of a request. */
+export interface Reply<T> {
+  /** Null if nothing came of it. */
+  readonly value: T | null;
+  /** The server was there and did not want it like that. Otherwise nobody knows, and asking again may help. */
+  readonly isRefused: boolean;
+}
+
 /** Longer than any answer takes: then the line is dead, whatever the browser thinks. */
 const PATIENCE_MS: number = 8000;
 const NOT_FOUND: number = 404;
+const SERVER_ERROR: number = 500;
 // A new reason of the server does not build here before it has its words.
 const REASONS: Record<Refusal, string> = TEXTS.refusals;
 
@@ -37,10 +46,10 @@ export class RoomApi {
   private readonly notices: Notices = inject(Notices);
 
   /** Opens a table, where this person sits down, and gives its code. */
-  public async openRoom(table: OpenRoomRequest): Promise<string | null> {
-    const opened: RoomOpened | null = await this.send('POST', '', table);
+  public async openRoom(table: OpenRoomRequest): Promise<Reply<string>> {
+    const { value, isRefused }: Reply<RoomOpened> = await this.send('POST', '', table);
 
-    return opened?.code ?? null;
+    return { value: value?.code ?? null, isRefused };
   }
 
   /** The table as this person sees it, or null if there is none. Fails if nobody could be asked: then nobody knows. */
@@ -104,22 +113,22 @@ export class RoomApi {
   }
 
   public async rules(): Promise<RuleCatalog | null> {
-    return this.request('GET', '/api/rules');
+    return (await this.request<RuleCatalog>('GET', '/api/rules')).value;
   }
 
   public async decks(): Promise<Deck[]> {
-    return (await this.request<Deck[]>('GET', '/api/decks')) ?? [];
+    return (await this.request<Deck[]>('GET', '/api/decks')).value ?? [];
   }
 
   private async do(method: Method, path: string, body?: object): Promise<boolean> {
-    return (await this.send<true>(method, path, body)) !== null;
+    return (await this.send<true>(method, path, body)).value !== null;
   }
 
-  private async send<T>(method: Method, path: string, body?: object): Promise<T | null> {
+  private async send<T>(method: Method, path: string, body?: object): Promise<Reply<T>> {
     return this.request<T>(method, `/api/rooms${path}`, body);
   }
 
-  private async request<T>(method: Method, url: string, body?: object): Promise<T | null> {
+  private async request<T>(method: Method, url: string, body?: object): Promise<Reply<T>> {
     try {
       const response: Response = await fetch(url, {
         method,
@@ -129,15 +138,17 @@ export class RoomApi {
       });
 
       if (response.ok) {
-        return response.status === 204 ? (true as T) : ((await response.json()) as T);
+        return { value: response.status === 204 ? (true as T) : ((await response.json()) as T), isRefused: false };
       }
 
       const { refusal }: Partial<CommandRefused> = (await response.json()) as Partial<CommandRefused>;
       this.notices.show(refusal === undefined ? TEXTS.errors.unexpected : REASONS[refusal]);
+
+      return { value: null, isRefused: response.status < SERVER_ERROR };
     } catch {
       this.notices.show(TEXTS.errors.noConnection);
-    }
 
-    return null;
+      return { value: null, isRefused: false };
+    }
   }
 }

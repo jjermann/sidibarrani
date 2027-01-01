@@ -1,5 +1,17 @@
-import { Component, computed, input, InputSignal, linkedSignal, output, OutputEmitterRef, Signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  InputSignal,
+  linkedSignal,
+  output,
+  OutputEmitterRef,
+  Signal,
+  WritableSignal,
+} from '@angular/core';
 import { Bid, BidChoice, BidStep, GameType, TableScreen, TypedAnswer } from '../api/types';
+import { Suits } from '../cards/suits';
 import { TypeIconComponent } from '../cards/type-icon.component';
 import { TEXTS } from '../texts/texts';
 import { BidTextComponent } from './bid-text.component';
@@ -22,6 +34,8 @@ interface TypeButton {
   host: { 'role': 'group', '[attr.aria-label]': 'texts.table.bidding' },
 })
 export class BiddingPanelComponent {
+  private readonly suits: Suits = inject(Suits);
+
   public readonly table: InputSignal<TableScreen> = input.required<TableScreen>();
   /** Whether the rules know a Sidi at all. */
   public readonly hasDoubling: InputSignal<boolean> = input.required<boolean>();
@@ -55,7 +69,7 @@ export class BiddingPanelComponent {
   );
 
   protected readonly types: Signal<TypeButton[]> = computed(() =>
-    (this.step()?.types ?? []).map((typed: TypedAnswer) => ({ type: typed.type, name: TEXTS.gameTypes[typed.type] })),
+    (this.step()?.types ?? []).map((typed: TypedAnswer) => ({ type: typed.type, name: this.suits.names().types[typed.type] })),
   );
   protected readonly points: Signal<string> = computed(() => (this.step() === null ? '–' : pointsLabel(this.step()?.points ?? 0)));
   protected readonly canPrepare: Signal<boolean> = computed(() => this.table().bids !== null);

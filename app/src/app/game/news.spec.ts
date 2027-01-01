@@ -1,4 +1,5 @@
 import { ResultScreen, RoomScreen, TableScreen } from '../api/types';
+import { CardNames } from '../cards/card-names';
 import {
   createExampleContract,
   createExampleBid,
@@ -9,9 +10,12 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
+import { CARD_NAMES } from '../texts/texts';
 import { announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
 
 const OTHERS_TURN: Partial<TableScreen> = { isMyTurn: false };
+const FRENCH: CardNames = CARD_NAMES.French;
+const SWISS: CardNames = CARD_NAMES.Swiss;
 
 function roomWith(table: TableScreen): RoomScreen {
   return createExampleRoom({ table });
@@ -146,16 +150,16 @@ describe('soundsOf', () => {
 });
 
 describe('sentencesOf', () => {
+  const BID = { lastCall: { number: 2, kind: 'Bid' }, lastBid: createExampleBid({ points: 60, type: 'Spades' }) } as const;
+
   it.each([
-    {
-      said: { lastCall: { number: 2, kind: 'Bid' }, lastBid: createExampleBid({ points: 60, type: 'Spades' }) },
-      words: 'Heidi bietet 60 Schaufel.',
-    },
-    { said: { lastCall: { number: 2, kind: 'Pass' } }, words: 'Heidi sagt weiter.' },
-  ] as const)('should say "$words"', ({ said, words }) => {
+    { said: BID, names: FRENCH, words: 'Heidi bietet 60 Schaufel.' },
+    { said: BID, names: SWISS, words: 'Heidi bietet 60 Schilten.' },
+    { said: { lastCall: { number: 2, kind: 'Pass' } }, names: SWISS, words: 'Heidi sagt weiter.' },
+  ] as const)('should say "$words"', ({ said, names, words }) => {
     const table: TableScreen = createExampleTable(OTHERS_TURN);
 
-    expect(sentencesOf(roomWith(table), createExampleRoomWith('Left', said, { table }))).toEqual([words]);
+    expect(sentencesOf(roomWith(table), createExampleRoomWith('Left', said, { table }), names)).toEqual([words]);
   });
 
   it.each([
@@ -166,24 +170,27 @@ describe('sentencesOf', () => {
     const before: RoomScreen = roomWith(createExampleTable({ ...OTHERS_TURN, contract: createExampleContract() }));
     const after: RoomScreen = roomWith(next({ ...OTHERS_TURN, contract: createExampleContract({ doubled: call, doubledBy: 'Left' }) }));
 
-    expect(sentencesOf(before, after)).toEqual([words]);
+    expect(sentencesOf(before, after, FRENCH)).toEqual([words]);
   });
 
   it.each([
-    { by: 'Right', words: 'Trudi spielt 90 Ecke.' },
-    { by: 'Me', words: 'Du spielst 90 Ecke.' },
-  ] as const)('should say what is played in the end: "$words"', ({ by, words }) => {
+    { by: 'Right', names: FRENCH, words: 'Trudi spielt 90 Ecke.' },
+    { by: 'Me', names: SWISS, words: 'Du spielst 90 Schellen.' },
+  ] as const)('should say what is played in the end: "$words"', ({ by, names, words }) => {
     const contract = createExampleContract({ by });
 
-    expect(sentencesOf(roomWith(createExampleTable({ contract })), roomWith(createExamplePlay({ contract })))).toEqual([words]);
+    expect(sentencesOf(roomWith(createExampleTable({ contract })), roomWith(createExamplePlay({ contract })), names)).toEqual([words]);
   });
 
-  it('should name a card with its player, and who takes the trick', () => {
+  it.each([
+    { names: FRENCH, words: 'Heidi spielt Herz Ass.' },
+    { names: SWISS, words: 'Heidi spielt Rosen Ass.' },
+  ])('should name a card with its player, and who takes the trick: "$words"', ({ names, words }) => {
     const [mine, trudis, uelis, heidis] = createExampleTrick('Left');
     const before: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, trick: [mine!, trudis!, uelis!] }));
     const after: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, trick: [mine!, trudis!, uelis!, heidis!], isTrickFull: true }));
 
-    expect(sentencesOf(before, after)).toEqual(['Heidi spielt Herz Ass.', 'Stich für Heidi.']);
+    expect(sentencesOf(before, after, names)).toEqual([words, 'Stich für Heidi.']);
   });
 
   it('should not repeat what this person has done, only that the trick is theirs', () => {
@@ -191,6 +198,6 @@ describe('sentencesOf', () => {
     const before: RoomScreen = roomWith(createExamplePlay({ trick: others }));
     const after: RoomScreen = roomWith(createExamplePlay({ trick: [...others, mine!], isTrickFull: true }));
 
-    expect(sentencesOf(before, after)).toEqual(['Dein Stich.']);
+    expect(sentencesOf(before, after, FRENCH)).toEqual(['Dein Stich.']);
   });
 });

@@ -4,6 +4,8 @@ import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { cardName, Corner, cornerOf } from './card-names';
 import { Decks, pictureOf } from './decks';
+import { Suits, SuitStyle } from './suits';
+import { Shape } from './symbols';
 import { TypeIconComponent } from './type-icon.component';
 
 /** One card in the chosen deck; without a code it shows its back. */
@@ -15,9 +17,9 @@ import { TypeIconComponent } from './type-icon.component';
       <img [src]="address" [alt]="name()" draggable="false" />
     }
     @if (corner(); as drawn) {
-      <span class="corner" [class.corner--red]="drawn.suit === 'Hearts' || drawn.suit === 'Diamonds'" aria-hidden="true">
+      <span class="corner" [class.corner--red]="isRed()" aria-hidden="true">
         {{ drawn.rank }}
-        <app-type-icon [type]="drawn.suit" />
+        <app-type-icon [type]="drawn.suit" [deck]="deck()" />
       </span>
     }
   `,
@@ -47,7 +49,8 @@ import { TypeIconComponent } from './type-icon.component';
       display: grid;
       gap: 1px;
       justify-items: center;
-      min-width: calc(var(--card-width) * 0.36);
+      // Wide enough for the symbol that is printed below: no crumb of it stays beside the number.
+      min-width: calc(var(--card-width) * 0.39);
       padding: 2px 2px 3px;
       border-radius: 0 0 6px;
       background: #fff;
@@ -70,27 +73,37 @@ import { TypeIconComponent } from './type-icon.component';
 })
 export class PlayingCardComponent {
   private readonly decks: Decks = inject(Decks);
+  private readonly suits: Suits = inject(Suits);
 
   public readonly code: InputSignal<string | null> = input<string | null>(null);
   /** Who has played it, for somebody who does not see where it lies. */
   public readonly by: InputSignal<string | null> = input<string | null>(null);
+  /** Another deck than the chosen one. */
+  public readonly deck: InputSignal<Deck | null> = input<Deck | null>(null);
 
+  private readonly style: Signal<SuitStyle> = computed(() => this.suits.of(this.deck()));
   protected readonly name: Signal<string> = computed(() => {
     const code: string | null = this.code();
     const by: string | null = this.by();
-    const name: string = code === null ? TEXTS.cards.back : cardName(code);
+    const name: string = code === null ? TEXTS.cards.back : cardName(code, this.style().names);
 
     return by === null ? name : fill(TEXTS.cards.of, { card: name, name: by });
   });
   protected readonly source: Signal<string | null> = computed(() => {
-    const deck: Deck | null = this.decks.current();
+    const deck: Deck | null = this.deck() ?? this.decks.current();
 
     return deck === null ? null : pictureOf(deck, this.code() ?? 'back');
   });
-  /** Drawn by the app where the numbers of the picture itself are too small for a phone. */
+  /** Written by the app on every deck: what stands on the pictures themselves is too small for a phone. */
   protected readonly corner: Signal<Corner | null> = computed(() => {
     const code: string | null = this.code();
 
-    return code !== null && this.decks.current()?.needsCorners === true ? cornerOf(code) : null;
+    return code === null ? null : cornerOf(code, this.style().names);
+  });
+  /** A rank is written in the colour of its suit, if that has only one. */
+  protected readonly isRed: Signal<boolean> = computed(() => {
+    const corner: Corner | null = this.corner();
+
+    return corner !== null && this.style().symbols[corner.suit].every(({ colour }: Shape) => colour === 'red');
   });
 }

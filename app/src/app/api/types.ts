@@ -36,4 +36,5 @@ export type ReadyRequest = Schemas['ReadyRequest'];
 export type RoomOpened = Schemas['RoomOpened'];
 export type SitRequest = Schemas['SitRequest'];
 export type Deck = Schemas['Deck'];
+export type DeckSuits = Schemas['DeckSuits'];
 export type Refusal = Schemas['Refusal'];

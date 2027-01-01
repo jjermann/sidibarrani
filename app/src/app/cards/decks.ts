@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, Signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { Deck } from '../api/types';
 import { stored } from '../shared/stored';
@@ -7,7 +7,8 @@ import { CARD_CODES } from './card-names';
 /** The decks of the server and the one this person chose. The server names the default first. */
 @Injectable({ providedIn: 'root' })
 export class Decks {
-  private readonly all: WritableSignal<Deck[]> = signal<Deck[]>([]);
+  // As the server has described them last: so cards, names and symbols are right from the first moment, before it has answered.
+  private readonly all: WritableSignal<Deck[]> = stored<Deck[]>('sidibarrani.decks', []);
 
   public readonly available: Signal<Deck[]> = this.all.asReadonly();
   public readonly chosen: WritableSignal<string> = stored('sidibarrani.deck', '');
@@ -27,7 +28,10 @@ export class Decks {
     void inject(RoomApi)
       .decks()
       .then((decks: Deck[]) => {
-        this.all.set(decks);
+        // If nobody could be asked, those of last time are still right.
+        if (decks.length > 0) {
+          this.all.set(decks);
+        }
       });
   }
 }

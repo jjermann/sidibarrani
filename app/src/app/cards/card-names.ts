@@ -1,16 +1,18 @@
-import { GameType } from '../api/types';
+import { DeckSuits, GameType } from '../api/types';
 import { fill } from '../texts/fill';
-import { TEXTS } from '../texts/texts';
+import { CARD_NAMES, TEXTS } from '../texts/texts';
 
-type SuitCode = keyof typeof TEXTS.cards.suits;
-type RankCode = keyof typeof TEXTS.cards.ranks;
+/** What suits and cards are called with one kind of suits. `Suits` has those of the chosen deck. */
+export type CardNames = (typeof CARD_NAMES)[DeckSuits];
+
+type SuitCode = 'hearts' | 'spades' | 'diamonds' | 'clubs';
+type RankCode = keyof CardNames['ranks'];
 
 const SUITS: Record<SuitCode, GameType> = { hearts: 'Hearts', spades: 'Spades', diamonds: 'Diamonds', clubs: 'Clubs' };
+const RANKS: RankCode[] = ['6', '7', '8', '9', '10', 'jack', 'queen', 'king', 'ace'];
 
 /** All 36 cards by the names their pictures have: `hearts-queen`. */
-export const CARD_CODES: string[] = Object.keys(SUITS).flatMap((suit: string) =>
-  Object.keys(TEXTS.cards.ranks).map((rank: string) => `${suit}-${rank}`),
-);
+export const CARD_CODES: string[] = Object.keys(SUITS).flatMap((suit: string) => RANKS.map((rank: RankCode) => `${suit}-${rank}`));
 
 /** What stands in the corner of a card. */
 export interface Corner {
@@ -18,18 +20,18 @@ export interface Corner {
   readonly suit: GameType;
 }
 
-/** `hearts-queen` → „Herz Dame" */
-export function cardName(code: string): string {
+/** `hearts-queen` → „Herz Dame" or „Rosen Ober" */
+export function cardName(code: string, names: CardNames): string {
   const [suit, rank] = partsOf(code);
 
-  return fill('{suit} {rank}', { suit: TEXTS.cards.suits[suit], rank: TEXTS.cards.ranks[rank] });
+  return fill(TEXTS.cards.name, { suit: names.types[SUITS[suit]], rank: names.ranks[rank] });
 }
 
-/** `hearts-queen` → D and a heart */
-export function cornerOf(code: string): Corner {
+/** `hearts-queen` → D or O, and the suit */
+export function cornerOf(code: string, names: CardNames): Corner {
   const [suit, rank] = partsOf(code);
 
-  return { rank: TEXTS.cards.corners[rank], suit: SUITS[suit] };
+  return { rank: names.corners[rank], suit: SUITS[suit] };
 }
 
 function partsOf(code: string): [SuitCode, RankCode] {

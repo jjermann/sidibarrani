@@ -3,8 +3,8 @@ import { AiLevel, OpenRoomRequest, Pace } from '../api/types';
 import { stored } from './stored';
 
 /**
- * Rules by their name; only own ones with every value. A preset would otherwise no longer be one, for whoever chose it, as soon as it gains
- * a setting.
+ * Rules by their name, and with every value the own ones: a preset would otherwise no longer be one, for whoever chose it, as soon as it
+ * gains a setting. The own ones are kept while a preset is chosen; null if there never were any.
  */
 export type ChosenRules = Pick<OpenRoomRequest, 'preset' | 'rules'>;
 
