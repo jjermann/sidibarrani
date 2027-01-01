@@ -1,9 +1,18 @@
+// As high as the screen, like the table during a game. What does not fit scrolls above the bar, so nothing is ever hidden below that.
+:host {
+  --side: max(16px, calc(50vw - 264px));
+
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+
 .setup {
   display: grid;
   gap: 16px;
-  max-width: 560px;
-  margin: 0 auto;
-  padding: calc(20px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));
+  align-content: start;
+  padding: calc(20px + env(safe-area-inset-top)) var(--side) 12px;
+  overflow-y: auto;
 
   &__header {
     display: flex;
@@ -121,19 +130,17 @@ h1 {
 }
 
 .bar {
-  position: fixed;
-  z-index: 5;
-  inset: auto 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 12px max(16px, calc(50vw - 264px)) calc(12px + env(safe-area-inset-bottom));
+  padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: #0d281e;
 
   &__status {
     color: var(--on-felt-soft);
+    overflow-wrap: anywhere;
 
     &--news {
       color: var(--gold);

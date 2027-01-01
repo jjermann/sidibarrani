@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
-import { RoomScreen, SeatScreen } from '../api/types';
+import { RoomScreen, RuleSet, SeatScreen } from '../api/types';
 import { Me } from '../shared/me';
 import { createExampleRoom, createExampleRules, createExampleSeat } from '../testing/example-factories';
 import { press, useScreen } from '../testing/page';
@@ -37,6 +37,11 @@ describe('RoomSetupComponent', () => {
       .map((seat: Element) => (seat as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim());
   }
 
+  /** At the bottom, with what there is to say and the button that begins. */
+  function bar(): Element {
+    return page.getByRole('contentinfo').element();
+  }
+
   function yellow(): string[] {
     return [...document.querySelectorAll('button.primary')]
       .filter((button) => button.checkVisibility())
@@ -71,6 +76,14 @@ describe('RoomSetupComponent', () => {
 
       await expect.element(page.getByRole('button', { name: 'Spielen' })).toBeVisible();
       expect(page.getByRole('button', { name: /einladen|wechseln|verlassen/ }).elements()).toEqual([]);
+    });
+
+    it('should have its bar at the bottom of the screen, although the page is short', async () => {
+      await show(ALONE);
+
+      await useScreen(390, 844);
+
+      expect(bar().getBoundingClientRect().bottom).toBe(844);
     });
 
     it('should set the strength of all AIs at once, and remember it for the next table', async () => {
@@ -205,12 +218,40 @@ describe('RoomSetupComponent', () => {
       expect(wishes).toEqual(['home', 'leave']);
     });
 
-    it('should fit on a phone without scrolling', async () => {
-      await show({ seats: [ANNA, TRUDI, UELI, { ...HEIDI, canSit: true }] });
+    it('should fit on a phone without scrolling, also when its rules take two lines', async () => {
+      const rules: RuleSet = createExampleRules({ bothReachTarget: 'HigherScore' });
+      await show({ preset: 'Custom', rules, seats: [ANNA, TRUDI, UELI, { ...HEIDI, canSit: true }] });
 
       await useScreen(390, 844);
 
-      expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(844);
+      const main: Element = page.getByRole('main').element();
+      await expect.element(page.getByText('Hausregeln, aber Beide erreichen das Ziel: wer mehr Punkte hat.')).toBeVisible();
+      expect(main.scrollHeight).toBeLessThanOrEqual(main.clientHeight);
+      expect(document.documentElement.scrollHeight).toBe(844);
+    });
+
+    it('should hide nothing below the bar, however much that has to say', async () => {
+      const seats: SeatScreen[] = [ANNA, TRUDI, { ...UELI, canSit: true }, { ...BEAT, name: 'Annegret Hansruedi' }];
+      const rules: RuleSet = createExampleRules({ sidiChance: 'InTurn' });
+      await show({ seats });
+      await show({ seats, preset: 'Custom', rules, rulesBy: 'Annegret Hansruedi' });
+      await useScreen(390, 844);
+      const lastButton: Element = page.getByRole('button', { name: 'Tisch verlassen' }).element();
+
+      lastButton.scrollIntoView();
+
+      const { top, bottom }: DOMRect = bar().getBoundingClientRect();
+      expect(bottom).toBe(844);
+      expect(lastButton.getBoundingClientRect().bottom).toBeLessThanOrEqual(top);
+    });
+
+    it('should not become wider than the smallest phone by a long name', async () => {
+      await show({ isReady: true, waitingFor: ['Grossmutterannelise'] });
+
+      await useScreen(320, 568);
+
+      await expect.element(page.getByText('Warten auf Grossmutterannelise')).toBeVisible();
+      expect(document.documentElement.scrollWidth).toBe(320);
     });
   });
 

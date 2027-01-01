@@ -5,18 +5,17 @@ and stays in `git log`.
 
 ## First: an app to show (goal of the maintainer: his uncle installs it)
 
-1. **CI is red on 18e8249:** `room-setup.component.spec.ts`, "should fit on a phone without scrolling", 863 instead of 844 pixels with the fonts of
-   Linux. A real finding: the page needs about 25 pixels less height. The end-to-end games have not run on GitHub since then. Try it there, or
-   in a Linux container, not only on Windows.
-2. **The corners on the cards look bad** to the maintainer; another session works on it.
-3. **Are the end-to-end games stable?** On a busy computer the iPhone flows come close to their minute. Judge by several runs on GitHub, then give them
+1. **The corners on the cards look bad** to the maintainer; another session works on it.
+2. **Are the end-to-end games stable?** On a busy computer the iPhone flows come close to their minute. Judge by several runs on GitHub, then give them
    room or make them shorter. The solo version should be built and played on every push too, not only by the publishing button.
-4. Then press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone.
-5. Simplify: the data-saving part of the updates can go, the maintainer finds the whole too much.
+3. Then press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone. Before that `site/pictures` has
+   to follow: the copies of the new cards, and the two pictures of the app (`site/app-pictures.mjs`), which show cards and the head of the table.
+4. Simplify: the data-saving part of the updates can go, the maintainer finds the whole too much.
 
 Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; one library and
 one list of commands for both builds (below, "One app"); scripts smuggled in through a name were only looked for in the code, not tried in
-the finished app; the base images were not checked for known holes.
+the finished app; the base images were not checked for known holes; on a small phone on its side (up to about 670 px wide) the stamp of a Sidi lies
+over the end of the sentence beside it in the head of the table.
 
 The long training starts on 1 January at 22:00 (`artifacts/training/tonight.sh`), results in `artifacts/training/night-results.txt`. `joint4` goes into the
 app only if it does better with the stranger `apart3` and is no weaker in the `duel`. `joint3` was not better in the duel (+0.5 ± 1.8) and stayed out.

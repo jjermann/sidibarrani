@@ -29,6 +29,8 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  // Two quick touches are no zoom. For everything, because in Safari what scrolls by itself does not take it over from the page.
+  touch-action: manipulation;
 }
 
 body {
@@ -37,7 +39,6 @@ body {
   background: radial-gradient(circle at 50% 35%, var(--felt-light), var(--felt) 75%) fixed;
   color: var(--on-felt);
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
 }
 
 h1,
