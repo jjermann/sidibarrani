@@ -76,20 +76,19 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
             after = done.NeedsDeal ? done.Deal(Shuffle(), new Seat(RandomNumberGenerator.GetInt32(Seat.Count))) : done;
             Room = after;
 
-            if (isTimeUp || !WaitsForTheSame(before, after))
+            bool isNew = isTimeUp || !WaitsForTheSame(before, after);
+            NextStep? next = isNew ? NextOf(after) : null;
+            goesOnAt = isNew ? Time.GetUtcNow() + next?.Pause : goesOnAt;
+
+            // First what has happened: where there is only one thread, in a page, an AI that begins to think would hold it back.
+            screens.Send(ScreenFor);
+
+            if (isNew)
             {
                 waiting.Cancel();
                 waiting = new CancellationTokenSource();
-                goesOnAt = null;
-
-                if (NextOf(after) is { } next)
-                {
-                    goesOnAt = Time.GetUtcNow() + next.Pause;
-                    _ = GoOn(next, waiting.Token);
-                }
+                _ = next is null ? Task.CompletedTask : GoOn(next, waiting.Token);
             }
-
-            screens.Send(ScreenFor);
         }
 
         Changed(before, after);
@@ -187,7 +186,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
         if (room.HasFullTrick)
         {
-            return TrickStays(room) is { } pause ? new NextStep(pause, _ => current => current.Cleared()) : null;
+            return TrickStays(room) is { } pause ? After(pause, current => current.Cleared()) : null;
         }
 
         if (AiToAnswer(room) is { } ai)
@@ -195,19 +194,40 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
             Seat seat = room.Game!.Round.Asked;
             TimeSpan pause = Options.AiPause * factor * (CanCallOut(room) ? LongerForASidi : 1);
 
-            return new NextStep(pause, ct =>
+            return new NextStep(pause, async ct =>
             {
-                Answer answer = AiPlayer.For(ai, room.Strangers, pause * ShareToThink, Random.Shared, ct)
-                    .Decide(GameView.Of(room.Game, seat));
+                IPlayer player = AiPlayer.For(ai, room.Strangers, pause * ShareToThink, Random.Shared, ct);
+                Answer answer = await AnswerOf(player, GameView.Of(room.Game, seat), ct);
 
                 return current => current.AnswerFor(seat, answer);
             });
         }
 
         return room.Game is { Round: { Question: Question.SidiOrNothing, Asked: Seat silent } }
-                ? new NextStep(Options.SidiPause, _ => current => current.AnswerFor(silent, Answer.Nothing))
-            : room.KeepWaiting is { Count: > 0 } waitedFor ? new NextStep(Options.Patience, _ => current => current.GiveUp(waitedFor))
+                ? After(Options.SidiPause, current => current.AnswerFor(silent, Answer.Nothing))
+            : room.KeepWaiting is { Count: > 0 } waitedFor ? After(Options.Patience, current => current.GiveUp(waitedFor))
             : null;
+    }
+
+    private static NextStep After(TimeSpan pause, Func<Room, Room> step) => new(pause, _ => Task.FromResult(step));
+
+    private static async Task<Answer> AnswerOf(IPlayer player, GameView view, CancellationToken ct)
+    {
+        Answer? answer = null;
+
+        foreach (Answer? thought in player.Think(view))
+        {
+            answer = thought;
+
+            // A page has only one thread: whoever waits for it comes first, a touch for instance, and may have made the thought needless.
+            if (OperatingSystem.IsBrowser())
+            {
+                await Task.Yield();
+                ct.ThrowIfCancellationRequested();
+            }
+        }
+
+        return answer!.Value;
     }
 
     // How long a full trick lies there, or null if until somebody puts it away. Whoever does not see it cannot do that, and must not wait
@@ -226,7 +246,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
             // On a thread of its own: an AI may have to wait for its turn to think, and the commands must not miss a thread that waits.
             Func<Room, Room> step =
-                await Task.Factory.StartNew(() => next.WorkOut(ct), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                await Task.Factory.StartNew(() => next.WorkOut(ct), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
             await delay;
             Execute(current => ct.IsCancellationRequested ? throw new OperationCanceledException(ct) : step(current), isTimeUp: true);
         }
@@ -243,5 +263,5 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     /// <summary>
     /// What happens after a pause. Working it out can take a while, an AI has to think, so that happens during the pause.
     /// </summary>
-    private sealed record NextStep(TimeSpan Pause, Func<CancellationToken, Func<Room, Room>> WorkOut);
+    private sealed record NextStep(TimeSpan Pause, Func<CancellationToken, Task<Func<Room, Room>>> WorkOut);
 }

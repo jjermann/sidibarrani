@@ -5,6 +5,7 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
+    "build:offline": "ng build --configuration offline && node offline/pack.mjs",
     "test": "ng test",
     "types": "openapi-typescript openapi.json -o src/app/api/schema.ts",
     "lint": "ng lint && stylelint \"src/**/*.scss\"",

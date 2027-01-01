@@ -58,9 +58,22 @@ export class TablePage {
 
   public static async of(page: Page): Promise<TablePage> {
     const table: TablePage = new TablePage(page, await page.evaluate(() => !matchMedia('(hover: hover)').matches));
-    await expect(table.hand.getByRole('button')).toHaveCount(CARDS_PER_HAND);
+    await table.hand.waitFor();
+    await expect.poll(async () => (await table.cards()).length).toBe(CARDS_PER_HAND);
 
     return table;
+  }
+
+  /** The names of the cards in the hand, as far as their pictures are there. */
+  public async cards(): Promise<string[]> {
+    const pictures: Locator = this.hand.getByRole('img');
+
+    return pictures.evaluateAll((images: HTMLImageElement[]) => images.filter((image) => image.naturalWidth > 0).map((image) => image.alt));
+  }
+
+  /** The hand, once it has no more than so many cards. */
+  public handOf(count: number): Locator {
+    return this.hand.filter({ hasNot: this.page.getByRole('button').nth(count) });
   }
 
   public async playRound(): Promise<void> {

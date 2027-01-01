@@ -92,7 +92,7 @@ module.exports = tseslint.config(
   },
   {
     files: ['**/*.html'],
-    ignores: ['src/index.html'],
+    ignores: ['src/index*.html'],
     extends: [...angular.configs.templateRecommended, prettierConfig],
     rules: {
       '@angular-eslint/template/i18n': ['error', { checkId: false, checkText: true, checkAttributes: false }],

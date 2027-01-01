@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { Line, Stream } from './line';
 
 const RETRY_AFTER_MS: number = 1500;
 // The server repeats the newest value every 20 seconds: longer silence means that the connection is dead.
@@ -22,10 +23,11 @@ export interface Live<T> {
  * ended.
  */
 export function live<T>(url: () => string | null): Live<T> {
+  const line: Line = inject(Line);
   const value: WritableSignal<T | null> = signal<T | null>(null);
   const isConnected: WritableSignal<boolean | null> = signal<boolean | null>(null);
   const isGone: WritableSignal<boolean> = signal(false);
-  let source: EventSource | null = null;
+  let source: Stream | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let silence: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,7 +43,7 @@ export function live<T>(url: () => string | null): Live<T> {
 
   const open: (address: string) => void = (address: string) => {
     close();
-    const opened: EventSource = new EventSource(address);
+    const opened: Stream = line.open(address);
     const expectNews: () => void = () => {
       clearTimeout(silence);
       silence = setTimeout(() => {
@@ -71,7 +73,7 @@ export function live<T>(url: () => string | null): Live<T> {
   };
 
   const openAgain: (address: string) => Promise<void> = async (address: string) => {
-    const answer: Response | null = await fetch(address.replace(/\/stream$/, '')).catch(() => null);
+    const answer: Response | null = await line.request(address.replace(/\/stream$/, '')).catch(() => null);
 
     // The page was left, or the stream opened again, while the server was asked.
     if (retry === undefined) {

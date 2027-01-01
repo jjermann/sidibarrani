@@ -20,7 +20,7 @@ What is known about people, and how long:
 | Where | What | Until |
 | --- | --- | --- |
 | Memory of our server | the name typed at a table, and the game | twelve hours after the last one has gone, or a restart |
-| The browser | a cookie with a random number, which keeps the seat; name, the codes of two tables, and what was chosen last | a year; the rest until it is deleted there |
+| The browser | a cookie with a random number, which keeps the seat; name, the codes of two tables, and what was chosen last; in the version for the phone also the running game | a year; the rest until it is deleted there |
 | Caddy's log | IP address, browser and table whenever somebody leaves a table, and requests that failed | 100 MB are full, the oldest goes first |
 
 Nothing goes to others: no statistics, no fonts or scripts from elsewhere.
@@ -46,12 +46,17 @@ and leads everybody from HTTP to HTTPS. It tells our server how a request came i
 **The containers.** Our server runs as a user without rights, and its image holds no secret. Caddy runs in the official image as it comes, as
 root inside its own container.
 
+**The version for the phone** asks no server of ours for anything, and nothing of a game leaves the device. Its files come from GitHub Pages, which
+sends no page policy along. But nobody else's words ever get there, so there is nobody who could smuggle something in. Whoever may publish there
+decides what runs on every device that has the app: that is one more reason for the two factors below.
+
 **What runs there** has exact versions. Dependabot proposes newer ones every week and security fixes for packages at once; for .NET and Caddy
 themselves there are only the weekly ones. With a .NET package that has a known vulnerability nothing even builds. The image is made by GitHub, on
 a tag or by hand.
 
 Tests hold this: `ServerTests` the headers and broken requests, `RoomRegistryTests` and `WorkersTests` the limits, `ScreenTests` and `GameTests`
-what each seat sees. Every end-to-end flow runs through Caddy as in operation, and fails on whatever the browser refuses to a page.
+what each seat sees. Every end-to-end flow with the server runs through Caddy as in operation, and fails on whatever the browser refuses to a
+page.
 
 ## Risks we take
 

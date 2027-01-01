@@ -53,11 +53,14 @@ public sealed class ThinkingPlayer(
 
     private Random Random { get; } = random;
 
-    public Answer Decide(GameView view)
+    public Answer Decide(GameView view) => Think(view).Last()!.Value;
+
+    public IEnumerable<Answer?> Think(GameView view)
     {
         if (view.Allowed.Count == 1)
         {
-            return view.Allowed[0];
+            yield return view.Allowed[0];
+            yield break;
         }
 
         Stopwatch clock = Stopwatch.StartNew();
@@ -67,16 +70,24 @@ public sealed class ThinkingPlayer(
         HiddenHands hidden = new(view.Seat, round.HandOf(view.Seat), round.Tricks, look.LikelihoodOf);
         int heat = Math.Min(Heat, settings.Guesses);
 
+        // A worker who is alone gives way after every guess.
+        int atOnce = Workers.Count == 1 ? 1 : heat;
+
         for (int guessed = 0; guessed < settings.Guesses && candidates.Count > 1 && clock.Elapsed < longest; guessed += heat)
         {
             Playout[] worlds = [.. Enumerable.Range(0, heat).Select(_ => round.Assume(view.Seat, hidden.Guess(Random)))];
             float[]?[] brought = new float[]?[heat];
-            Workers.Share(
-                heat,
-                longest - clock.Elapsed,
-                (guess, worker) =>
-                    brought[guess] = [.. candidates.Select(each => Follow(worlds[guess].Copy(), each.Answer, view.Seat.Team, Minds[worker]))],
-                ct);
+
+            foreach (int[] some in Enumerable.Range(0, heat).Chunk(atOnce).TakeWhile(_ => clock.Elapsed < longest))
+            {
+                Workers.Share(
+                    some.Length,
+                    longest - clock.Elapsed,
+                    (task, worker) => brought[some[task]] = GainsIn(worlds[some[task]], candidates, view.Seat.Team, Minds[worker]),
+                    ct);
+
+                yield return null;
+            }
 
             // Time may have been over before the end of the heat.
             foreach (float[] gains in brought.OfType<float[]>())
@@ -88,7 +99,7 @@ public sealed class ThinkingPlayer(
             candidates.RemoveAll(candidate => candidate.IsClearlyBehind(best));
         }
 
-        return candidates.MaxBy(candidate => candidate.Worth + (settings.Carelessness * Slip()))!.Answer;
+        yield return candidates.MaxBy(candidate => candidate.Worth + (settings.Carelessness * Slip()))!.Answer;
     }
 
     private static List<Candidate> CandidatesIn(Playout round, Look look)
@@ -105,6 +116,9 @@ public sealed class ThinkingPlayer(
 
     // Added to everything there is to choose from, each thing comes up the less often the worse it is (Gumbel).
     private double Slip() => -Math.Log(-Math.Log(Random.NextDouble()));
+
+    private static float[] GainsIn(Playout world, List<Candidate> candidates, Team team, FirstSight mind) =>
+        [.. candidates.Select(candidate => Follow(world.Copy(), candidate.Answer, team, mind))];
 
     private static float Follow(Playout round, Answer answer, Team team, FirstSight mind)
     {

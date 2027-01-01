@@ -112,6 +112,28 @@ public sealed class ThinkingPlayerTests
     }
 
     [TestMethod]
+    public void Think_WithOneWorker_ShouldGiveWayAfterEveryGuess()
+    {
+        // Arrange
+        GameView view = GameView.Of(AfterSevenHearts(Beat), Anna);
+        ThinkingPlayer alone = new(
+            AiPlayer.Bidding,
+            AiPlayer.Cards,
+            new AiSettings { Guesses = 20 },
+            strangers: [],
+            longest: TimeSpan.FromMinutes(1),
+            new Workers(1),
+            new Random(1));
+
+        // Act
+        Answer?[] steps = [.. alone.Think(view)];
+
+        // Assert
+        steps.Count(step => step is null).ShouldBe(20, "a page has only this thread, and somebody may be waiting for it");
+        steps[^1].ShouldBe(PlayerWith(guesses: 20).Decide(view));
+    }
+
+    [TestMethod]
     [DataRow(1, "diamonds-6", "the ten would be a present to Anna")]
     [DataRow(2, "diamonds-10", "nobody beats Anna's ace, so the ten is safe with her")]
     [DataRow(3, "diamonds-6", "the ten would be a present to Anna")]

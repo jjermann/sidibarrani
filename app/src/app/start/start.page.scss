@@ -16,8 +16,23 @@ h2 {
   color: var(--on-felt-soft);
 }
 
-.claim {
+// What the game is about, or what there is to tell: both in one line, so that nothing moves below it.
+.line {
   color: var(--on-felt-soft);
+
+  // As tall as every button for the finger, but not for the line.
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    margin: -13px -8px -13px 0;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: var(--on-felt);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .way {
@@ -65,6 +80,12 @@ h2 {
     border-style: dashed;
     background: transparent;
     color: var(--on-felt-soft);
+  }
+
+  // Why it cannot be touched has to be read.
+  &--off:disabled,
+  &--opening:disabled {
+    opacity: 1;
   }
 }
 

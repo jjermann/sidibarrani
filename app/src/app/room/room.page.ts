@@ -33,6 +33,8 @@ import { RoomSetupComponent } from './room-setup.component';
       } @else {
         <app-room-setup [room]="current" (leave)="leave(current)" (home)="goHome()" (back)="stream.reopen()" />
       }
+    } @else if (stream.value() === null && !isCutOff()) {
+      <p class="soon" role="status">{{ texts.common.soon }}</p>
     }
     @if (isCutOff()) {
       <div class="cutOff" role="alert">{{ texts.table.reconnecting }}</div>
@@ -46,6 +48,15 @@ import { RoomSetupComponent } from './room-setup.component';
       min-height: 100dvh;
       padding: 20px;
       text-align: center;
+    }
+
+    // Only if it takes a while: on a phone the tables in the page need some seconds to start, a server answers at once.
+    .soon {
+      display: grid;
+      place-content: center;
+      min-height: 100dvh;
+      color: var(--on-felt-soft);
+      animation: appear 0.2s 0.3s backwards;
     }
 
     .cutOff {

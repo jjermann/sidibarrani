@@ -47,6 +47,7 @@ All documents and who they are for: `README.md`.
 - `dotnet run --project src/SidiBarrani.AppHost`: server and app for development, app on http://localhost:4200
 - `./check.sh`: build, tests, types, lint; `--e2e` adds the end-to-end tests through Caddy, as in operation (needs Docker, and once
   `npx playwright install chromium webkit` in `app/`)
+- `docker build -f Dockerfile.offline --output artifacts/phone .`: the version for the phone, a folder of files
 - `npm run types` in `app/` after a change of the API
 
 Never edit by hand: `app/openapi.json`, `app/src/app/api/schema.ts`.

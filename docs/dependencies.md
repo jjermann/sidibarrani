@@ -10,9 +10,9 @@ is never corrected by hand in there, and none is closed by hand: Dependabot woul
 
 | What | Where |
 | --- | --- |
-| .NET, a new major | `global.json`, `TargetFramework` in `Directory.Build.props`, both images in `Dockerfile` |
+| .NET, a new major | `global.json`, `TargetFramework` in `Directory.Build.props`, the images in `Dockerfile` and `Dockerfile.offline` |
 | Angular, a new major | `npx ng update @angular/cli @angular/core angular-eslint` in `app/`; it also changes the sources and TypeScript |
-| Node, a new major | `.nvmrc` and `Dockerfile` |
+| Node, a new major | `.nvmrc`, `Dockerfile` and `Dockerfile.offline` |
 | `MSTest.Sdk` | the first line of `SidiBarrani.Tests.csproj`: no package reference, so Dependabot does not see it |
 | TorchSharp | all four packages together, then a short `learn` (`docs/ai.md`) |
 | `YamlDotNet` | goes as soon as Aspire itself asks for a version without the vulnerability |

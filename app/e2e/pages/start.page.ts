@@ -6,17 +6,19 @@ import { TablePage } from './table.page';
 
 /** Where everybody begins: the two ways into a game. */
 export class StartPage {
+  public readonly alone: Locator;
   /** The ways back to a game that goes on. */
   public readonly aloneAgain: Locator;
   public readonly friendsAgain: Locator;
 
   public constructor(private readonly page: Page) {
+    this.alone = page.getByRole('button', { name: TEXTS.start.alone });
     this.aloneAgain = page.getByRole('button', { name: TEXTS.start.aloneAgain });
     this.friendsAgain = page.getByRole('button', { name: TEXTS.start.friendsAgain });
   }
 
   public async open(): Promise<void> {
-    await this.page.goto('/');
+    await this.page.goto('./');
   }
 
   public async chooseDeck(name: string): Promise<void> {
@@ -26,7 +28,7 @@ export class StartPage {
 
   /** Straight into the cards. */
   public async playAlone(): Promise<TablePage> {
-    await this.page.getByRole('button', { name: TEXTS.start.alone }).click();
+    await this.alone.click();
 
     return TablePage.of(this.page);
   }

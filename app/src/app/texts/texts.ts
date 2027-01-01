@@ -27,6 +27,8 @@ export const TEXTS = defineTexts({
     appName: 'Sidi Barrani',
     ai: 'KI',
     toStart: 'Zur Startseite',
+    /** As long as the tables need to start. */
+    soon: 'Gleich geht es los …',
     close: 'Schliessen',
     us: 'Wir',
     them: 'Gegner',
@@ -72,6 +74,7 @@ export const TEXTS = defineTexts({
     nobodyElse: 'Dein Tisch ist noch offen',
     newTable: 'Neuer Tisch',
     noConnection: 'Keine Verbindung',
+    noFriends: 'Geht in dieser Version noch nicht',
     enterCode: 'Code eingeben',
     code: 'Code vom Tisch',
     codePlaceholder: 'sechs Zeichen',
@@ -86,6 +89,7 @@ export const TEXTS = defineTexts({
   settings: {
     title: 'Einstellungen',
     hint: 'Dein Name, Töne, Kartenbild',
+    hintAlone: 'Töne, Kartenbild',
     forAll: 'Für alle am Tisch',
     forMe: 'Nur für dich',
     sounds: 'Töne',
@@ -264,6 +268,15 @@ export const TEXTS = defineTexts({
     tapAgain: '{card}: nochmals tippen zum Spielen',
     turnTitle: 'Du bist an der Reihe!',
     reconnecting: 'Verbindung wird wiederhergestellt …',
+  },
+  /** Only where the tables are on the device itself. */
+  offline: {
+    stored: 'Ab jetzt geht es auch ohne Internet.',
+    newVersion: { available: 'Neue Version verfügbar', coming: 'Neue Version wird geladen …', ready: 'Neue Version bereit' },
+    update: 'Aktualisieren',
+    tableLost: 'Dein angefangenes Spiel liess sich leider nicht wiederherstellen.',
+    otherWindow: 'Das Spiel ist schon in einem anderen Fenster offen.',
+    playHere: 'Hier weiterspielen',
   },
   /** For somebody who does not see the table. */
   spoken: {

@@ -10,7 +10,8 @@ phone and computer. It is a private project for a small circle, not a public pla
 ## What you can do
 
 1. **Play alone.** One touch deals, for you and three AI players. Nobody asks for your name, and nobody else can come to this
-   table. On your own computer this works without internet.
+   table. For this there is also a version to install, on the phone and on the computer, which needs no internet; friends cannot come to that one
+   yet.
 2. **Play with friends.** Someone opens a table and invites: with a link, a QR code, or a short code to read out. Whoever
    comes types a name and takes a seat. No account, no password. Only whoever was invited finds the table, unless somebody
    shows it on the start page: then whoever opens the app can join.

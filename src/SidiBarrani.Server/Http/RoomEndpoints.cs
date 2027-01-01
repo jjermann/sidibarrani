@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Routing;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
 
 namespace SidiBarrani.Server.Http;
 
@@ -25,15 +24,8 @@ public static class RoomEndpoints
             rooms.MapGet("/", (RoomRegistry registry) => registry.List()).WithName("ListRooms");
             rooms.MapGet("/stream", (RoomRegistry registry, CancellationToken ct) => TypedResults.ServerSentEvents(registry.WatchList(ct)))
                 .WithName("WatchRooms");
-            rooms.MapPost("/", (Person me, OpenRoomRequest request, RoomRegistry registry) =>
-            {
-                // Tried on a table that nobody sees: what is refused must not leave one behind.
-                WithChoice(Room.Open("", me.Id, request.Name, request.IsShared, isListed: false), me.Id, request);
-                RoomHost host = registry.Open(me.Id, request.Name, request.IsShared);
-                host.ExecuteFor(me.Id, room => WithChoice(room, me.Id, request));
-
-                return new RoomOpened(host.Room.Code);
-            }).WithName("OpenRoom").WithMetadata(Refused(StatusCodes.Status409Conflict));
+            rooms.MapPost("/", (Person me, OpenRoomRequest request, RoomRegistry registry) => request.OpenIn(registry, me.Id))
+                .WithName("OpenRoom").WithMetadata(Refused(StatusCodes.Status409Conflict));
 
             RouteGroupBuilder room = rooms.MapGroup("/{code}")
                 .WithMetadata(Refused(StatusCodes.Status404NotFound), Refused(StatusCodes.Status409Conflict));
@@ -67,15 +59,6 @@ public static class RoomEndpoints
     }
 
     private static ProducesResponseTypeMetadata Refused(int status) => new(status, typeof(CommandRefused), ["application/json"]);
-
-    private static Room WithChoice(Room room, Guid me, OpenRoomRequest request)
-    {
-        Room chosen = room.Agree(me, request.Preset.Rules ?? request.Rules ?? throw new RefusedException(Refusal.SettingNotPossible))
-            .ChangeLevels(me, request.Levels)
-            .ChangePace(me, request.Pace ?? room.Pace);
-
-        return chosen.GetReady(me, request.IsReady, chosen.Rules);
-    }
 
     private static NoContent Do(RoomRegistry registry, string code, Person me, Func<Room, Room> command)
     {

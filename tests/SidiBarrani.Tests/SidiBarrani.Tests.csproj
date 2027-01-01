@@ -7,6 +7,12 @@
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 
+  <!-- The server inside the page, all but its bridge to the browser. Its project compiles the same rooms as the server: both cannot be
+       referenced at once. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\SidiBarrani.Offline\*.cs" Exclude="..\..\src\SidiBarrani.Offline\Bridge.cs;..\..\src\SidiBarrani.Offline\Program.cs" LinkBase="Offline" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\SidiBarrani.Game\SidiBarrani.Game.csproj" />
     <ProjectReference Include="..\..\src\SidiBarrani.Players\SidiBarrani.Players.csproj" />

@@ -1,0 +1,25 @@
+# The version for the phone: a folder of files that needs no server of ours. It takes some minutes, most of them to compile the C#
+# ahead of time; without that an AI would think many times slower.
+#   docker build -f Dockerfile.offline --output artifacts/phone .
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS tables
+RUN apt-get update -qq && apt-get install -y -qq python3 > /dev/null
+WORKDIR /source
+COPY global.json ./
+RUN dotnet workload install wasm-tools
+COPY Directory.Build.props Directory.Packages.props .editorconfig ./
+COPY src/ src/
+RUN dotnet publish src/SidiBarrani.Offline -c Release -p:RunAOTCompilation=true -o /out --nologo -v q
+# The runtime is passed on with them, so its licences are too.
+RUN cp /usr/share/dotnet/LICENSE.txt /usr/share/dotnet/ThirdPartyNotices.txt /out/wwwroot/_framework/
+
+FROM node:26-alpine AS app
+WORKDIR /source/app
+COPY app/package.json app/package-lock.json ./
+RUN npm ci
+COPY app/ ./
+COPY decks/ ../decks/
+COPY --from=tables /out /tables
+RUN npm run build:offline -- /tables ../decks
+
+FROM scratch
+COPY --from=app /source/app/dist/offline/browser /

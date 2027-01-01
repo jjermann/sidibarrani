@@ -63,7 +63,7 @@ describe('PlayingCardComponent', () => {
 
     await show('clubs-10');
 
-    await expect.element(page.getByRole('img', { name: 'Eicheln Banner' })).toHaveAttribute('src', '/decks/swiss-hasle/clubs-10.webp');
+    await expect.element(page.getByRole('img', { name: 'Eicheln Banner' })).toHaveAttribute('src', 'decks/swiss-hasle/clubs-10.webp');
     expect(TestBed.inject(Decks).current()?.key).toBe('french-jass');
   });
 

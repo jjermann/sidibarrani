@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
@@ -22,7 +23,27 @@ public sealed record OpenRoomRequest(
     RulePreset Preset,
     RuleSet? Rules,
     IReadOnlyList<AiLevel> Levels,
-    Pace? Pace);
+    Pace? Pace)
+{
+    public RoomOpened OpenIn(RoomRegistry registry, Guid me)
+    {
+        // Tried on a table that nobody sees: what is refused must not leave one behind.
+        WithChoice(Room.Open("", me, Name, IsShared, isListed: false), me);
+        RoomHost host = registry.Open(me, Name, IsShared);
+        host.ExecuteFor(me, room => WithChoice(room, me));
+
+        return new RoomOpened(host.Room.Code);
+    }
+
+    private Room WithChoice(Room room, Guid me)
+    {
+        Room chosen = room.Agree(me, Preset.Rules ?? Rules ?? throw new RefusedException(Refusal.SettingNotPossible))
+            .ChangeLevels(me, Levels)
+            .ChangePace(me, Pace ?? room.Pace);
+
+        return chosen.GetReady(me, IsReady, chosen.Rules);
+    }
+}
 
 public sealed record RoomOpened(string Code);
 

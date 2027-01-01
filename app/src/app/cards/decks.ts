@@ -37,5 +37,5 @@ export class Decks {
 }
 
 export function pictureOf(deck: Deck, code: string): string {
-  return `/decks/${deck.key}/${code}.webp`;
+  return `decks/${deck.key}/${code}.webp`;
 }

@@ -22,8 +22,9 @@ public sealed record Room
 
     private static readonly ImmutableArray<RuleSet?> Nobody = [null, null, null, null];
 
+    // In another order, the AIs of a table that was kept on a phone would be called something else when it goes on.
     private static readonly string[] AiNames =
-        ["Vreni", "Köbi", "Trudi", "Ueli", "Heidi", "Ruedi", "Rösli", "Sepp", "Annegret", "Hansruedi", "Margrit", "Fritz"];
+        ["Fritz", "Vreni", "Köbi", "Trudi", "Ueli", "Heidi", "Ruedi", "Rösli", "Sepp", "Annegret", "Hansruedi", "Margrit"];
 
     private Room(string code, Holder opener, bool isShared)
     {

@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
+import { Line, News } from '../api/line';
 import { live, Live } from '../api/live';
 import { Reply, RoomApi } from '../api/room-api';
 import { AiLevel, OpenRoomRequest, RoomScreen, RoomSummary, SeatScreen, UsAndThem } from '../api/types';
@@ -33,12 +34,18 @@ export class StartPage {
   private readonly api: RoomApi = inject(RoomApi);
   private readonly router: Router = inject(Router);
   private readonly notices: Notices = inject(Notices);
+  private readonly line: Line = inject(Line);
   private readonly leave: (table: RoomScreen) => Promise<boolean> = leavingTables();
-  private readonly tables: Live<RoomSummary[]> = live<RoomSummary[]>(() => '/api/rooms/stream');
   protected readonly me: Me = inject(Me);
 
   protected readonly texts: typeof TEXTS = TEXTS;
+  protected readonly news: Signal<News | null> = this.line.news;
+  /** Where nobody else can come, there is nothing to offer and nothing to look for. */
+  protected readonly canShare: boolean = this.line.canShare;
+  private readonly tables: Live<RoomSummary[]> = live<RoomSummary[]>(() => (this.canShare ? '/api/rooms/stream' : null));
   protected readonly isBusy: WritableSignal<boolean> = signal(false);
+  /** The tables in the page may have to start first, and whoever has touched it has to see that something happens. */
+  protected readonly isOpeningAlone: WritableSignal<boolean> = signal(false);
   protected readonly isAskingForName: WritableSignal<boolean> = signal(false);
   protected readonly isCutOff: Signal<boolean> = computed(() => this.tables.isConnected() === false);
 
@@ -55,19 +62,27 @@ export class StartPage {
   protected readonly aloneHint: Signal<string> = computed(() => {
     const score: UsAndThem | undefined = this.alone()?.table?.score;
 
-    return this.me.alone() === '' ? this.choice() : score === undefined ? '' : fill(TEXTS.start.score, score);
+    return this.isOpeningAlone()
+      ? TEXTS.common.soon
+      : this.me.alone() === ''
+        ? this.choice()
+        : score === undefined
+          ? ''
+          : fill(TEXTS.start.score, score);
   });
   protected readonly friendsHint: Signal<string> = computed(() => {
     const table: RoomScreen | null = this.friends();
     const others: string[] = (table?.seats ?? []).filter((seat: SeatScreen) => !seat.isFree && !seat.isMe).map(({ name }) => name);
 
-    return this.isCutOff()
-      ? TEXTS.start.noConnection
-      : this.me.friends() === ''
-        ? TEXTS.start.friendsHint
-        : table === null
-          ? ''
-          : others.join(', ') || TEXTS.start.nobodyElse;
+    return !this.canShare
+      ? TEXTS.start.noFriends
+      : this.isCutOff()
+        ? TEXTS.start.noConnection
+        : this.me.friends() === ''
+          ? TEXTS.start.friendsHint
+          : table === null
+            ? ''
+            : others.join(', ') || TEXTS.start.nobodyElse;
   });
   protected readonly openTables: Signal<TableRow[]> = computed(() =>
     (this.isCutOff() ? [] : (this.tables.value() ?? []))
@@ -90,9 +105,9 @@ export class StartPage {
 
   public constructor() {
     // Whenever the server says something, and after a while it repeats itself: meanwhile friends may have come or begun to play. To listen
-    // to the table itself would mean to be there.
+    // to the table itself would mean to be there. Alone nothing changes meanwhile, so once is enough.
     effect(() => {
-      if (this.tables.value() !== null) {
+      if (this.tables.value() !== null || !this.canShare) {
         untracked(() => {
           void this.look(this.me.alone);
           void this.look(this.me.friends);
@@ -155,9 +170,11 @@ export class StartPage {
       pace: this.me.pace(),
     };
     this.isBusy.set(true);
+    this.isOpeningAlone.set(!table.isShared);
     const { value, isRefused }: Reply<string> = await this.api.openRoom(wish);
     const code: string | null = isOwn && isRefused ? await this.openByHouseRules(wish) : value;
     this.isBusy.set(false);
+    this.isOpeningAlone.set(false);
 
     if (code !== null) {
       await this.goTo(code);

@@ -28,7 +28,18 @@
               ],
               "outputHashing": "all"
             },
-            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true },
+            "offline": {
+              "browser": "src/main.offline.ts",
+              "index": { "input": "src/index.offline.html", "output": "index.html" },
+              "webWorkerTsConfig": "tsconfig.worker.json",
+              "outputPath": "dist/offline",
+              "assets": [
+                { "glob": "**/*", "input": "public" },
+                { "glob": "**/*", "input": "offline/public" }
+              ],
+              "outputHashing": "all"
+            }
           },
           "defaultConfiguration": "production"
         },
@@ -50,7 +61,7 @@
             "browsers": ["chromiumHeadless"],
             "coverage": true,
             "coverageInclude": ["src/app/**/*.ts"],
-            "coverageExclude": ["src/app/api/schema.ts", "src/app/testing/**"],
+            "coverageExclude": ["src/app/api/schema.ts", "src/app/testing/**", "src/app/offline/*.worker.ts"],
             "coverageReporters": ["text-summary"],
             "coverageThresholds": { "statements": 96, "branches": 94, "functions": 92, "lines": 96 }
           }

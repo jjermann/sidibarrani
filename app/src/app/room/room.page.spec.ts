@@ -49,6 +49,15 @@ describe('RoomPage', () => {
     localStorage.clear();
   });
 
+  it('should say that it is about to begin until the table is there', async () => {
+    await expect.element(page.getByRole('status')).toMatchTextContent('Gleich geht es los …');
+
+    streams[0]!.send(createExampleRoom({ table: createExamplePlay() }));
+
+    await expect.element(page.getByRole('group', { name: 'Deine Karten' })).toBeVisible();
+    expect(page.getByText('Gleich geht es los …').elements()).toEqual([]);
+  });
+
   it('should show the setup before a game and the table during one', async () => {
     streams[0]!.send(createExampleRoom());
     await expect.element(page.getByRole('heading', { name: 'Mit Freunden' })).toBeVisible();
@@ -248,6 +257,7 @@ describe('RoomPage', () => {
     vi.stubGlobal('fetch', () => new Promise(() => undefined));
     streams[0]!.fail();
     await expect.element(page.getByRole('alert')).toMatchTextContent('Verbindung wird wiederhergestellt');
+    expect(page.getByText('Gleich geht es los …').elements()).toEqual([]);
 
     streams[0]!.send(createExampleRoom());
     await expect.poll(() => page.getByRole('alert').elements()).toEqual([]);

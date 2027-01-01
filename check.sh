@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Everything CI checks: ./check.sh, and with --e2e also the end-to-end tests against the site as it runs in operation.
+# These play the version for the phone too, if it is there: docker build -f Dockerfile.offline --output artifacts/phone .
 set -euo pipefail
 cd "$(dirname "$0")"
 

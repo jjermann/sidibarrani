@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Notices } from '../shared/notices';
 import { TEXTS } from '../texts/texts';
+import { Line } from './line';
 import {
   AiLevel,
   AnswerRequest,
@@ -43,6 +44,7 @@ const REASONS: Record<Refusal, string> = TEXTS.refusals;
  */
 @Injectable({ providedIn: 'root' })
 export class RoomApi {
+  private readonly line: Line = inject(Line);
   private readonly notices: Notices = inject(Notices);
 
   /** Opens a table, where this person sits down, and gives its code. */
@@ -54,7 +56,7 @@ export class RoomApi {
 
   /** The table as this person sees it, or null if there is none. Fails if nobody could be asked: then nobody knows. */
   public async find(code: string): Promise<RoomScreen | null> {
-    const response: Response = await fetch(`/api/rooms/${code}`, { signal: AbortSignal.timeout(PATIENCE_MS) });
+    const response: Response = await this.line.request(`/api/rooms/${code}`, { signal: AbortSignal.timeout(PATIENCE_MS) });
 
     if (!response.ok && response.status !== NOT_FOUND) {
       throw new Error(`The server answers ${response.status}.`);
@@ -130,7 +132,7 @@ export class RoomApi {
 
   private async request<T>(method: Method, url: string, body?: object): Promise<Reply<T>> {
     try {
-      const response: Response = await fetch(url, {
+      const response: Response = await this.line.request(url, {
         method,
         headers: body === undefined ? {} : { 'content-type': 'application/json' },
         body: body === undefined ? null : JSON.stringify(body),

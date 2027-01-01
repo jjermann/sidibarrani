@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 
@@ -84,17 +85,14 @@ public sealed class Network
         }
     }
 
-    // Half the size of the usual numbers, and more than exact enough.
+    // Half the size of the usual numbers, and more than exact enough. All at once: one by one a page would stand still for more than a
+    // second.
     private static float[] Numbers(BinaryReader reader, int count)
     {
-        float[] numbers = new float[count];
+        Half[] numbers = new Half[count];
+        reader.ReadExactly(MemoryMarshal.AsBytes(numbers.AsSpan()));
 
-        for (int i = 0; i < count; i++)
-        {
-            numbers[i] = (float)reader.ReadHalf();
-        }
-
-        return numbers;
+        return Array.ConvertAll(numbers, number => (float)number);
     }
 
     /// <summary>What a suit makes of itself, and what both the suits and the table make of all suits and the table together.</summary>

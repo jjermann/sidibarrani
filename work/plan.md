@@ -3,32 +3,22 @@
 What we change: the next steps, the open questions, ideas. What is true once built stands in `docs/`; what is finished leaves this file
 and stays in `git log`.
 
-## Where the work is (2027-01-01)
-
-Each branch is checked out in `.worktrees/`. They go into `develop` in this order; those that wait are rebased onto it each time.
-
-| Branch | What | State |
-| --- | --- | --- |
-| `feature/ways-in` | start page, table page, seats, people who come and go, end of a game | being built |
-| `feature/offline` | the solo version inside the page, its faults found in review | being fixed |
-| `feature/site` | the public page that installs the app, for GitHub Pages | being built |
-| `feature/training` | the AI sees the lowest bid, steadier learning, a pause; gets the networks of the training | training runs |
-| `feature/plain-person` | a practice partner who bids by feeling | being built |
-
-`artifacts/` is outside git: `training/` keeps networks and logs, `rounds/` the finished rounds of the development server, `reviews/` the
-trial code of the two architecture reviews. The older branches (`ai`, `ai-review`, `cards`, `findings`, `reviews`, `restart`) are contained in
-`develop` and can go.
-
 ## Next, in this order
 
-1. **The ways into a game** and **the public page** as a trial of the solo version: both are being built, see the table.
-2. **One app,** see below: alone on the device, with friends on the server, one build, one address.
-3. **A server for friends,** see below.
-4. **The AI plays well with people,** see below.
+1. **One app,** see below: alone on the device, with friends on the server, one build, one address.
+2. **A server for friends,** see below.
+3. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
 `openapi-typescript`, which gets no more updates.
+
+`artifacts/` is outside git: `site/` is what stands on GitHub Pages, `site-next/` what comes next, `first-version/` the app that was published
+first, for a test, `training/` has networks and logs, `rounds/` the finished rounds of the development server, `reviews/` the trial code of the
+two architecture reviews.
+
+These branches are contained in `develop` and can go: `ai`, `ai-review`, `cards`, `carry-over`, `deck`, `findings`, `offline`, `plain-person`,
+`restart`, `reviews`, `round-log`, `server`, `settings`, `site`, `training`, `ways-in`.
 
 ## One app
 
@@ -41,15 +31,20 @@ Game ◄ Players ◄ Rooms ◄─ Server   HTTP, cookie, files, limits
                        ◄─ Offline  bridge to the page, for one person
 ```
 
-- **A library `SidiBarrani.Rooms`:** rooms, screens, kept tables, without ASP.NET. Today the offline project compiles the server's files by link.
+- **A library `SidiBarrani.Rooms`:** rooms, screens, kept tables, without ASP.NET. Today the offline project compiles the server's files by link,
+  and the tests those of the offline project.
 - **One list of commands** (`RoomCommand`, closed, so the compiler knows all), one address `POST /api/rooms/{code}/commands`, and the page
-  passes on the same JSON. Today `RoomEndpoints` and `PageServer` list them twice and already differ. A forgotten command then does not compile.
+  passes on the same JSON. Today `RoomEndpoints` and `PageServer` list the same ones twice, and only a test notices a forgotten one. It then
+  does not compile.
 - **The app picks the way by the table:** the one on the device has the fixed code `ALLEIN`, which the server never gives out. "Play alone"
-  on the server goes. The C# in the page starts only when a table on the device is opened.
+  on the server goes, and the start page needs no `canShare` any more. The C# in the page starts only when a table on the device is opened.
 - `main.offline.ts`, `index.offline.html`, the second configuration and `Dockerfile.offline` go into the normal ones. The service worker
   answers for the app's own files only, never for `/api`. The page policy in `AppFiles` then needs `script-src 'self' 'wasm-unsafe-eval'`, for
   the C# in the page.
-- **Guards:** a kept table comes back as everybody saw it; the end-to-end games for one person also run on the device.
+- **Whoever has installed the app from GitHub Pages** keeps it, and their game: what must stay for that is in `docs/architecture.md`, "Alone on
+  the device".
+- **Guards:** a kept table comes back as everybody saw it, today only as its one person did; the end-to-end games for one person also run on
+  the device.
 
 Trial code: `artifacts/reviews/one-app.patch`, `RoomCommand.cs`, `rooms-library/`.
 
@@ -78,9 +73,13 @@ The maintainer's round has no signs, except that a raise by 20 can mean "I have 
 deals at first sight): it opens with 70 or more only with the Puur (95 to 100 %), with 40 hardly ever (12 %); raising a partner's 40 or 60 says
 "I have it" (80 to 87 %); and its most frequent opening, "40 Undenufe", is often only a waiting bid. A person as partner is misread and misreads.
 
-1. **Practice with partners who bid by feeling** (`plain`), beside earlier AIs. To be measured with such a partner at the table.
-2. **More practice,** as long as it brings something: watch `compare` and `duel`.
-3. **A wider card network** once more practice no longer helps.
+An AI is told who is a stranger, and can practise with somebody who bids by feeling (`plain`), but the networks in the app have not done so yet:
+
+1. **The long training with strangers** is prepared and waits for the maintainer's word: `artifacts/training/night.sh`, about 14 hours on the
+   graphics card. Three AIs learn apart from each other, then ours practises with `plain` and two of them. Nobody practises with the third: it
+   shows how well ours plays with somebody it has never met. An empty file `pause` beside it makes it rest.
+2. **Into the app** if it beats the networks there, above all with a stranger as partner.
+3. **More practice,** as long as it brings something, and a wider card network once it no longer does.
 
 Looked at after a game of the maintainer: after the Puur the AI leads trump again in about half of the cases, and by its own reckoning that is
 right (1,122 cases). Its Sidis come in 42 % of the rounds and are right in 73 %; they pay from about half.
@@ -90,8 +89,10 @@ of the others (nothing measurable).
 
 ## Open with the maintainer
 
-- **The old card pictures leave the history,** in all branches, also those of 2018 and 2019 with two backgrounds of unknown origin: once the
-  branches above are in `develop`, in one go. Their fingerprints are in `artifacts/old-picture-ids.txt`, a copy of the pictures is with the
+- **On the first two phones,** Android and iPhone: how long does the first start take, and the next one? Is the game still there after a locked
+  phone, and after a day? Does a touch answer at once while an AI thinks?
+- **The old card pictures leave the history,** in all branches, also those of 2018 and 2019 with two backgrounds of unknown origin: once no
+  branch waits any more, in one go. Their fingerprints are in `artifacts/old-picture-ids.txt`, a copy of the pictures is with the
   maintainer. Then a push of every branch, which needs a word from the maintainer; and GitHub keeps old commits for a while.
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.

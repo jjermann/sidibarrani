@@ -33,7 +33,8 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
     private RoundLog? Log { get; } = options.Value.KeptRounds is { } folder ? new RoundLog(folder, time) : null;
 
-    public RoomHost Open(Guid person, string name, bool isShared)
+    /// <summary>Opens a new room, under a code of its own unless it already had one.</summary>
+    public RoomHost Open(Guid person, string name, bool isShared, string? code = null)
     {
         if (rooms.Count >= MostRooms)
         {
@@ -42,13 +43,18 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
         while (true)
         {
-            string code = RandomNumberGenerator.GetString(CodeLetters, CodeLength);
-            Room room = Room.Open(code, person, name, isShared, Options.ListsNewRooms);
+            string itsCode = code ?? RandomNumberGenerator.GetString(CodeLetters, CodeLength);
+            Room room = Room.Open(itsCode, person, name, isShared, Options.ListsNewRooms);
             RoomHost host = new(room, Options, Time, Logger, OnChange);
 
             if (rooms.TryAdd(room.Code, host))
             {
                 return host;
+            }
+
+            if (code is not null)
+            {
+                throw new ArgumentException($"There is a table {code} already.", nameof(code));
             }
         }
     }

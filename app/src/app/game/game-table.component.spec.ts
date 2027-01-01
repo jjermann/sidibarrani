@@ -254,7 +254,7 @@ describe('GameTableComponent', () => {
     await show(createExamplePlay({ hand: [] }));
 
     await expect.poll(() => new Set(fetched).size).toBeGreaterThanOrEqual(36);
-    expect(fetched).toContain('/decks/french-jass/clubs-queen.webp');
+    expect(fetched).toContain('decks/french-jass/clubs-queen.webp');
   });
 
   it('should tell of changed rules before one agrees to another game', async () => {
@@ -299,7 +299,7 @@ describe('GameTableComponent', () => {
       await press(page.getByRole('button', { name: 'Schliessen' }));
 
       await expect.element(page.getByRole('button', { name: 'Rosen 6' })).toBeVisible();
-      await expect.element(page.getByRole('img', { name: 'Schilten Ass' })).toHaveAttribute('src', '/decks/swiss-hasle/spades-ace.webp');
+      await expect.element(page.getByRole('img', { name: 'Schilten Ass' })).toHaveAttribute('src', 'decks/swiss-hasle/spades-ace.webp');
       await expect.element(page.getByRole('banner').getByRole('img', { name: '90 Schellen' })).toBeVisible();
       await expect.element(page.getByRole('main').getByRole('img', { name: '90 Schellen' })).toBeVisible();
       await expect.element(page.getByRole('button', { name: '40 Schilten bieten' })).toBeVisible();

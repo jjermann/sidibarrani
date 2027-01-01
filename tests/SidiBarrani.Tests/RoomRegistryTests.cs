@@ -23,6 +23,18 @@ public sealed class RoomRegistryTests
     private FakeTimeProvider Time { get; } = new();
 
     [TestMethod]
+    [Timeout(5_000)]
+    public void Open_WithACodeThatIsTaken_ShouldBeRefused()
+    {
+        using RoomRegistry registry = RegistryOf(listsNewRooms: false);
+        RoomHost first = registry.Open(Me, "", isShared: false, "ABC234");
+
+        Should.Throw<ArgumentException>(() => registry.Open(Me, "", isShared: false, "ABC234"));
+
+        registry.Find("ABC234").ShouldBe(first);
+    }
+
+    [TestMethod]
     public async Task StartPage_WhenATableIsHidden_ShouldNoLongerShowIt()
     {
         // Arrange

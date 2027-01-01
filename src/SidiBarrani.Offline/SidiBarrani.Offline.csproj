@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+	<PropertyGroup>
+		<!-- The generated bridge to JavaScript needs it. -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<InvariantGlobalization>true</InvariantGlobalization>
+		<PublishTrimmed>true</PublishTrimmed>
+		<!-- Only the framework is trimmed: requests and screens are read and written by their properties. -->
+		<TrimMode>partial</TrimMode>
+		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+		<SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<SupportedPlatform Include="browser" />
+		<AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+			<_Parameter1>browser</_Parameter1>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<!-- The rooms and screens of the server, as they are. The server itself cannot run in a page. -->
+	<ItemGroup>
+		<Compile Include="..\SidiBarrani.Server\Rooms\*.cs" LinkBase="Rooms" />
+		<Compile Include="..\SidiBarrani.Server\Screens\*.cs" LinkBase="Screens" />
+		<Compile Include="..\SidiBarrani.Server\Http\Requests.cs;..\SidiBarrani.Server\Http\CommandRefused.cs;..\SidiBarrani.Server\Http\ApiJson.cs" LinkBase="Http" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SidiBarrani.Game\SidiBarrani.Game.csproj" />
+		<ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+	</ItemGroup>
+
+</Project>

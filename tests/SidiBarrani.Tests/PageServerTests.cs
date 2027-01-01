@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Shouldly;
+using SidiBarrani.Game.Rules;
+using SidiBarrani.Offline;
+using SidiBarrani.Players;
+using SidiBarrani.Server.Http;
+using SidiBarrani.Server.Rooms;
+using SidiBarrani.Server.Screens;
+using static SidiBarrani.Tests.Examples;
+
+namespace SidiBarrani.Tests;
+
+/// <summary>The server inside the page. The app must not notice which of the two it talks to.</summary>
+[TestClass]
+public sealed class PageServerTests
+{
+    /// <summary>
+    /// No commands: what is a stream there is <see cref="PageServer.Watch"/>, the list is for friends, and the decks are files.
+    /// </summary>
+    private static readonly string[] OtherwiseInThePage =
+    [
+        "GET /api/rooms",
+        "GET /api/rooms/stream",
+        "GET /api/rooms/{code}/stream",
+        "GET /api/decks",
+    ];
+
+    /// <summary>A table for one person, before the game.</summary>
+    private static readonly OpenRoomRequest TableAlone = new(
+        Name: "",
+        IsShared: false,
+        IsReady: false,
+        RulePreset.House,
+        Rules: null,
+        Levels: [AiLevel.Strong, AiLevel.Good, AiLevel.Good, AiLevel.Beginner],
+        new Pace { Speed = Speed.Slow });
+
+    /// <summary>Everything the app can want from a table.</summary>
+    private static readonly (string Command, object? Body)[] Commands =
+    [
+        ("GET /api/rooms/{code}", null),
+        ("PUT /api/rooms/{code}/me", new { name = "Anna", seat = 1 }),
+        ("PUT /api/rooms/{code}/pace", new { speed = "Fast", clearByHand = false }),
+        ("PUT /api/rooms/{code}/listing", new { isListed = true }),
+        ("PUT /api/rooms/{code}/rules", RuleSet.House with { BidStep = 5 }),
+        ("PUT /api/rooms/{code}/rules", RuleSet.Published),
+        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Strong", "Beginner", "Good", "Strong" } }),
+        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Strong" } }),
+        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Genius" } }),
+        ("DELETE /api/rooms/{code}/seats/{seat}", null),
+        ("POST /api/rooms/{code}/seats/{seat}/stand-in", null),
+        ("POST /api/rooms/{code}/me/answers", new { answer = 36, moment = 99 }),
+        ("POST /api/rooms/{code}/table/clear", new { moment = 99 }),
+        ("PUT /api/rooms/{code}/me/ready", new { isReady = true, rules = RuleSet.House }),
+        ("PUT /api/rooms/{code}/me/ready", new { isReady = false, rules = RuleSet.Published }),
+    ];
+
+    /// <summary>One person uses all of it: before a game, during one, and after having left.</summary>
+    private static readonly (string Command, object? Body)[] Visit =
+    [
+        ("GET /api/rules", null),
+        ("POST /api/rooms", new { name = "", isShared = false, isReady = true, preset = "Custom", rules = new { doubling = "Thrice" } }),
+        ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom }),
+        ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 17 } }),
+        ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 500 } }),
+        .. Commands,
+        ("PUT /api/rooms/{code}/me/ready", new { isReady = true, rules = RuleSet.Published }),
+        .. Commands,
+        ("DELETE /api/rooms/{code}/me", null),
+        .. Commands,
+        ("POST /api/rooms", TableAlone with { IsReady = true }),
+        .. Commands,
+    ];
+
+    /// <summary>
+    /// The second round of a game, by rules of one's own, with a full trick on the table: as the first published version kept it, and as it
+    /// is kept today. Phones bring such a text along after an update, so what is written here stays as it is, and another way to keep a
+    /// table needs another example.
+    /// </summary>
+    private const string KeptByTheFirstVersion = """
+        {
+          "code": "K7WMQ3", "name": "Anna", "seat": 0,
+          "rules": {
+            "lowestBid": 40, "bidStep": 10, "noTrumpGames": true, "bid157": true, "matchBonus": true, "general": "None",
+            "afterPassing": "MayBidAgain", "nobodyBids": "NextSeatOpens", "doubling": "Sidi", "sidiChance": "UntilNextSpeaks",
+            "firstCard": "HighestBidder", "undertrumping": "OnlyWithNothingElse", "elevenInUndenufe": "Ace", "counting": "Points",
+            "multiplies": "BidOnly", "biddersKeepPointsWhenFailed": true, "othersKeepPointsAfterBarrani": true, "target": 1500,
+            "bothReachTarget": "HigherScore"
+          },
+          "pace": { "speed": "Fast", "clearByHand": true },
+          "ais": [
+            null,
+            { "settings": { "guesses": 0, "carelessness": 0.1 }, "name": "Sepp" },
+            { "settings": { "guesses": 320, "carelessness": 0 }, "name": "R\u00F6sli" },
+            { "settings": { "guesses": 0, "carelessness": 0 }, "name": "Annegret" }
+          ],
+          "rounds": [
+            {
+              "hands": [19377725586, 12899582537, 35165586724, 1276581888], "opener": 0,
+              "steps": [
+                [0,72],[3,37],[1,36],[2,36],[3,36],[0,1],[1,0],[2,2],[3,11],[2,5],[3,12],[0,4],[1,3],[2,8],[3,16],[0,7],[1,6],[2,10],[3,17],
+                [0,13],[1,9],[3,18],[0,24],[1,21],[2,19],[0,15],[1,22],[2,14],[3,20],[0,25],[1,23],[2,28],[3,26],[3,27],[0,31],[1,32],[2,29],
+                [1,33],[2,35],[3,30],[0,34]
+              ]
+            },
+            {
+              "hands": [39733708866, 469799812, 26309624833, 2206343224], "opener": 1,
+              "steps": [[1,196],[0,37],[2,36],[3,36],[0,36],[1,2],[2,0],[3,3],[0,1],[3,4],[0,6],[1,7],[2,10]]
+            }
+          ],
+          "isTrickCleared": false, "isReady": false
+        }
+        """;
+
+    private const string KeptToday = """
+        {
+          "code": "K7WMQ3",
+          "rules": {
+            "lowestBid": 40, "bidStep": 10, "noTrumpGames": true, "bid157": true, "matchBonus": true, "general": "None",
+            "afterPassing": "MayBidAgain", "nobodyBids": "NextSeatOpens", "doubling": "Sidi", "sidiChance": "UntilNextSpeaks",
+            "firstCard": "HighestBidder", "undertrumping": "OnlyWithNothingElse", "elevenInUndenufe": "Ace", "counting": "Points",
+            "multiplies": "BidOnly", "biddersKeepPointsWhenFailed": true, "othersKeepPointsAfterBarrani": true, "target": 1500,
+            "bothReachTarget": "HigherScore"
+          },
+          "levels": ["Strong", "Beginner", "Strong", "Good"],
+          "pace": { "speed": "Fast", "clearByHand": true },
+          "rounds": [
+            {
+              "hands": [19377725586, 12899582537, 35165586724, 1276581888], "opener": 0,
+              "steps": [
+                [0,72],[3,37],[1,36],[2,36],[3,36],[0,1],[1,0],[2,2],[3,11],[2,5],[3,12],[0,4],[1,3],[2,8],[3,16],[0,7],[1,6],[2,10],[3,17],
+                [0,13],[1,9],[3,18],[0,24],[1,21],[2,19],[0,15],[1,22],[2,14],[3,20],[0,25],[1,23],[2,28],[3,26],[3,27],[0,31],[1,32],[2,29],
+                [1,33],[2,35],[3,30],[0,34]
+              ]
+            },
+            {
+              "hands": [39733708866, 469799812, 26309624833, 2206343224], "opener": 1,
+              "steps": [[1,196],[0,37],[2,36],[3,36],[0,36],[1,2],[2,0],[3,3],[0,1],[3,4],[0,6],[1,7],[2,10]]
+            }
+          ],
+          "isTrickCleared": false
+        }
+        """;
+
+    private static readonly WebApplicationFactory<Program> Factory = new();
+
+    [ClassCleanup]
+    public static void StopServer() => Factory.Dispose();
+
+    [TestMethod]
+    public async Task Page_ForEveryCommandOfTheApp_ShouldAnswerLikeTheServer()
+    {
+        // Arrange
+        using HttpClient server = Factory.CreateClient();
+        PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+
+        // Act
+        string[] fromServer = await Visited(async (method, path, body) =>
+        {
+            using HttpRequestMessage request = new(new HttpMethod(method), path)
+            { Content = body == "" ? null : new StringContent(body, Encoding.UTF8, "application/json") };
+            using HttpResponseMessage response = await server.SendAsync(request);
+
+            return ((int)response.StatusCode, await response.Content.ReadAsStringAsync());
+        });
+        string[] fromPage = await Visited((method, path, body) => Task.FromResult(page.Send(method, path, body)));
+
+        // Assert
+        fromPage.ShouldBe(fromServer);
+    }
+
+    [TestMethod]
+    public async Task Visit_ShouldUseEverythingTheServerOffers()
+    {
+        // Arrange
+        using HttpClient server = Factory.CreateClient();
+
+        // Act
+        JsonNode description = (await server.GetFromJsonAsync<JsonNode>("/openapi/v1.json"))!;
+        string[] commands =
+        [
+            .. from path in description["paths"]!.AsObject()
+               from method in path.Value!.AsObject()
+               select $"{method.Key.ToUpperInvariant()} {path.Key}",
+        ];
+
+        // Assert
+        commands.Except(OtherwiseInThePage)
+            .ShouldBe(Visit.Select(step => step.Command).Distinct(), ignoreOrder: true, "or the page could lack it, and nobody would notice");
+    }
+
+    [TestMethod]
+    [Timeout(60_000)]
+    public async Task Page_WhenPlayingAlone_ShouldLeadThroughARoundAndKeepItUntilItIsLeft()
+    {
+        // Arrange: the time flies, and the AIs do not think
+        FakeTimeProvider time = new();
+        using Timer clock = new(_ => time.Advance(TimeSpan.FromSeconds(1)), null, dueTime: 0, period: 5);
+        PageServer page = new(time, NullLogger<RoomHost>.Instance);
+        OpenRoomRequest withoutThinking = TableAlone with { IsReady = true, Levels = [AiLevel.Good, AiLevel.Good, AiLevel.Good, AiLevel.Good] };
+        string opened = page.Send("POST", "/api/rooms", JsonSerializer.Serialize(withoutThinking, ApiJson.Options)).Body;
+        string code = JsonNode.Parse(opened)!["code"]!.GetValue<string>();
+        string room = $"/api/rooms/{code}";
+        await using IAsyncEnumerator<(string Screen, string? Room)> screens =
+            page.Watch(code, CancellationToken.None).GetAsyncEnumerator();
+
+        // Act
+        while (await screens.MoveNextAsync() && JsonNode.Parse(screens.Current.Screen)!["table"]! is { } table && table["result"] is null)
+        {
+            if ((bool)table["isTrickFull"]!)
+            {
+                page.Send("POST", $"{room}/table/clear", $$"""{ "moment": {{table["moment"]}} }""").Status.ShouldBe(204);
+            }
+            else if ((bool)table["isMyTurn"]!)
+            {
+                JsonNode? answer = table["pass"] ?? table["nothing"]
+                    ?? table["hand"]!.AsArray().Select(card => card!["answer"]).First(number => number is not null);
+                page.Send("POST", $"{room}/me/answers", $$"""{ "answer": {{answer}}, "moment": {{table["moment"]}} }""");
+            }
+        }
+
+        PageServer nextVisit = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+        nextVisit.Restore(screens.Current.Room!);
+        string result = screens.Current.Screen;
+        page.Send("DELETE", $"{room}/me", "").Status.ShouldBe(204);
+        await screens.MoveNextAsync();
+
+        // Assert
+        nextVisit.Send("GET", room, "").ShouldBe((200, result));
+        screens.Current.Room.ShouldBeNull("there is nothing to come back to");
+    }
+
+    [TestMethod]
+    public void Restore_OfATextThatCannotBePlayedAgain_ShouldBeRefusedAndLeaveNoTable()
+    {
+        // Arrange
+        KeptRoom room = KeptRoom.Of(Examples.Alone().Ready(Me).Deal(SomeDeal(), Anna).AfterBidding().AfterCards(5), Me)!;
+        KeptRound round = room.Rounds[0];
+        string text = JsonSerializer.Serialize(room, ApiJson.Options);
+        KeptRoom otherRules = room with { Rules = RuleSet.House with { LowestBid = 100 } };
+        KeptRoom cardTwice = room with { Rounds = [round with { Hands = [.. round.Hands.Take(3), round.Hands[0]] }] };
+        KeptRoom notAllowed = room with { Rounds = [round with { Steps = [.. round.Steps, round.Steps[^1]] }] };
+        (string Why, string Kept)[] spoiled =
+        [
+            ("nothing", ""),
+            ("no table", "null"),
+            ("something else", "{}"),
+            ("cut off", text[..^20]),
+            ("a value nobody knows", text.Replace("\"Tens\"", "\"Dozens\"", StringComparison.Ordinal)),
+            ("a setting nobody knows", text.Replace("\"counting\"", "\"writing\"", StringComparison.Ordinal)),
+            ("a bid that is too low by other rules", JsonSerializer.Serialize(otherRules, ApiJson.Options)),
+            ("a hand that was dealt twice", JsonSerializer.Serialize(cardTwice, ApiJson.Options)),
+            ("a card that was played twice", JsonSerializer.Serialize(notAllowed, ApiJson.Options)),
+        ];
+
+        foreach ((string why, string kept) in spoiled)
+        {
+            PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+
+            // Act, Assert
+            Should.Throw<Exception>(() => page.Restore(kept), why);
+            page.Has(room.Code).ShouldBeFalse($"{why}: an empty table would take the place of the kept one");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(KeptByTheFirstVersion, DisplayName = "The first version")]
+    [DataRow(KeptToday, DisplayName = "Today")]
+    public void Restore_OfAGameThatAPublishedVersionKept_ShouldGoOnWhereItWas(string kept)
+    {
+        // Arrange
+        PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+
+        // Act
+        page.Restore(kept);
+
+        // Assert
+        JsonNode room = JsonNode.Parse(page.Send("GET", "/api/rooms/K7WMQ3", "").Body)!;
+        JsonNode table = room["table"]!;
+        room["rules"]!["target"]!.GetValue<int>().ShouldBe(1500);
+        room["seats"]!.AsArray().Skip(1).Select(seat => seat!["level"]!.GetValue<string>()).ShouldBe(["Beginner", "Strong", "Good"]);
+        table["score"]!.ToJsonString().ShouldBe("""{"us":187,"them":50}""");
+        table["moment"]!.GetValue<int>().ShouldBe(109);
+        table["isTrickFull"]!.GetValue<bool>().ShouldBeTrue();
+        table["hand"]!.AsArray().Select(card => card!["card"]!.GetValue<string>())
+            .ShouldBe(["spades-8", "spades-jack", "clubs-9", "clubs-jack", "clubs-ace", "diamonds-8", "diamonds-10"]);
+    }
+
+    [TestMethod]
+    public void Log_OfATableThatCannotGoOn_ShouldReachThePage()
+    {
+        // Arrange
+        List<string> told = [];
+        PageLog log = new(told.Add);
+
+        // Act
+        log.LogInformation("The table {Code} is open.", "ABC234");
+        log.LogError(new InvalidOperationException("no answer"), "The table {Code} cannot go on.", "ABC234");
+
+        // Assert
+        told.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            text => text.ShouldStartWith("The table ABC234 cannot go on."),
+            text => text.ShouldContain("no answer"));
+    }
+
+    // The answer to every command and then the whole table, without what chance decides: the code, the names of the AIs and the cards.
+    private static async Task<string[]> Visited(Func<string, string, string, Task<(int Status, string Body)>> send)
+    {
+        List<string> answers = [];
+        string code = "NOROOM";
+
+        foreach ((string command, object? body) in Visit)
+        {
+            string[] parts = command.Split(' ');
+            string path = parts[1].Replace("{code}", code, StringComparison.Ordinal).Replace("{seat}", "2", StringComparison.Ordinal);
+            (int status, string answer) = await send(parts[0], path, body is null ? "" : JsonSerializer.Serialize(body, ApiJson.Options));
+            code = status == 200 && JsonNode.Parse(answer) is JsonObject { Count: 1 } opened ? opened["code"]!.GetValue<string>() : code;
+            (_, string table) = await send("GET", $"/api/rooms/{code}", "");
+            string said = status == (int)HttpStatusCode.BadRequest ? "not understood, in the server's own words" : WithoutChance(answer);
+            answers.Add($"{command}: {status} {said} {WithoutChance(table)}".Replace(code, "CODE", StringComparison.Ordinal));
+        }
+
+        return [.. answers];
+    }
+
+    private static string WithoutChance(string answer)
+    {
+        if (answer == "" || JsonNode.Parse(answer) is not JsonObject { } screen || screen["seats"] is not JsonArray seats)
+        {
+            return answer;
+        }
+
+        foreach (JsonObject seat in seats.OfType<JsonObject>())
+        {
+            seat["name"] = (bool)seat["isFree"]! ? "KI" : seat["name"]!.DeepClone();
+
+            foreach (string decidedByTheDeal in new[] { "isAsked", "lastCall", "lastBid", "playsFirst" })
+            {
+                seat.Remove(decidedByTheDeal);
+            }
+        }
+
+        screen["table"] = screen["table"] is not null;
+
+        return screen.ToJsonString();
+    }
+}

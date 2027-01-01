@@ -1,6 +1,8 @@
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
+import { Line, News } from '../api/line';
 import { Reply, RoomApi } from '../api/room-api';
 import { RoomScreen, RoomSummary } from '../api/types';
 import { ChosenRules, Me } from '../shared/me';
@@ -26,6 +28,7 @@ describe('StartPage', () => {
   let me: Me;
   let streams: EventSourceStub[];
   let visited: unknown[];
+  let news: WritableSignal<News | null>;
 
   /** The start page of somebody whose browser remembers what has been noted in `me` before. */
   async function open(): Promise<void> {
@@ -51,7 +54,10 @@ describe('StartPage', () => {
     streams = stubEventSource();
     visited = [];
     api = createRoomApiStub([ALONE, FRIENDS]);
-    TestBed.configureTestingModule({ providers: [api.provider, provideRouter([])] });
+    news = signal<News | null>(null);
+    TestBed.configureTestingModule({
+      providers: [api.provider, provideRouter([]), { provide: Line, useFactory: () => Object.assign(new Line(), { news }) }],
+    });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
       visited.push(commands);
 
@@ -449,6 +455,71 @@ describe('StartPage', () => {
 
     expect(without).toEqual([]);
     expect(visited).toEqual([['/tisch', 'DEF567']]);
+  });
+
+  describe('when there is something to tell', () => {
+    it('should say it in the place of the claim, so that nothing moves', async () => {
+      const top = (): number =>
+        page
+          .getByRole('button', { name: /Allein spielen/ })
+          .element()
+          .getBoundingClientRect().top;
+      await open();
+      await expect.element(page.getByText('Bieten, stechen, Sidi sagen.')).toBeVisible();
+      const before: number = top();
+
+      news.set({ text: 'Neue Version bereit', button: { text: 'Aktualisieren', press: () => undefined } });
+
+      await expect.element(page.getByText(/Neue Version bereit/)).toBeVisible();
+      expect(top()).toBe(before);
+      expect(yellow()).toEqual(['Allein spielen']);
+    });
+
+    it('should do something about it with a touch', async () => {
+      const touched = vi.fn();
+      await open();
+
+      news.set({ text: 'Neue Version bereit', button: { text: 'Aktualisieren', press: touched } });
+      await press(page.getByRole('button', { name: 'Aktualisieren' }));
+
+      expect(touched).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('when nobody else can come', () => {
+    beforeEach(() => {
+      Object.assign(TestBed.inject(Line), { canShare: false });
+    });
+
+    it('should show that friends are not possible here, and offer and ask nothing that has to do with them', async () => {
+      await open();
+
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen\s*Geht in dieser Version noch nicht/ })).toBeDisabled();
+      await press(page.getByText('Einstellungen'));
+      await expect.element(page.getByRole('switch', { name: 'Töne' })).toBeVisible();
+      expect(page.getByText('Code eingeben').elements()).toEqual([]);
+      expect(page.getByLabelText('Dein Name').elements()).toEqual([]);
+      expect(page.getByText(/Dein Name/).elements()).toEqual([]);
+      expect(streams).toEqual([]);
+    });
+
+    it('should lead back to the game alone', async () => {
+      me.alone.set('ALONE2');
+      await open();
+
+      await press(page.getByRole('button', { name: /Allein weiterspielen\s*Wir 65, Gegner 90/ }));
+
+      expect(visited).toEqual([['/tisch', 'ALONE2']]);
+    });
+
+    it('should say that it is about to begin as long as the tables have not started', async () => {
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockReturnValue(new Promise(() => undefined));
+      await open();
+
+      await press(page.getByRole('button', { name: /Allein spielen/ }));
+
+      await expect.element(page.getByRole('button', { name: /Allein spielen\s*Gleich geht es los …/ })).toBeDisabled();
+    });
   });
 
   it('should lead to the table whose code was typed', async () => {

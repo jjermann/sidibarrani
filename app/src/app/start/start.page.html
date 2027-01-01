@@ -1,11 +1,27 @@
 <main class="start">
   <header>
     <h1>{{ texts.common.appName }}</h1>
-    <p class="claim">{{ texts.start.claim }}</p>
+    <p class="line" role="status">
+      @if (news(); as now) {
+        {{ now.text }}
+        @if (now.button; as button) {
+          <button type="button" class="line__button" (click)="button.press()">{{ button.text }}</button>
+        }
+      } @else {
+        {{ texts.start.claim }}
+      }
+    </p>
   </header>
 
   <section class="way">
-    <button type="button" class="card" [class.primary]="main() === 'alone'" [disabled]="isBusy()" (click)="playAlone()">
+    <button
+      type="button"
+      class="card"
+      [class.primary]="main() === 'alone'"
+      [class.card--opening]="isOpeningAlone()"
+      [disabled]="isBusy()"
+      (click)="playAlone()"
+    >
       <span class="card__title">{{ me.alone() === '' ? texts.start.alone : texts.start.aloneAgain }}</span>
       <span class="card__hint">{{ aloneHint() }}</span>
     </button>
@@ -23,8 +39,8 @@
       type="button"
       class="card"
       [class.primary]="main() === 'friends'"
-      [class.card--off]="isCutOff()"
-      [disabled]="isBusy()"
+      [class.card--off]="isCutOff() || !canShare"
+      [disabled]="isBusy() || !canShare"
       (click)="playWithFriends()"
     >
       <span class="card__title">{{ me.friends() === '' ? texts.start.friends : texts.start.friendsAgain }}</span>
@@ -36,15 +52,17 @@
         <button type="submit" class="primary" [disabled]="isBusy()">{{ texts.start.openTable }}</button>
       </form>
     }
-    <div class="way__links" [class.way__links--off]="isCutOff()">
-      @if (friends() !== null) {
-        <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(true)">{{ texts.start.newTable }}</button>
-      }
-      <details>
-        <summary class="link">{{ texts.start.enterCode }}</summary>
-        <app-code-field (found)="goTo($event)" />
-      </details>
-    </div>
+    @if (canShare) {
+      <div class="way__links" [class.way__links--off]="isCutOff()">
+        @if (friends() !== null) {
+          <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(true)">{{ texts.start.newTable }}</button>
+        }
+        <details>
+          <summary class="link">{{ texts.start.enterCode }}</summary>
+          <app-code-field (found)="goTo($event)" />
+        </details>
+      </div>
+    }
   </section>
 
   @if (openTables().length > 0) {
@@ -62,10 +80,10 @@
   <details class="settings">
     <summary class="settings__title">
       <span>{{ texts.settings.title }}</span>
-      <span class="settings__hint">{{ texts.settings.hint }}</span>
+      <span class="settings__hint">{{ canShare ? texts.settings.hint : texts.settings.hintAlone }}</span>
     </summary>
     <div class="settings__content">
-      @if (!isAskingForName()) {
+      @if (canShare && !isAskingForName()) {
         <app-name-field />
       }
       <app-own-settings (lookAtDecks)="decks.show()" />

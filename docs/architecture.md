@@ -18,6 +18,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | `Players` (C# library) | how an AI answers a question, knowing only the view of its seat and which of the others are strangers; its networks, settings and levels | rooms, network, other players' cards |
 | `Server` (ASP.NET Core) | rooms with their seats, people and their connections, everything that takes time | any rule of the game |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
+| `Offline` (C# inside the page) | the same rooms and screens for one person without a server, and how a table is kept while the page is closed | other people |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
 
 `AppHost` (Aspire) starts server and app together for development.
@@ -55,7 +56,7 @@ screen; nothing has to be caught up.
 
 In the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the state. The browser
 keeps nothing of a game, only what leads back to it: the secret cookie that gets its person the seat, and the codes of two tables, the one
-alone and the one with friends.
+alone and the one with friends. In the version for the phone it is the other way round, see "Alone on the device".
 
 | What follows from that | |
 | --- | --- |
@@ -192,6 +193,23 @@ agree again.
   over. From the result of a game the way to the start page is for good, and the button says so: the others would wait for somebody who has
   gone home.
 
+## Alone on the device
+
+The version for the phone needs no server: the C# of the server runs in a worker of the page, and one person plays there against AIs, with
+every rule, level and deck. `PageServer` takes the same commands as `RoomEndpoints`, and a test holds the two together; `LineInPage` stands
+where the network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with friends. What a page has to take
+care of and a server does not:
+
+| | |
+| --- | --- |
+| No internet | a service worker (`offline/sw.js`) keeps all files on the first visit; the start page says when they are there |
+| A new version | comes in the background, whole or not at all: every file has to fit its checksum, because for some minutes the host still hands out older ones, and a mixed version would not start. Then the start page offers it in one line, and whoever does not care gets it with the next start, never in the middle of a game; where the browser says that somebody saves data, it does not even come before they want it, unless the app has not started for a month and may need it as a repair (`KeptFiles`) |
+| A phone closes the page whenever it likes | after every screen the table is kept as settings, dealt cards and answers (`KeptRoom`), and the next visit plays them again. What cannot be played again stays aside in the browser, and its person is told |
+| Older versions are still on phones, for how long nobody knows | each must find the next one and hand its game over. So these stay as they are: the address, `sw.js` and how it answers to the pages of older versions, the lock, and every name in the store of the browser that begins with `sidibarrani`. A game as each published version kept it is a test; what the first one did differently is in `FirstKeptRoom` and `first-version.ts` |
+| A second window would play a second copy | only one plays. The other one says so and can take over (`onlyWindow`, a lock of the browser) |
+| The tables do not start, or something in them fails | the page says so, and the next request starts them anew with the kept table |
+| There is only one thread | an AI that thinks gives way after every guess, or a touch would wait for seconds |
+
 ## Development, test and operation use the same program
 
 | | What runs |
@@ -200,6 +218,8 @@ agree again.
 | Like in operation, locally and in CI | the two containers of `deploy/`: our image with server and app, and Caddy for HTTPS in front of it; the end-to-end tests play against them |
 | Operation | the same two on a small Linux server: `deploy/README.md` |
 
+The version for the phone is a folder of files for any host with HTTPS: `docker build -f Dockerfile.offline --output artifacts/phone .`
+
 ## Tests
 
 Each question is answered at the lowest level that can answer it.
@@ -207,9 +227,9 @@ Each question is answered at the lowest level that can answer it.
 | Level | Answers | With |
 | --- | --- | --- |
 | Rules, players (`tests/`) | Is every rule kept, does every example of `rules.md` come out right, does no view tell too much? | plain calls |
-| Room and server (`tests/`) | What does each seat see, what happens by itself and when? | a clock that only moves when told to |
+| Room and server (`tests/`) | What does each seat see, what happens by itself and when? Does the page answer like the server, does a kept table come back the same? | a clock that only moves when told to |
 | App (`*.spec.ts`) | Does a touch send the right number, does the screen say the right words, is a card within reach of a finger on a small phone? | a real browser, `testing/example-factories.ts` instead of a server |
-| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse |
+| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the version for the phone, where it is built, a file server that goes away or brings the next version, also after the first one that was published, where its files are in `artifacts/first-version/` |
 
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
@@ -239,7 +259,8 @@ Each question is answered at the lowest level that can answer it.
 - **.NET 11 and Angular 22**, as in the maintainer's other projects. Rules, server and training are one program in C#.
 - **A server is needed only to play with others.** Browser to browser would stop for everyone when the host's phone locks,
   10 to 15 % of the connections need a relay anyway, and the host's browser would know all cards.
-- **Alone and without internet** works on the computer, where the server runs locally.
+- **Alone and without internet** the C# of the server runs inside the page: the same rooms, rules, AI and screens. A second program for phones
+  would have been a second game to keep right.
 - **No database.** Rooms live in memory; a restart ends them.
 - **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Server` send codes, never sentences.
 - **The QR code** of a link is drawn by 140 lines of our own (`qr-code.ts`): only what a link needs. A library would ship with the app for

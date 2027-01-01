@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -27,13 +26,7 @@ builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddHostedService(services => services.GetRequiredService<RoomRegistry>());
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<RefusalHandler>();
-builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
-    options.SerializerOptions.RespectNullableAnnotations = true;
-    options.SerializerOptions.RespectRequiredConstructorParameters = true;
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-});
+builder.Services.ConfigureHttpJsonOptions(options => ApiJson.Configured(options.SerializerOptions));
 builder.Services.AddOpenApi(ApiDescription.Configure);
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 builder.Services.AddResponseCompression();
