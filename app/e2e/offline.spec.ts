@@ -12,9 +12,9 @@ import { SetupPage } from './pages/setup.page';
 import { StartPage } from './pages/start.page';
 import { TablePage } from './pages/table.page';
 
-/** The version for the phone, where `docker build -f Dockerfile.offline --output artifacts/phone .` puts it. */
+/** The version for the phone, where `check.sh --phone` puts it. */
 const BUILT: string = join(__dirname, '../../artifacts/phone');
-/** The files of the first published version (commit ebede03), as they stood on GitHub Pages. They are not in git. */
+/** The files of the first published version, as they stood on GitHub Pages. `check.sh --phone` takes them from the branch gh-pages. */
 const FIRST_VERSION: string = join(__dirname, '../../artifacts/first-version');
 const NEXT_SCRIPT: string = 'main-NEXT.js';
 /** The tables start anew with every page, which takes a busy computer a while. */
@@ -159,7 +159,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     expect(await table.cards()).toEqual(cards);
 
     await table.goHome();
-    await expect(anna.page.getByText(TEXTS.offline.newVersion.ready)).toBeVisible();
+    await expect(anna.page.getByText(TEXTS.offline.newVersion)).toBeVisible();
     await expect(nextScript(anna.page)).not.toBeAttached();
     await update(anna.page).click();
     await expect(nextScript(anna.page)).toBeAttached(A_WHILE);
@@ -182,29 +182,9 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     await expect(update(nextStart)).toBeHidden();
   });
 
-  test('where somebody saves data, a new version comes only when they want it', async ({ anna, files, nextVersion }) => {
-    await arrived(anna.page);
-    await anna.page.addInitScript(() => {
-      Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) });
-    });
-    await anna.page.reload();
-    files.folder = nextVersion;
-    await comeIntoView(anna.page);
-    await expect(anna.page.getByText(TEXTS.offline.newVersion.available)).toBeVisible(A_WHILE);
-    expect(files.asked).not.toContain(NEXT_SCRIPT);
-
-    await update(anna.page).click();
-
-    await expect(nextScript(anna.page)).toBeAttached(A_WHILE);
-  });
-
-  test('an app that no longer starts gets the next version, also where somebody saved data', async ({ page, files, nextVersion }) => {
-    const aMonthAgo: string = String(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  test('an app that no longer starts gets the next version', async ({ page, files, nextVersion }) => {
     await page.goto('./');
     await arrived(page);
-    // From a page beside the app, which renews the note whenever it can.
-    await page.goto('./icon.svg');
-    await page.evaluate(async (then) => (await caches.open('sidibarrani-asks')).put('note', new Response(then)), aMonthAgo);
     // The lock is the first thing it asks for, and now that breaks it.
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, 'locks', { value: null });

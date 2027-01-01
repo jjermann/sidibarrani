@@ -272,7 +272,7 @@ export const TEXTS = defineTexts({
   /** Only where the tables are on the device itself. */
   offline: {
     stored: 'Ab jetzt geht es auch ohne Internet.',
-    newVersion: { available: 'Neue Version verfügbar', coming: 'Neue Version wird geladen …', ready: 'Neue Version bereit' },
+    newVersion: 'Neue Version bereit',
     update: 'Aktualisieren',
     tableLost: 'Dein angefangenes Spiel liess sich leider nicht wiederherstellen.',
     otherWindow: 'Das Spiel ist schon in einem anderen Fenster offen.',

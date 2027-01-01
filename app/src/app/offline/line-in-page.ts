@@ -3,7 +3,7 @@ import { Line, News, Stream } from '../api/line';
 import { Deck } from '../api/types';
 import { Notices } from '../shared/notices';
 import { TEXTS } from '../texts/texts';
-import { KeptFiles, NewVersion } from './kept-files';
+import { KeptFiles } from './kept-files';
 import { FromTables, ToTables } from './messages';
 
 const KEPT_TABLE: string = 'sidibarrani.kept';
@@ -27,22 +27,25 @@ export class LineInPage extends Line {
   private readonly isTableLost: WritableSignal<boolean> = signal(false);
   private readonly waiting: Map<number, (answer: string) => void> = new Map<number, (answer: string) => void>();
   private readonly streams: Map<number, StreamInPage> = new Map<number, StreamInPage>();
-  private readonly updating: News['button'] = { text: TEXTS.offline.update, press: () => void this.files.update() };
+  private readonly updating: News['button'] = {
+    text: TEXTS.offline.update,
+    press: () => {
+      this.files.update();
+    },
+  };
   private last: number = 0;
   private tables: Worker | null = this.start();
 
   public override readonly canShare: boolean = false;
-  public override readonly news: Signal<News | null> = computed(() => {
-    const version: NewVersion | null = this.files.newVersion();
-
-    return this.isTableLost()
+  public override readonly news: Signal<News | null> = computed(() =>
+    this.isTableLost()
       ? { text: TEXTS.offline.tableLost, button: null }
-      : version !== null
-        ? { text: TEXTS.offline.newVersion[version], button: version === 'coming' ? null : this.updating }
+      : this.files.hasNewVersion()
+        ? { text: TEXTS.offline.newVersion, button: this.updating }
         : this.files.areNew()
           ? { text: TEXTS.offline.stored, button: null }
-          : null;
-  });
+          : null,
+  );
 
   public constructor() {
     super();

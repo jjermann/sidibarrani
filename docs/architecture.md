@@ -203,7 +203,7 @@ care of and a server does not:
 | | |
 | --- | --- |
 | No internet | a service worker (`offline/sw.js`) keeps all files on the first visit; the start page says when they are there |
-| A new version | comes in the background, whole or not at all: every file has to fit its checksum, because for some minutes the host still hands out older ones, and a mixed version would not start. Then the start page offers it in one line, and whoever does not care gets it with the next start, never in the middle of a game; where the browser says that somebody saves data, it does not even come before they want it, unless the app has not started for a month and may need it as a repair (`KeptFiles`) |
+| A new version | comes in the background, whole or not at all: every file has to fit its checksum, because for some minutes the host still hands out older ones, and a mixed version would not start. Then the start page offers it in one line, and whoever does not care gets it with the next start, never in the middle of a game (`KeptFiles`) |
 | A phone closes the page whenever it likes | after every screen the table is kept as settings, dealt cards and answers (`KeptRoom`), and the next visit plays them again. What cannot be played again stays aside in the browser, and its person is told |
 | Older versions are still on phones, for how long nobody knows | each must find the next one and hand its game over. So these stay as they are: the address, `sw.js` and how it answers to the pages of older versions, the lock, and every name in the store of the browser that begins with `sidibarrani`. A game as each published version kept it is a test; what the first one did differently is in `FirstKeptRoom` and `first-version.ts` |
 | A second window would play a second copy | only one plays. The other one says so and can take over (`onlyWindow`, a lock of the browser) |
@@ -229,7 +229,7 @@ Each question is answered at the lowest level that can answer it.
 | Rules, players (`tests/`) | Is every rule kept, does every example of `rules.md` come out right, does no view tell too much? | plain calls |
 | Room and server (`tests/`) | What does each seat see, what happens by itself and when? Does the page answer like the server, does a kept table come back the same? | a clock that only moves when told to |
 | App (`*.spec.ts`) | Does a touch send the right number, does the screen say the right words, is a card within reach of a finger on a small phone? | a real browser, `testing/example-factories.ts` instead of a server |
-| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the version for the phone, where it is built, a file server that goes away or brings the next version, also after the first one that was published, where its files are in `artifacts/first-version/` |
+| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the version for the phone (`./check.sh --phone`) a file server that goes away or brings the next version, also after the first one that was published |
 
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page

@@ -2,7 +2,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Line, Stream } from '../api/line';
 import { Notices } from '../shared/notices';
-import { KeptFiles, NewVersion } from './kept-files';
+import { KeptFiles } from './kept-files';
 import { LineInPage } from './line-in-page';
 import { FromTables, ToTables } from './messages';
 
@@ -37,7 +37,7 @@ describe('LineInPage', () => {
   /** Every worker that was started, the newest last. */
   let started: TablesStub[];
   let areFilesNew: WritableSignal<boolean>;
-  let newVersion: WritableSignal<NewVersion | null>;
+  let hasNewVersion: WritableSignal<boolean>;
   /** How often somebody wanted the new version. */
   let updates: number;
 
@@ -46,7 +46,7 @@ describe('LineInPage', () => {
   beforeEach(() => {
     started = [];
     areFilesNew = signal(false);
-    newVersion = signal<NewVersion | null>(null);
+    hasNewVersion = signal(false);
     updates = 0;
     vi.stubGlobal(
       'Worker',
@@ -60,7 +60,7 @@ describe('LineInPage', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Line, useClass: LineInPage },
-        { provide: KeptFiles, useValue: { areNew: areFilesNew, newVersion, update: () => Promise.resolve(updates++) } },
+        { provide: KeptFiles, useValue: { areNew: areFilesNew, hasNewVersion, update: () => updates++ } },
       ],
     });
   });
@@ -205,17 +205,13 @@ describe('LineInPage', () => {
     expect(line().news()).toEqual({ text: 'Ab jetzt geht es auch ohne Internet.', button: null });
   });
 
-  it.each<{ version: NewVersion; text: string; button: string | undefined }>([
-    { version: 'ready', text: 'Neue Version bereit', button: 'Aktualisieren' },
-    { version: 'available', text: 'Neue Version verfügbar', button: 'Aktualisieren' },
-    { version: 'coming', text: 'Neue Version wird geladen …', button: undefined },
-  ])('should tell of a new version that is $version', ({ version, text, button }) => {
-    newVersion.set(version);
+  it('should tell of a new version that is ready, and take it with a touch', () => {
+    hasNewVersion.set(true);
 
     line().news()?.button?.press();
 
-    expect(line().news()?.text).toBe(text);
-    expect(line().news()?.button?.text).toBe(button);
-    expect(updates).toBe(button === undefined ? 0 : 1);
+    expect(line().news()?.text).toBe('Neue Version bereit');
+    expect(line().news()?.button?.text).toBe('Aktualisieren');
+    expect(updates).toBe(1);
   });
 });

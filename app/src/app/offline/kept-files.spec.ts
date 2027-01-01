@@ -1,16 +1,10 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Notices } from '../shared/notices';
 import { KeptFiles } from './kept-files';
 
 @Component({ template: '' })
 class SomePage {}
-
-/** Where the page notes that it asks whoever saves data. */
-const ASKS: string = 'sidibarrani-asks';
-
-type NavigatorWithLine = Navigator & { readonly connection: { readonly saveData: boolean } };
 
 /** One version of the app, as the browser sees its `sw.js`. */
 class VersionStub extends EventTarget {
@@ -35,8 +29,6 @@ class RegistrationStub extends EventTarget {
   public installing: VersionStub | null = null;
   public waiting: VersionStub | null = null;
   public isOnline: boolean = true;
-  /** Whether a new version is published. */
-  public isNewOneOut: boolean = false;
   /** How often somebody has asked for one. */
   public updates: number = 0;
 
@@ -51,34 +43,14 @@ class RegistrationStub extends EventTarget {
       return Promise.reject(new TypeError('no internet'));
     }
 
-    if (this.isNewOneOut && this.waiting === null) {
-      void this.install();
-    }
-
     return Promise.resolve();
   }
 
-  /** A browser does so by itself too. Whether anything is fetched then is decided in `sw.js`. */
-  public async install(): Promise<void> {
-    const version: VersionStub = this.begin();
-
-    if (this.isOnline && !(await caches.has(ASKS))) {
-      this.finish(version);
-    } else {
-      this.installing = null;
-      version.become('redundant');
-    }
-  }
-
-  public begin(): VersionStub {
+  /** Fetches a new version, as a browser also does by itself. */
+  public install(): void {
     const version: VersionStub = new VersionStub(this.takeOver);
     this.installing = version;
     this.dispatchEvent(new Event('updatefound'));
-
-    return version;
-  }
-
-  public finish(version: VersionStub): void {
     this.installing = null;
     this.waiting = version;
     version.become('installed');
@@ -117,9 +89,6 @@ describe('KeptFiles', () => {
     vi.spyOn(Document.prototype, 'visibilityState', 'get').mockReturnValue(state);
     document.dispatchEvent(new Event('visibilitychange'));
   };
-  const saveData = (isSaving: boolean): void => {
-    vi.spyOn(Navigator.prototype as NavigatorWithLine, 'connection', 'get').mockReturnValue({ saveData: isSaving });
-  };
 
   beforeEach(async () => {
     restarts = 0;
@@ -142,9 +111,8 @@ describe('KeptFiles', () => {
     await goTo('/');
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.restoreAllMocks();
-    await caches.delete(ASKS);
   });
 
   it.each([
@@ -156,7 +124,7 @@ describe('KeptFiles', () => {
     await keep();
 
     expect(files().areNew()).toBe(areNew);
-    expect(files().newVersion()).toBeNull();
+    expect(files().hasNewVersion()).toBe(false);
     expect(requests).toBe(1);
   });
 
@@ -177,136 +145,32 @@ describe('KeptFiles', () => {
   it('should only say that a new version is ready, and let it take over when somebody wants it', async () => {
     await keep();
 
-    await browser.registration.install();
-    const offered = files().newVersion();
+    browser.registration.install();
+    const isOffered: boolean = files().hasNewVersion();
     await goTo('/tisch/ABC234');
     await goTo('/');
     become('visible');
     const byItself: number = restarts;
-    await files().update();
+    files().update();
 
-    expect(offered).toBe('ready');
+    expect(isOffered).toBe(true);
     expect(byItself).toBe(0);
     expect(restarts).toBe(1);
   });
 
   it('should let a new version that nobody wanted take over with the next start, but not in the middle of a game', async () => {
-    await browser.registration.install();
+    browser.registration.install();
 
     await goTo('/tisch/ABC234');
     await keep();
     const inTheGame: number = restarts;
-    const offered = files().newVersion();
+    const isOffered: boolean = files().hasNewVersion();
     await goTo('/');
     await keep();
 
     expect(inTheGame).toBe(0);
-    expect(offered).toBe('ready');
+    expect(isOffered).toBe(true);
     expect(restarts).toBe(1);
-  });
-
-  describe('when somebody saves data', () => {
-    /** There is a new version, and `sw.js` has refused to fetch it. */
-    async function offered(): Promise<void> {
-      await expect.poll(() => files().newVersion()).toBe('available');
-      await expect.poll(() => browser.registration.installing).toBeNull();
-    }
-
-    beforeEach(() => {
-      saveData(true);
-      browser.registration.isNewOneOut = true;
-    });
-
-    it('should only say that there is a new version, and fetch it when they want it', async () => {
-      await keep();
-      await offered();
-      const fetchedByItself: VersionStub | null = browser.registration.waiting;
-
-      const wanted: Promise<void> = files().update();
-      const meanwhile = files().newVersion();
-      await wanted;
-
-      await expect.poll(() => restarts).toBe(1);
-      expect(fetchedByItself).toBeNull();
-      expect(meanwhile).toBe('coming');
-    });
-
-    it('should note that it asks, and when, because the note of a page that no longer starts must not count for ever', async () => {
-      const before: number = Date.now();
-
-      await keep();
-
-      const note: Response | undefined = await caches.match('note', { cacheName: ASKS });
-      expect(Number(await note?.text())).toBeGreaterThanOrEqual(before);
-    });
-
-    it('should let it take over with the touch also where the browser has begun to fetch it unasked', async () => {
-      browser.registration.isNewOneOut = false;
-      await keep();
-      const unasked: VersionStub = browser.registration.begin();
-
-      await files().update();
-      const meanwhile = files().newVersion();
-      browser.registration.finish(unasked);
-
-      expect(meanwhile).toBe('coming');
-      expect(restarts).toBe(1);
-    });
-
-    it('should not take it into a game that has begun meanwhile, but offer it afterwards', async () => {
-      await keep();
-      await offered();
-
-      void files().update();
-      await goTo('/tisch/ABC234');
-
-      await expect.poll(() => files().newVersion()).toBe('ready');
-      expect(restarts).toBe(0);
-    });
-
-    it('should fetch it also if they look at something else meanwhile', async () => {
-      await keep();
-      await offered();
-
-      const wanted: Promise<void> = files().update();
-      become('visible');
-      await wanted;
-
-      await expect.poll(() => restarts).toBe(1);
-    });
-
-    it('should say that it did not work when there is no internet, and offer it again', async () => {
-      await keep();
-      await offered();
-
-      browser.registration.isOnline = false;
-      await files().update();
-
-      expect(files().newVersion()).toBe('available');
-      expect(TestBed.inject(Notices).current()).toBe('Das hat nicht geklappt.');
-      expect(restarts).toBe(0);
-    });
-
-    it('should say nothing more when the new version has been taken back', async () => {
-      await keep();
-      await offered();
-
-      browser.registration.isNewOneOut = false;
-      await files().update();
-
-      expect(files().newVersion()).toBeNull();
-    });
-
-    it('should fetch it by itself once they do not save any more', async () => {
-      await keep();
-      await offered();
-
-      saveData(false);
-      become('visible');
-
-      await expect.poll(() => files().newVersion()).toBe('ready');
-      expect(restarts).toBe(0);
-    });
   });
 
   it('should look for a new version when the app comes into view, without a word when there is no internet', async () => {
@@ -315,8 +179,7 @@ describe('KeptFiles', () => {
 
     become('visible');
 
-    await expect.poll(() => browser.registration.updates).toBe(1);
-    expect(TestBed.inject(Notices).current()).toBeNull();
+    expect(browser.registration.updates).toBe(1);
   });
 
   // WebKit would never look again, not even on the next visit.
@@ -324,7 +187,6 @@ describe('KeptFiles', () => {
     await keep();
 
     become('hidden');
-    await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(browser.registration.updates).toBe(0);
   });
