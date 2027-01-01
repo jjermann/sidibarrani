@@ -9,11 +9,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Server.Http;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms.Api;
+using SidiBarrani.Rooms.Screens;
 
-namespace SidiBarrani.Offline;
+namespace SidiBarrani.Rooms.Page;
 
 /// <summary>
 /// The server inside the page, for one person without internet: the same commands reach the same rooms, and the same screens come back.

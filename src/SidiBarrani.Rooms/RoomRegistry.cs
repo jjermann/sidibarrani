@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>The rooms in use, and the list of those that the start page shows.</summary>
 public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider time, ILogger<RoomHost> logger) : BackgroundService

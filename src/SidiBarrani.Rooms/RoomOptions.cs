@@ -1,6 +1,6 @@
 using System;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>Everything that takes time, at normal speed: the game itself knows no clock. And what depends on the place it runs.</summary>
 public sealed class RoomOptions

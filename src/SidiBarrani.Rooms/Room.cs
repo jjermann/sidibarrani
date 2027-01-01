@@ -8,7 +8,7 @@ using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>
 /// A table with its four seats, the agreed settings and the running game. A seat belongs to a person or is free, and on a free one an AI
@@ -63,7 +63,7 @@ public sealed record Room
 
     public bool IsPlaying => Game is { Winner: null };
 
-    /// <summary>Somebody wants to go on and nobody who is there does not: the server deals.</summary>
+    /// <summary>Somebody wants to go on and nobody who is there does not: <see cref="RoomHost"/> deals.</summary>
     public bool NeedsDeal => (!IsPlaying || Game!.NeedsDeal) && Ready.Count > 0 && !NotReady.Any();
 
     /// <summary>

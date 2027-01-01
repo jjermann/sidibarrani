@@ -30,7 +30,8 @@ Nothing goes to others: no statistics, no fonts or scripts from elsewhere.
 **Caddy** (`deploy/`) is the only thing that can be reached from outside, on the ports 80 and 443. It speaks HTTPS, renews the certificate by itself
 and leads everybody from HTTP to HTTPS. It tells our server how a request came in, and ignores what a visitor claims about that.
 
-**The server** (`src/SidiBarrani.Server`) decides everything; the app only draws.
+**The server** decides everything; the app only draws. What somebody may do and see is decided in `src/SidiBarrani.Rooms` and
+`src/SidiBarrani.Game`; who they are, what is read and what a page may load, in `src/SidiBarrani.Server`.
 
 - **Who somebody is** (`Person`): a random number in a cookie. No script can read it, it only travels over HTTPS, and other sites cannot use it.
   Nobody else ever sees it, they only see the seat.

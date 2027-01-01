@@ -1,4 +1,4 @@
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>Why a command was not carried out. The app has a text for each.</summary>
 public enum Refusal

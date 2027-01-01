@@ -7,8 +7,8 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Rounds;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Screens;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

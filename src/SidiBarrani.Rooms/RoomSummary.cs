@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>A room as the start page lists it.</summary>
 public sealed record RoomSummary

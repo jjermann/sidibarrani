@@ -5,7 +5,7 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
 
 namespace SidiBarrani.Tests;
 

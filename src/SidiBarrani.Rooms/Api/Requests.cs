@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms.Screens;
 
-namespace SidiBarrani.Server.Http;
+namespace SidiBarrani.Rooms.Api;
 
 /// <summary>A new table with what its person chose last.</summary>
 /// <param name="Name">What the others will call this person; alone it is not read.</param>

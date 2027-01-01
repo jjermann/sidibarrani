@@ -1,6 +1,6 @@
 using System;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 public sealed class RefusedException(Refusal refusal) : Exception(refusal.ToString())
 {

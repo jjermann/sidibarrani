@@ -16,11 +16,11 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Offline;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Http;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Api;
+using SidiBarrani.Rooms.Page;
+using SidiBarrani.Rooms.Screens;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

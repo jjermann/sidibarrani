@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

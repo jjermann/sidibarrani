@@ -1,6 +1,6 @@
 using System;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>The person who holds a seat. The id is a secret between the person's browser and the server; no view contains it.</summary>
 public sealed record Holder(Guid Id, string Name)

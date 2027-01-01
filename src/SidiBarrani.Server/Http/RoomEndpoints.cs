@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Api;
 
 namespace SidiBarrani.Server.Http;
 

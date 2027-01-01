@@ -12,8 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SidiBarrani.Game\SidiBarrani.Game.csproj" />
-    <ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+    <ProjectReference Include="..\SidiBarrani.Rooms\SidiBarrani.Rooms.csproj" />
   </ItemGroup>
 
 </Project>

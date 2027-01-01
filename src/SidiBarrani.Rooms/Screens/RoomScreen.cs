@@ -2,9 +2,8 @@ using System.Collections.Generic;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
 
-namespace SidiBarrani.Server.Screens;
+namespace SidiBarrani.Rooms.Screens;
 
 /// <summary>Where somebody sits, seen from one's own place. Play goes from Me to Right, Partner and Left.</summary>
 public enum Place

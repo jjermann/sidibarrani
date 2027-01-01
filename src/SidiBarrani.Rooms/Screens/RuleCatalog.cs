@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using SidiBarrani.Game.Rules;
 
-namespace SidiBarrani.Server.Screens;
+namespace SidiBarrani.Rooms.Screens;
 
 public enum RuleGroup
 {

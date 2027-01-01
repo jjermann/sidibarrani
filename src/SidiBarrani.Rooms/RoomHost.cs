@@ -10,9 +10,9 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms.Screens;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>
 /// Keeps one room in use: carries out one command after the other, deals, sends everybody their own view, and lets time

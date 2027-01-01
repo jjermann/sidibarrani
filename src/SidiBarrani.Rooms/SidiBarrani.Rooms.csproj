@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SidiBarrani.Game\SidiBarrani.Game.csproj" />
+    <ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+  </ItemGroup>
+
+  <!-- It also runs inside the page: what a browser cannot do must not build here. -->
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>

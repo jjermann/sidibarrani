@@ -1,4 +1,4 @@
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 public enum Speed
 {

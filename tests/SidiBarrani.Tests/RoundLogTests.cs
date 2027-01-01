@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

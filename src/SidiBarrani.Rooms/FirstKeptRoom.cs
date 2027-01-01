@@ -4,9 +4,8 @@ using System.Linq;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
 
-namespace SidiBarrani.Offline;
+namespace SidiBarrani.Rooms;
 
 /// <summary>
 /// A table as the first published version kept it: its person could sit on any seat, and every AI had settings and a name of its own. A

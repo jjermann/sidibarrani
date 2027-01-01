@@ -5,7 +5,7 @@ using Shouldly;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

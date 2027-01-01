@@ -6,8 +6,8 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Screens;
 using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;

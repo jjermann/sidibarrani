@@ -17,8 +17,8 @@ const EMPTY: number = 204;
 const FAILED: string = '500{}';
 
 /**
- * The tables inside the page: the server's own rules, rooms and AIs in a worker, so that an AI that thinks does not freeze what one sees.
- * The app does not notice the difference. The running game is kept in the browser, because a phone closes pages it needs no more.
+ * The tables inside the page: the same rules, rooms and AIs as on a server, in a worker, so that an AI that thinks does not freeze what one
+ * sees. The app does not notice the difference. The running game is kept in the browser, because a phone closes pages it needs no more.
  */
 @Injectable()
 export class LineInPage extends Line {

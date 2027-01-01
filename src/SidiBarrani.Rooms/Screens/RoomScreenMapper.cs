@@ -5,9 +5,8 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Server.Rooms;
 
-namespace SidiBarrani.Server.Screens;
+namespace SidiBarrani.Rooms.Screens;
 
 public static class RoomScreenMapper
 {
@@ -16,7 +15,7 @@ public static class RoomScreenMapper
 
     /// <summary>
     /// What one person sees. Of a running game that is made from <see cref="GameView"/> alone and therefore never more than their seat may
-    /// know. How long the table still waits is no part of the game, so the server adds it.
+    /// know. How long the table still waits is no part of the game, so <see cref="RoomHost"/> adds it.
     /// </summary>
     public static RoomScreen Map(Room room, Guid person, TimeSpan? left)
     {

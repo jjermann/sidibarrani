@@ -1,6 +1,6 @@
 using SidiBarrani.Game.Rules;
 
-namespace SidiBarrani.Server.Screens;
+namespace SidiBarrani.Rooms.Screens;
 
 /// <summary>What a whole set of rules is called.</summary>
 public enum RulePreset

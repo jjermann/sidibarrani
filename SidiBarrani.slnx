@@ -4,6 +4,7 @@
     <Project Path="src/SidiBarrani.Game/SidiBarrani.Game.csproj" />
     <Project Path="src/SidiBarrani.Offline/SidiBarrani.Offline.csproj" />
     <Project Path="src/SidiBarrani.Players/SidiBarrani.Players.csproj" />
+    <Project Path="src/SidiBarrani.Rooms/SidiBarrani.Rooms.csproj" />
     <Project Path="src/SidiBarrani.Server/SidiBarrani.Server.csproj" />
     <Project Path="src/SidiBarrani.Training/SidiBarrani.Training.csproj" />
   </Folder>

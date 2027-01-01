@@ -6,10 +6,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Api;
+using SidiBarrani.Rooms.Screens;
 using SidiBarrani.Server.Decks;
 using SidiBarrani.Server.Http;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
 
 // The longest command, a new table with all its rules, takes less than one kilobyte.
 const int LongestRequest = 16 * 1024;

@@ -5,9 +5,13 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 ## The parts
 
 ```
-   app (Angular)  ── commands ──►  Server ──uses──►  Players        Training
-   what one sees  ◄── views ─────  rooms, people,    AI players     AIs play and learn
-                                   time, network        │               │
+   app (Angular)  ── commands ──►  Server, over the network
+   what one sees  ◄── views ─────  Offline, inside the page
+                                       │
+                                       ▼
+                                   Rooms ───uses──►  Players        Training
+                                   tables, people,   AI players     AIs play and learn
+                                   time, screens        │               │
                                        └────────► Game ◄┴───────────────┘
                                          rules, rounds, views: pure
 ```
@@ -16,9 +20,10 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | --- | --- | --- |
 | `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
 | `Players` (C# library) | how an AI answers a question, knowing only the view of its seat and which of the others are strangers; its networks, settings and levels | rooms, network, other players' cards |
-| `Server` (ASP.NET Core) | rooms with their seats, people and their connections, everything that takes time | any rule of the game |
+| `Rooms` (C# library) | rooms with their seats, people and whether they are there, the commands and the screens, everything that takes time, and how a table is kept while its page is closed | any rule of the game; how somebody reaches it, so it runs on a server and inside a page |
+| `Server` (ASP.NET Core) | addresses, the cookie that says who somebody is, the files of the app, limits for requests and pages | what a command does, any rule of the game |
+| `Offline` (C# inside the page) | the bridge between the page and `Rooms` | everything else |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
-| `Offline` (C# inside the page) | the same rooms and screens for one person without a server, and how a table is kept while the page is closed | other people |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
 
 `AppHost` (Aspire) starts server and app together for development.
@@ -62,7 +67,7 @@ alone and the one with friends. In the version for the phone it is the other way
 | --- | --- |
 | The server is stateful | Every command and every stream of a table has to reach the process that has it in memory. A second server beside it would not know the table |
 | It carries enough | A table that waits costs next to nothing, only an AI that thinks needs the processor. All AIs together get half of it, or the only one there is (`Workers`), and waiting for a turn takes no thread from the commands. So under load the AIs get weaker and nobody waits. Tried with 30 tables on 1 and 2 processors: 95 of 100 commands are done within 0.07 s, and on 2 an AI follows 15 guesses instead of 320 |
-| A restart ends the running games | Also an update of the server. Nobody has lost more than an evening's score so far |
+| A restart ends the running games | Also an update of the server. What is lost is the score of an evening |
 
 This is on purpose: a running game needs one place that decides who was first, and a game at a table is small and short.
 
@@ -112,7 +117,7 @@ are the people, as everybody at the table sees them (`Room.Strangers`). Who is o
 round, also if an AI goes on for somebody: what was bid before still was a person's. The networks in the app have not practised with strangers
 yet, so it changes nothing so far.
 
-**The app stays simple.** From the view the server makes a `RoomScreen`: everything seen from one's own seat and already
+**The app stays simple.** From the view `Rooms` makes a `RoomScreen`: everything seen from one's own seat and already
 decided (is it my turn, who is missing, which cards may be played, every step of the result), each possible action with the
 number that triggers it. Whether somebody may take a seat, invite, change the rules or let an AI stand in is asked in `Room` alone: the command
 refuses by the answer, and the screen offers by it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi,
@@ -133,8 +138,8 @@ agrees to, and counts for exactly those.
 ## Settings in one place
 
 `RuleSet` holds every setting, with the presets as ready-made values and a check for combinations that make no sense. When somebody
-changes a setting, what does not go with it gives way (`ChangedFrom`), so a table can mix freely. The game asks the setting where the difference arises, each in one place. `RuleCatalog` in the
-server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
+changes a setting, what does not go with it gives way (`ChangedFrom`), so a table can mix freely. The game asks the setting where the difference arises, each in one place. `RuleCatalog` in
+`Rooms` says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
 its texts in the app.
 
 The browser keeps the rules that its person has among the settings, and opens every table with them; what is changed at a table stays there. A
@@ -148,8 +153,8 @@ and written down by the rules of the table.
 
 ## A room
 
-A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. The server keeps the rooms in use, puts one
-change after the other and sends the views. The log of a game (settings, dealt cards, answers) is enough to repeat it. Where the setting
+A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. `RoomHost` keeps it in use, puts one change
+after the other and sends the views. The log of a game (settings, dealt cards, answers) is enough to repeat it. Where the setting
 `Rooms:KeptRounds` names a folder, every finished round is written there, to look later at what an AI did; only the start profile for
 development does that (`artifacts/rounds`).
 
@@ -196,10 +201,10 @@ agree again.
 
 ## Alone on the device
 
-The version for the phone needs no server: the C# of the server runs in a worker of the page, and one person plays there against AIs, with
-every rule, level and deck. `PageServer` takes the same commands as `RoomEndpoints`, and a test holds the two together; `LineInPage` stands
-where the network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with friends. What a page has to take
-care of and a server does not:
+The version for the phone needs no server: `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule,
+level and deck. `PageServer` takes the same commands as `RoomEndpoints`, and a test holds the two together; `LineInPage` stands where the
+network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with friends. What a page has to take care of
+and a server does not:
 
 | | |
 | --- | --- |
@@ -260,10 +265,11 @@ Each question is answered at the lowest level that can answer it.
 - **.NET 11 and Angular 22**, as in the maintainer's other projects. Rules, server and training are one program in C#.
 - **A server is needed only to play with others.** Browser to browser would stop for everyone when the host's phone locks,
   10 to 15 % of the connections need a relay anyway, and the host's browser would know all cards.
-- **Alone and without internet** the C# of the server runs inside the page: the same rooms, rules, AI and screens. A second program for phones
-  would have been a second game to keep right.
+- **Alone and without internet** the same C# runs inside the page: rooms, rules, AI and screens. That is why `Rooms` is a library of its own,
+  without ASP.NET, and what a browser cannot do does not build there. Rejected: a second program for phones, which would be a second game to keep
+  right; and compiling the files of the server once more for the page.
 - **No database.** Rooms live in memory; a restart ends them.
-- **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Server` send codes, never sentences.
+- **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Rooms` send codes, never sentences.
 - **The QR code** of a link is drawn by 140 lines of our own (`qr-code.ts`): only what a link needs. A library would ship with the app for
   something that never changes; the spec compares ours with one.
 

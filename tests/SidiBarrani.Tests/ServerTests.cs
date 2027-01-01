@@ -16,9 +16,9 @@ using Shouldly;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Http;
-using SidiBarrani.Server.Rooms;
-using SidiBarrani.Server.Screens;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Api;
+using SidiBarrani.Rooms.Screens;
 
 namespace SidiBarrani.Tests;
 

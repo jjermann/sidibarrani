@@ -6,9 +6,8 @@ using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
-using SidiBarrani.Server.Rooms;
 
-namespace SidiBarrani.Offline;
+namespace SidiBarrani.Rooms;
 
 /// <summary>
 /// A table of one person as it is kept while the page is closed, which a phone does as soon as something else needs its memory. Settings,

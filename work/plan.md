@@ -8,8 +8,7 @@ and stays in `git log`.
 The page was published for the first time on 1 January 2027, and the maintainer's devices have updated themselves from the very first version. Left:
 **try one Android phone and one iPhone** of somebody who has never installed it. The shorter steps for installing go out with the next publishing.
 
-Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; one library and
-one list of commands for both builds (below, "One app"); scripts smuggled in through a name were only looked for in the code, not tried in
+Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; scripts smuggled in through a name were only looked for in the code, not tried in
 the finished app; the base images were not checked for known holes; on a small phone on its side (up to about 670 px wide) the stamp of a Sidi lies
 over the end of the sentence beside it in the head of the table.
 
@@ -18,7 +17,7 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 
 ## Next, in this order
 
-1. **One app,** see below: alone on the device, with friends on the server, one build, one address.
+1. **One app,** see below: alone on the device, with friends on the server, one address.
 2. **A server for friends,** see below.
 3. **The AI plays well with people,** see below.
 
@@ -32,31 +31,25 @@ two architecture reviews.
 
 ## One app
 
-Two independent reviews came to the same picture. One address hands out everything. Whoever opens it once can install it, on Android, iPhone,
-Windows and Mac. Alone one plays on the device, always, also with internet; with friends on the server the app came from. So the address of the
-server stands nowhere in the code.
+Today there are two: the version for the phone plays alone, the app that our server hands out plays alone and with friends. They become one app
+with two halves behind one address. Nothing has to be installed, and a game with friends is decided on the server only. The maintainer's word of
+1 January 2027: also while there is no server on the internet yet, and without a domain of our own.
 
 ```
-Game ◄ Players ◄ Rooms ◄─ Server   HTTP, cookie, files, limits
-                       ◄─ Offline  bridge to the page, for one person
+/app/   playing alone   the version for the phone as it is: C# in the page, stored on the device; runs on GitHub Pages too
+/       with friends    always fresh from the server, without a service worker, so never older than the server
 ```
 
-- **A library `SidiBarrani.Rooms`:** rooms, screens, kept tables, without ASP.NET. Today the offline project compiles the server's files by link,
-  and the tests those of the offline project.
-- **One list of commands** (`RoomCommand`, closed, so the compiler knows all), one address `POST /api/rooms/{code}/commands`, and the page
-  passes on the same JSON. Today `RoomEndpoints` and `PageServer` list the same ones twice, and only a test notices a forgotten one. It then
-  does not compile.
-- **The app picks the way by the table:** the one on the device has the fixed code `ALLEIN`, which the server never gives out. "Play alone"
-  on the server goes, and the start page needs no `canShare` any more. The C# in the page starts only when a table on the device is opened.
-- `main.offline.ts`, `index.offline.html`, the second configuration and `Dockerfile.offline` go into the normal ones. The service worker
-  answers for the app's own files only, never for `/api`. The page policy in `AppFiles` then needs `script-src 'self' 'wasm-unsafe-eval'`, for
-  the C# in the page.
-- **Whoever has installed the app from GitHub Pages** keeps it, and their game: what must stay for that is in `docs/architecture.md`, "Alone on
-  the device".
-- **Guards:** a kept table comes back as everybody saw it, today only as its one person did; the end-to-end games for one person also run on
-  the device.
+1. **One list of commands** (`RoomCommand`, closed, so the compiler knows all), one address `POST /api/rooms/{code}/commands`, and the page
+   passes on the same JSON. Today `RoomEndpoints` and `PageServer` list the same ones twice, and only a test notices a forgotten one.
+2. **Nothing reads any more what older versions left,** neither games nor settings. What stays: an installed app finds the next version by itself,
+   and nothing that an older version left ever keeps the app from starting.
+3. **A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
+   there is a server at its address; where there is none, friends are grey as today. Each half looks only after its own table: today both ask
+   for the codes of both, do not find the other one's and forget it. One end-to-end flow goes through both halves.
 
-Trial code: `artifacts/reviews/one-app.patch`, `RoomCommand.cs`, `rooms-library/`.
+**Rejected: one single build for both.** An installed app keeps its files, so after an update of the server it would be older than the server;
+everybody who follows an invitation would load about 10 MB; and it saves about 30 lines. It can still come later, on top of this.
 
 **Not now:** a program for the app stores. iPhone: a Mac, 99 USD a year, or reinstalling every 7 days. Android: registration with Google, and
 every update is a new file. And a program's pages come from another origin than the server, which breaks cookie, stream and links. The same files
@@ -105,6 +98,7 @@ of the others (nothing measurable).
 - **The old card pictures** are out of the history of every branch. GitHub keeps old commits for a while for whoever knows their number; only its
   support or a repository created anew removes them for good. Is that needed?
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
-  and name and game stay behind.
+  and name and game stay behind. The old address must never only lead to the new one: an installed app then goes on in its old version for good
+  and says nothing (tried in Chromium).
 - **Sidi among people:** whoever is faster wins. To be tried with two people.
 - **The AI on a slow phone:** it thinks only as long as its pause, so "schnell" may make it weaker there. To be tried on real phones.

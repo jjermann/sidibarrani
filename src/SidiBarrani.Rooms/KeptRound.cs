@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SidiBarrani.Game.Rounds;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>A round as it can be kept: the hands as they were dealt, who spoke first, and every answer with its seat.</summary>
 public sealed record KeptRound(IReadOnlyList<ulong> Hands, Seat Opener, IReadOnlyList<int[]> Steps)

@@ -1,11 +1,10 @@
 using System;
 using Microsoft.Extensions.Logging;
-using SidiBarrani.Server.Rooms;
 
-namespace SidiBarrani.Offline;
+namespace SidiBarrani.Rooms.Page;
 
 /// <summary>A server writes into its log that a table cannot go on. Here only the page can do something about it.</summary>
-internal sealed class PageLog(Action<string> fail) : ILogger<RoomHost>
+public sealed class PageLog(Action<string> fail) : ILogger<RoomHost>
 {
     private Action<string> Fail { get; } = fail;
 

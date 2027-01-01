@@ -8,7 +8,7 @@ using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
 
-namespace SidiBarrani.Server.Rooms;
+namespace SidiBarrani.Rooms;
 
 /// <summary>Writes every finished round into a file, one line each and one file for a table and day. No names: only where an AI sat.</summary>
 public sealed class RoundLog(string folder, TimeProvider time)

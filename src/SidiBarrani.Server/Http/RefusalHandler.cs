@@ -3,7 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using SidiBarrani.Server.Rooms;
+using SidiBarrani.Rooms;
+using SidiBarrani.Rooms.Api;
 
 namespace SidiBarrani.Server.Http;
 

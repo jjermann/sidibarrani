@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SidiBarrani.Server.Http;
+namespace SidiBarrani.Rooms.Api;
 
 /// <summary>How requests are read and screens written, the same for the server and for the version inside the page.</summary>
 public static class ApiJson

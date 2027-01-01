@@ -18,16 +18,8 @@
 		</AssemblyAttribute>
 	</ItemGroup>
 
-	<!-- The rooms and screens of the server, as they are. The server itself cannot run in a page. -->
 	<ItemGroup>
-		<Compile Include="..\SidiBarrani.Server\Rooms\*.cs" LinkBase="Rooms" />
-		<Compile Include="..\SidiBarrani.Server\Screens\*.cs" LinkBase="Screens" />
-		<Compile Include="..\SidiBarrani.Server\Http\Requests.cs;..\SidiBarrani.Server\Http\CommandRefused.cs;..\SidiBarrani.Server\Http\ApiJson.cs" LinkBase="Http" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\SidiBarrani.Game\SidiBarrani.Game.csproj" />
-		<ProjectReference Include="..\SidiBarrani.Players\SidiBarrani.Players.csproj" />
+		<ProjectReference Include="..\SidiBarrani.Rooms\SidiBarrani.Rooms.csproj" />
 	</ItemGroup>
 
 </Project>
