@@ -37,10 +37,12 @@ export class SetupPage {
   /** The shortest game there is, against AIs that make it easy. */
   public async chooseShortGame(): Promise<void> {
     await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
-    await this.page.getByText(TEXTS.rules.adjust).click();
-    await this.page.getByRole('combobox', { name: TEXTS.rules.names.target }).selectOption('500');
-    // Whoever begins before the new rules are back on the page agrees to the old ones, and is refused.
-    await expect(this.page.getByRole('button', { name: TEXTS.rules.presets.Custom, pressed: true })).toBeVisible();
+    await this.chooseRule('target', '500');
+  }
+
+  /** So no round counts enough to win the whole game, and there is always a next deal. */
+  public async chooseNoDoubling(): Promise<void> {
+    await this.chooseRule('doubling', 'None');
   }
 
   /** Lets everybody who opens the app find the table. */
@@ -57,5 +59,12 @@ export class SetupPage {
 
   public async start(): Promise<TablePage> {
     return TablePage.of(this.page);
+  }
+
+  private async chooseRule(key: 'target' | 'doubling', value: string): Promise<void> {
+    await this.page.getByText(TEXTS.rules.adjust).click();
+    await this.page.getByRole('combobox', { name: TEXTS.rules.names[key] }).selectOption(value);
+    // Whoever begins before the new rules are back on the page agrees to the old ones, and is refused.
+    await expect(this.page.getByRole('button', { name: TEXTS.rules.presets.Custom, pressed: true })).toBeVisible();
   }
 }

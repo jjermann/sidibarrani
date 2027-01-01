@@ -6,6 +6,10 @@ import { SetupPage } from './pages/setup.page';
 import { TablePage } from './pages/table.page';
 
 const DOUBLED: RegExp = new RegExp(`${TEXTS.calls.doubled.Sidi}|${TEXTS.calls.doubled.SidiAndBarrani}`);
+/** What stands over a result. One round can win the whole game, for example a doubled General. */
+const RESULT: RegExp = new RegExp(
+  [TEXTS.result.roundWon, TEXTS.result.roundLost, TEXTS.result.nobodyBid, TEXTS.result.won, TEXTS.result.lost].join('|'),
+);
 
 /** Anna opens a table, Beat follows her link and sits next to her, two AIs play with them: Anna and Beat are opponents. */
 async function meet(anna: Person, beat: Person): Promise<[TablePage, TablePage]> {
@@ -24,7 +28,7 @@ test('one person plays a round against three AIs', async ({ anna }) => {
 
   await table.playRound();
 
-  await expect(table.result).toContainText(new RegExp(`${TEXTS.result.roundWon}|${TEXTS.result.roundLost}|${TEXTS.result.nobodyBid}`));
+  await expect(table.result).toContainText(RESULT);
   await expect(table.clearTrick).toBeHidden();
 });
 
@@ -76,6 +80,7 @@ test('a Sidi is seen by everybody and stays until the round is written down', as
 test('somebody who comes later with the code is announced, and plays from the next deal on', async ({ anna, beat }) => {
   test.slow();
   const setup: SetupPage = await anna.start.openTable(anna.name);
+  await setup.chooseNoDoubling();
   await setup.begin();
   const annas: TablePage = await setup.start();
 
