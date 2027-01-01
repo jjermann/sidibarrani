@@ -140,6 +140,22 @@ public sealed record Room
     public GameView? ViewFor(Guid person) =>
         Game is { } game && SeatOf(person) is { } seat && DealtTo[seat.Number] == person ? GameView.Of(game, seat) : null;
 
+    public Room Do(Guid person, RoomCommand command) =>
+        command switch
+        {
+            Rooms.Sit sit => Sit(person, sit.Name, sit.Seat),
+            Rooms.Leave => Leave(person),
+            Rooms.GetReady ready => GetReady(person, ready.IsReady, ready.Rules),
+            Rooms.GiveAnswer give => Answer(person, new Answer(give.Answer), give.Moment),
+            Rooms.ClearTable clear => ClearTable(person, clear.Moment),
+            Rooms.ChangePace change => ChangePace(person, change.Pace),
+            Rooms.ChangeListing change => ChangeListing(person, change.IsListed),
+            Rooms.ChangeRules change => Agree(person, change.Rules),
+            Rooms.ChangeLevels change => ChangeLevels(person, change.Levels),
+            Rooms.ClearSeat clear => Clear(person, clear.Seat),
+            Rooms.StandIn standIn => StandIn(person, standIn.Seat),
+        };
+
     /// <summary>
     /// What stands against taking a seat: a person holds it, before a game as in a running one. Whoever plays stays where they are, and a
     /// table that is not shared is nobody else's business.

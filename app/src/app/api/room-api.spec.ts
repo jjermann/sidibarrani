@@ -31,7 +31,7 @@ describe('RoomApi', () => {
     const isDone: boolean = await TestBed.inject(RoomApi).answer('ABC234', 38, 107);
 
     expect(isDone).toBe(true);
-    expect(sent).toEqual([{ url: '/api/rooms/ABC234/me/answers', method: 'POST', body: { answer: 38, moment: 107 } }]);
+    expect(sent).toEqual([{ url: '/api/rooms/ABC234/commands', method: 'POST', body: { do: 'GiveAnswer', answer: 38, moment: 107 } }]);
   });
 
   it('should be ready for the rules this person sees', async () => {
@@ -40,7 +40,11 @@ describe('RoomApi', () => {
     await TestBed.inject(RoomApi).getReady('ABC234', true, createExampleRules({ target: 500 }));
 
     expect(sent).toEqual([
-      { url: '/api/rooms/ABC234/me/ready', method: 'PUT', body: { isReady: true, rules: createExampleRules({ target: 500 }) } },
+      {
+        url: '/api/rooms/ABC234/commands',
+        method: 'POST',
+        body: { do: 'GetReady', isReady: true, rules: createExampleRules({ target: 500 }) },
+      },
     ]);
   });
 

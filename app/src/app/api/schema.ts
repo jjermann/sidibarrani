@@ -116,39 +116,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms/{code}/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["Sit"];
-        post?: never;
-        delete: operations["Leave"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/me/ready": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["GetReady"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/me/answers": {
+    "/api/rooms/{code}/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -157,119 +125,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["Answer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/table/clear": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ClearTable"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/pace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["ChangePace"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/listing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["ChangeListing"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/rules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["ChangeRules"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/levels": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["ChangeLevels"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/seats/{seat}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["ClearSeat"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/seats/{seat}/stand-in": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["StandIn"];
+        post: operations["DoInRoom"];
         delete?: never;
         options?: never;
         head?: never;
@@ -286,12 +142,6 @@ export interface components {
         AiLevel: "Beginner" | "Good" | "Strong";
         /** @enum {unknown} */
         AnswerKind: "Card" | "Pass" | "Nothing" | "Sidi" | "Barrani" | "Bid";
-        AnswerRequest: {
-            /** Format: int32 */
-            answer: number;
-            /** Format: int32 */
-            moment: number;
-        };
         Bid: {
             /** Format: int32 */
             points: number;
@@ -316,10 +166,6 @@ export interface components {
         CheckedRules: {
             preset: components["schemas"]["RulePreset"];
             rules: components["schemas"]["RuleSet"];
-        };
-        ClearTableRequest: {
-            /** Format: int32 */
-            moment: number;
         };
         CommandRefused: {
             refusal: components["schemas"]["Refusal"];
@@ -362,12 +208,6 @@ export interface components {
             /** Format: int32 */
             answer: null | number;
         };
-        LevelsRequest: {
-            levels: components["schemas"]["AiLevel"][];
-        };
-        ListingRequest: {
-            isListed: boolean;
-        };
         /** @enum {unknown} */
         Multiplies: "WholeResult" | "BidOnly";
         /** @enum {unknown} */
@@ -390,10 +230,6 @@ export interface components {
         Place: "Me" | "Right" | "Partner" | "Left";
         /** @enum {unknown} */
         Question: "None" | "Speak" | "SidiOrNothing" | "BarraniOrNothing" | "PlayCard";
-        ReadyRequest: {
-            isReady: boolean;
-            rules: components["schemas"]["RuleSet"];
-        };
         /** @enum {unknown} */
         Refusal: "RoomNotFound" | "TooManyRooms" | "NameMissing" | "SeatTaken" | "NoSeat" | "GameIsRunning" | "SettingNotPossible" | "TooLate" | "NotAllowedNow";
         ResultLine: {
@@ -406,6 +242,67 @@ export interface components {
             lines: components["schemas"]["ResultLine"][];
             written: components["schemas"]["UsAndThem"];
             hasWon: null | boolean;
+        };
+        RoomCommand: components["schemas"]["RoomCommandSit"] | components["schemas"]["RoomCommandLeave"] | components["schemas"]["RoomCommandGetReady"] | components["schemas"]["RoomCommandGiveAnswer"] | components["schemas"]["RoomCommandClearTable"] | components["schemas"]["RoomCommandChangePace"] | components["schemas"]["RoomCommandChangeListing"] | components["schemas"]["RoomCommandChangeRules"] | components["schemas"]["RoomCommandChangeLevels"] | components["schemas"]["RoomCommandClearSeat"] | components["schemas"]["RoomCommandStandIn"];
+        RoomCommandChangeLevels: {
+            /** @enum {string} */
+            do: "ChangeLevels";
+            levels: components["schemas"]["AiLevel"][];
+        };
+        RoomCommandChangeListing: {
+            /** @enum {string} */
+            do: "ChangeListing";
+            isListed: boolean;
+        };
+        RoomCommandChangePace: {
+            /** @enum {string} */
+            do: "ChangePace";
+            pace: components["schemas"]["Pace"];
+        };
+        RoomCommandChangeRules: {
+            /** @enum {string} */
+            do: "ChangeRules";
+            rules: components["schemas"]["RuleSet"];
+        };
+        RoomCommandClearSeat: {
+            /** @enum {string} */
+            do: "ClearSeat";
+            seat: components["schemas"]["Seat"];
+        };
+        RoomCommandClearTable: {
+            /** @enum {string} */
+            do: "ClearTable";
+            /** Format: int32 */
+            moment: number;
+        };
+        RoomCommandGetReady: {
+            /** @enum {string} */
+            do: "GetReady";
+            isReady: boolean;
+            rules: components["schemas"]["RuleSet"];
+        };
+        RoomCommandGiveAnswer: {
+            /** @enum {string} */
+            do: "GiveAnswer";
+            /** Format: int32 */
+            answer: number;
+            /** Format: int32 */
+            moment: number;
+        };
+        RoomCommandLeave: {
+            /** @enum {string} */
+            do: "Leave";
+        };
+        RoomCommandSit: {
+            /** @enum {string} */
+            do: "Sit";
+            name: string;
+            seat: components["schemas"]["Seat"];
+        };
+        RoomCommandStandIn: {
+            /** @enum {string} */
+            do: "StandIn";
+            seat: components["schemas"]["Seat"];
         };
         RoomOpened: {
             code: string;
@@ -504,10 +401,6 @@ export interface components {
         };
         /** @enum {unknown} */
         SidiChance: "InTurn" | "UntilNextSpeaks" | "UntilOwnPass";
-        SitRequest: {
-            name: string;
-            seat: components["schemas"]["Seat"];
-        };
         /** @enum {unknown} */
         Speed: "Slow" | "Normal" | "Fast";
         TableScreen: {
@@ -790,7 +683,7 @@ export interface operations {
             };
         };
     };
-    Sit: {
+    DoInRoom: {
         parameters: {
             query?: never;
             header?: never;
@@ -801,419 +694,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SitRequest"];
+                "application/json": components["schemas"]["RoomCommand"];
             };
         };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    Leave: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    GetReady: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadyRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    Answer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnswerRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ClearTable: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClearTableRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ChangePace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Pace"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ChangeListing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ListingRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ChangeRules: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RuleSet"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ChangeLevels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LevelsRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    ClearSeat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                seat: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    StandIn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-                seat: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

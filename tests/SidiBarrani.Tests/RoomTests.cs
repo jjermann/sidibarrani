@@ -508,6 +508,39 @@ public sealed class RoomTests
             .Refusal.ShouldBe(Refusal.NotAllowedNow);
     }
 
+    [TestMethod]
+    public void Command_ShouldDoWhatItSays()
+    {
+        // Arrange
+        Pace fast = new() { Speed = Speed.Fast, ClearByHand = false };
+        AiLevel[] levels = [AiLevel.Beginner, AiLevel.Good, AiLevel.Strong, AiLevel.Strong];
+        Room full = Running().AfterBidding().AfterCards(4);
+        int moment = full.Game!.Moment;
+        (Room Room, RoomCommand Command, Func<Room, bool> IsDone)[] wishes =
+        [
+            (Table(), new Sit("Eva", Dario), room => room.HolderOf(Dario) is { Name: "Eva" }),
+            (Table(), new Leave(), room => room.HolderOf(Anna) is null),
+            (Table(), new GetReady(IsReady: true, RuleSet.House), room => room.IsReady(Anna)),
+            (Table().Ready(Me), new GetReady(IsReady: false, RuleSet.House), room => !room.IsReady(Anna)),
+            (Running(), new GiveAnswer(Answer.Pass.Number, Moment: 0), room => room.Game!.Round.Asked == Beat),
+            (full, new ClearTable(moment), room => !room.HasFullTrick),
+            (full, new ClearTable(moment - 4), room => room.HasFullTrick),
+            (Table(), new ChangePace(fast), room => room.Pace == fast),
+            (Table(), new ChangeListing(IsListed: false), room => !room.IsListed),
+            (Table(), new ChangeRules(RuleSet.Published), room => room.Rules == RuleSet.Published),
+            (Table(), new ChangeLevels(levels), room => room.Levels.SequenceEqual(levels)),
+            (Table().SetPresence(Friend, isPresent: false), new ClearSeat(Beat), room => room.HolderOf(Beat) is null),
+            (Running().SetPresence(Friend, isPresent: false), new StandIn(Beat), room => room.AiOf(Beat) is not null),
+        ];
+
+        // Assert
+        wishes.ShouldAllBe(wish => wish.IsDone(wish.Room.Do(Me, wish.Command)));
+        Refused(Table(), new GetReady(IsReady: true, RuleSet.Published)).ShouldBe(Refusal.TooLate);
+        Refused(Running(), new GiveAnswer(Answer.Pass.Number, Moment: 1)).ShouldBe(Refusal.TooLate);
+
+        static Refusal Refused(Room room, RoomCommand command) => Should.Throw<RefusedException>(() => room.Do(Me, command)).Refusal;
+    }
+
     private static Refusal ReasonAgainst(Room room, Guid person, Seat seat) =>
         Should.Throw<RefusedException>(() => room.Sit(person, "Eva", seat)).Refusal;
 }

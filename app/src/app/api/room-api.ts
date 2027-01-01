@@ -4,26 +4,21 @@ import { TEXTS } from '../texts/texts';
 import { Line } from './line';
 import {
   AiLevel,
-  AnswerRequest,
   CheckedRules,
-  ClearTableRequest,
   CommandRefused,
   Deck,
-  LevelsRequest,
-  ListingRequest,
   OpenRoomRequest,
   Pace,
-  ReadyRequest,
   Refusal,
+  RoomCommand,
   RoomOpened,
   RoomScreen,
   RuleCatalog,
   RulesChange,
   RuleSet,
-  SitRequest,
 } from './types';
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST';
 
 /** What came of a request. */
 export interface Reply<T> {
@@ -51,7 +46,7 @@ export class RoomApi {
 
   /** Opens a table, where this person sits down, and gives its code. */
   public async openRoom(table: OpenRoomRequest): Promise<Reply<string>> {
-    const { value, isRefused }: Reply<RoomOpened> = await this.send('POST', '', table);
+    const { value, isRefused }: Reply<RoomOpened> = await this.request('POST', '/api/rooms', table);
 
     return { value: value?.code ?? null, isRefused };
   }
@@ -68,52 +63,52 @@ export class RoomApi {
   }
 
   public async sit(code: string, name: string, seat: number): Promise<boolean> {
-    return this.do('PUT', `/${code}/me`, { name, seat } satisfies SitRequest);
+    return this.do(code, { do: 'Sit', name, seat });
   }
 
   public async leave(code: string): Promise<boolean> {
-    return this.do('DELETE', `/${code}/me`);
+    return this.do(code, { do: 'Leave' });
   }
 
   /** Ready to play by these rules: if they have just changed, the server refuses. */
   public async getReady(code: string, isReady: boolean, rules: RuleSet): Promise<boolean> {
-    return this.do('PUT', `/${code}/me/ready`, { isReady, rules } satisfies ReadyRequest);
+    return this.do(code, { do: 'GetReady', isReady, rules });
   }
 
   public async answer(code: string, answer: number, moment: number): Promise<boolean> {
-    return this.do('POST', `/${code}/me/answers`, { answer, moment } satisfies AnswerRequest);
+    return this.do(code, { do: 'GiveAnswer', answer, moment });
   }
 
   /** Puts the full trick away that lay there at that moment. */
   public async clearTable(code: string, moment: number): Promise<boolean> {
-    return this.do('POST', `/${code}/table/clear`, { moment } satisfies ClearTableRequest);
+    return this.do(code, { do: 'ClearTable', moment });
   }
 
   public async changePace(code: string, pace: Pace): Promise<boolean> {
-    return this.do('PUT', `/${code}/pace`, pace);
+    return this.do(code, { do: 'ChangePace', pace });
   }
 
   public async changeRules(code: string, rules: RuleSet): Promise<boolean> {
-    return this.do('PUT', `/${code}/rules`, rules);
+    return this.do(code, { do: 'ChangeRules', rules });
   }
 
   /** How well the AIs play, seat by seat. */
   public async changeLevels(code: string, levels: AiLevel[]): Promise<boolean> {
-    return this.do('PUT', `/${code}/levels`, { levels } satisfies LevelsRequest);
+    return this.do(code, { do: 'ChangeLevels', levels });
   }
 
   /** Whether the start page shows the table to everybody. */
   public async changeListing(code: string, isListed: boolean): Promise<boolean> {
-    return this.do('PUT', `/${code}/listing`, { isListed } satisfies ListingRequest);
+    return this.do(code, { do: 'ChangeListing', isListed });
   }
 
   /** Takes somebody off who is no longer there. */
   public async clearSeat(code: string, seat: number): Promise<boolean> {
-    return this.do('DELETE', `/${code}/seats/${seat}`);
+    return this.do(code, { do: 'ClearSeat', seat });
   }
 
   public async standIn(code: string, seat: number): Promise<boolean> {
-    return this.do('POST', `/${code}/seats/${seat}/stand-in`);
+    return this.do(code, { do: 'StandIn', seat });
   }
 
   public async rules(): Promise<RuleCatalog | null> {
@@ -129,12 +124,8 @@ export class RoomApi {
     return (await this.request<Deck[]>('GET', '/api/decks')).value ?? [];
   }
 
-  private async do(method: Method, path: string, body?: object): Promise<boolean> {
-    return (await this.send<true>(method, path, body)).value !== null;
-  }
-
-  private async send<T>(method: Method, path: string, body?: object): Promise<Reply<T>> {
-    return this.request<T>(method, `/api/rooms${path}`, body);
+  private async do(code: string, command: RoomCommand): Promise<boolean> {
+    return (await this.request<true>('POST', `/api/rooms/${code}/commands`, command)).value !== null;
   }
 
   private async request<T>(method: Method, url: string, body?: object): Promise<Reply<T>> {

@@ -16,8 +16,9 @@ of them, and what to settle before going online. This skill does not repeat it; 
 - Evidence first: tests already hold much of it — `ServerTests` (headers, broken requests), `RoomRegistryTests` and `WorkersTests` (the limits),
   `RoomTests`, `ScreenTests` and `GameTests` (what each seat may do and see), every end-to-end flow (the page policy, the cookie). Read them, run
   them when a doubt remains; a gap in them is a finding too.
-- What usually drifts: a command in `RoomEndpoints.cs` that does not go through `Room`, a field in `RoomScreen` that tells more than the seat
-  knows, something new that is written to disk or to a log, a page that loads from elsewhere.
+- What usually drifts: an address in `RoomEndpoints.cs` that changes a table without `Room.Do`, a command there that does not ask what stands
+  against it, a field in `RoomScreen` that tells more than the seat knows, something new that is written to disk or to a log, a page that
+  loads from elsewhere.
 - Stay in this thread. No agent fan-out without telling the user what it costs first.
 - A weakness is reported, not fixed.
 

@@ -300,159 +300,12 @@
         }
       }
     },
-    "/api/rooms/{code}/me": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "Sit",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SitRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "Leave",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/me/ready": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "GetReady",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReadyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/me/answers": {
+    "/api/rooms/{code}/commands": {
       "post": {
         "tags": [
           "Rooms"
         ],
-        "operationId": "Answer",
+        "operationId": "DoInRoom",
         "parameters": [
           {
             "name": "code",
@@ -467,385 +320,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerRequest"
+                "$ref": "#/components/schemas/RoomCommand"
               }
             }
           },
           "required": true
         },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/table/clear": {
-      "post": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ClearTable",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ClearTableRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/pace": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ChangePace",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Pace"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/listing": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ChangeListing",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ListingRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/rules": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ChangeRules",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RuleSet"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/levels": {
-      "put": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ChangeLevels",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LevelsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/seats/{seat}": {
-      "delete": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "ClearSeat",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "seat",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "maximum": 3,
-              "minimum": 0,
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommandRefused"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/rooms/{code}/seats/{seat}/stand-in": {
-      "post": {
-        "tags": [
-          "Rooms"
-        ],
-        "operationId": "StandIn",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "seat",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "maximum": 3,
-              "minimum": 0,
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
         "responses": {
           "204": {
             "description": "No Content"
@@ -898,23 +378,6 @@
           "Barrani",
           "Bid"
         ]
-      },
-      "AnswerRequest": {
-        "required": [
-          "answer",
-          "moment"
-        ],
-        "type": "object",
-        "properties": {
-          "answer": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "moment": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
       },
       "Bid": {
         "required": [
@@ -1003,18 +466,6 @@
           },
           "rules": {
             "$ref": "#/components/schemas/RuleSet"
-          }
-        }
-      },
-      "ClearTableRequest": {
-        "required": [
-          "moment"
-        ],
-        "type": "object",
-        "properties": {
-          "moment": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
@@ -1179,31 +630,6 @@
           }
         }
       },
-      "LevelsRequest": {
-        "required": [
-          "levels"
-        ],
-        "type": "object",
-        "properties": {
-          "levels": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AiLevel"
-            }
-          }
-        }
-      },
-      "ListingRequest": {
-        "required": [
-          "isListed"
-        ],
-        "type": "object",
-        "properties": {
-          "isListed": {
-            "type": "boolean"
-          }
-        }
-      },
       "Multiplies": {
         "enum": [
           "WholeResult",
@@ -1304,21 +730,6 @@
           "PlayCard"
         ]
       },
-      "ReadyRequest": {
-        "required": [
-          "isReady",
-          "rules"
-        ],
-        "type": "object",
-        "properties": {
-          "isReady": {
-            "type": "boolean"
-          },
-          "rules": {
-            "$ref": "#/components/schemas/RuleSet"
-          }
-        }
-      },
       "Refusal": {
         "enum": [
           "RoomNotFound",
@@ -1377,6 +788,272 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "RoomCommand": {
+        "type": "object",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/RoomCommandSit"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandLeave"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandGetReady"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandGiveAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandClearTable"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandChangePace"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandChangeListing"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandChangeRules"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandChangeLevels"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandClearSeat"
+          },
+          {
+            "$ref": "#/components/schemas/RoomCommandStandIn"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "do",
+          "mapping": {
+            "Sit": "#/components/schemas/RoomCommandSit",
+            "Leave": "#/components/schemas/RoomCommandLeave",
+            "GetReady": "#/components/schemas/RoomCommandGetReady",
+            "GiveAnswer": "#/components/schemas/RoomCommandGiveAnswer",
+            "ClearTable": "#/components/schemas/RoomCommandClearTable",
+            "ChangePace": "#/components/schemas/RoomCommandChangePace",
+            "ChangeListing": "#/components/schemas/RoomCommandChangeListing",
+            "ChangeRules": "#/components/schemas/RoomCommandChangeRules",
+            "ChangeLevels": "#/components/schemas/RoomCommandChangeLevels",
+            "ClearSeat": "#/components/schemas/RoomCommandClearSeat",
+            "StandIn": "#/components/schemas/RoomCommandStandIn"
+          }
+        }
+      },
+      "RoomCommandChangeLevels": {
+        "required": [
+          "do",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ChangeLevels"
+            ],
+            "type": "string"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiLevel"
+            }
+          }
+        }
+      },
+      "RoomCommandChangeListing": {
+        "required": [
+          "do",
+          "isListed"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ChangeListing"
+            ],
+            "type": "string"
+          },
+          "isListed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RoomCommandChangePace": {
+        "required": [
+          "do",
+          "pace"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ChangePace"
+            ],
+            "type": "string"
+          },
+          "pace": {
+            "$ref": "#/components/schemas/Pace"
+          }
+        }
+      },
+      "RoomCommandChangeRules": {
+        "required": [
+          "do",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ChangeRules"
+            ],
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RuleSet"
+          }
+        }
+      },
+      "RoomCommandClearSeat": {
+        "required": [
+          "do",
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ClearSeat"
+            ],
+            "type": "string"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/Seat"
+          }
+        }
+      },
+      "RoomCommandClearTable": {
+        "required": [
+          "do",
+          "moment"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "ClearTable"
+            ],
+            "type": "string"
+          },
+          "moment": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoomCommandGetReady": {
+        "required": [
+          "do",
+          "isReady",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "GetReady"
+            ],
+            "type": "string"
+          },
+          "isReady": {
+            "type": "boolean"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RuleSet"
+          }
+        }
+      },
+      "RoomCommandGiveAnswer": {
+        "required": [
+          "do",
+          "answer",
+          "moment"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "GiveAnswer"
+            ],
+            "type": "string"
+          },
+          "answer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "moment": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RoomCommandLeave": {
+        "required": [
+          "do"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "Leave"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "RoomCommandSit": {
+        "required": [
+          "do",
+          "name",
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "Sit"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/Seat"
+          }
+        }
+      },
+      "RoomCommandStandIn": {
+        "required": [
+          "do",
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
+          "do": {
+            "enum": [
+              "StandIn"
+            ],
+            "type": "string"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/Seat"
           }
         }
       },
@@ -1785,21 +1462,6 @@
           "UntilNextSpeaks",
           "UntilOwnPass"
         ]
-      },
-      "SitRequest": {
-        "required": [
-          "name",
-          "seat"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "seat": {
-            "$ref": "#/components/schemas/Seat"
-          }
-        }
       },
       "Speed": {
         "enum": [

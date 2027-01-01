@@ -40,11 +40,9 @@ with two halves behind one address. Nothing has to be installed, and a game with
 /       with friends    always fresh from the server, without a service worker, so never older than the server
 ```
 
-1. **One list of commands** (`RoomCommand`, closed, so the compiler knows all), one address `POST /api/rooms/{code}/commands`, and the page
-   passes on the same JSON. Today `RoomEndpoints` and `PageServer` list the same ones twice, and only a test notices a forgotten one.
-2. **Nothing reads any more what older versions left,** neither games nor settings. What stays: an installed app finds the next version by itself,
+1. **Nothing reads any more what older versions left,** neither games nor settings. What stays: an installed app finds the next version by itself,
    and nothing that an older version left ever keeps the app from starting.
-3. **A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
+2. **A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
    there is a server at its address; where there is none, friends are grey as today. Each half looks only after its own table: today both ask
    for the codes of both, do not find the other one's and forget it. One end-to-end flow goes through both halves.
 

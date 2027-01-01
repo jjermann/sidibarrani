@@ -119,31 +119,28 @@ public sealed class ServerTests
     }
 
     [TestMethod]
-    [DataRow("PUT", "me", """{ "name": "Anna", "seat": 7 }""", HttpStatusCode.BadRequest, "there is no seat 7")]
-    [DataRow("PUT", "me", """{ "seat": 1 }""", HttpStatusCode.BadRequest, "the name is missing")]
-    [DataRow("PUT", "rules", """{ "doubling": 17 }""", HttpStatusCode.BadRequest, "17 is no choice")]
-    [DataRow("PUT", "levels", """{ "levels": ["Genius"] }""", HttpStatusCode.BadRequest, "there is no such level")]
+    [DataRow("""{ "do": "Sit", "name": "Anna", "seat": 7 }""", HttpStatusCode.BadRequest, "there is no seat 7")]
+    [DataRow("""{ "do": "Sit", "seat": 1 }""", HttpStatusCode.BadRequest, "the name is missing")]
+    [DataRow("""{ "do": "ChangeRules", "rules": { "doubling": 17 } }""", HttpStatusCode.BadRequest, "17 is no choice")]
+    [DataRow("""{ "do": "ChangeLevels", "levels": ["Genius"] }""", HttpStatusCode.BadRequest, "there is no such level")]
+    [DataRow("""{ "do": "Fly" }""", HttpStatusCode.BadRequest, "there is no such command")]
+    [DataRow("null", HttpStatusCode.BadRequest, "it is none at all")]
+    [DataRow("""{ "seat": 1 }""", HttpStatusCode.BadRequest, "it does not say what to do")]
+    [DataRow("""{ "seat": 1, "do": "StandIn" }""", HttpStatusCode.Conflict, "it is understood in any order, but nobody is away")]
     [DataRow(
-        "POST",
-        "me/answers",
-        """{ "answer": 5, "moment": 0 }""",
+        """{ "do": "GiveAnswer", "answer": 5, "moment": 0 }""",
         HttpStatusCode.Conflict,
         "a card during the bidding is against the rules")]
-    [DataRow("POST", "me/answers", """{ "answer": 99999, "moment": 0 }""", HttpStatusCode.Conflict, "there is no such answer")]
-    public async Task Server_WhenSomebodySendsWhatTheAppNeverWould_ShouldRefuseIt(
-        string method,
-        string path,
-        string body,
-        HttpStatusCode expected,
-        string why)
+    [DataRow("""{ "do": "GiveAnswer", "answer": 99999, "moment": 0 }""", HttpStatusCode.Conflict, "there is no such answer")]
+    public async Task Server_WhenSomebodySendsWhatTheAppNeverWould_ShouldRefuseIt(string body, HttpStatusCode expected, string why)
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
-        using HttpRequestMessage request = new(new HttpMethod(method), $"{await PlayAlone(client)}/{path}")
-        { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        Uri commands = new($"{await PlayAlone(client)}/commands", UriKind.Relative);
+        using StringContent content = new(body, Encoding.UTF8, "application/json");
 
         // Act
-        HttpResponseMessage response = await client.SendAsync(request);
+        HttpResponseMessage response = await client.PostAsync(commands, content);
 
         // Assert
         response.StatusCode.ShouldBe(expected, why);
@@ -161,7 +158,9 @@ public sealed class ServerTests
         using HttpClient client = real.CreateClient();
 
         // Act
-        HttpResponseMessage response = await client.PutAsJsonAsync("/api/rooms/NOROOM/me", new { name = new string('a', length), seat = 0 });
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/rooms/NOROOM/commands",
+            new { @do = "Sit", name = new string('a', length), seat = 0 });
 
         // Assert
         response.StatusCode.ShouldBe(expected, why);
@@ -191,13 +190,15 @@ public sealed class ServerTests
 
             if (table is not null && (bool)table["isTrickFull"]!)
             {
-                await client.PostAsJsonAsync($"{room}/table/clear", new { moment = (int)table["moment"]! });
+                await client.PostAsJsonAsync($"{room}/commands", new { @do = "ClearTable", moment = (int)table["moment"]! });
             }
             else if (table is not null && result is null && (bool)table["isMyTurn"]!)
             {
                 JsonNode? answer = table["pass"] ?? table["nothing"]
                     ?? table["hand"]!.AsArray().Select(card => card!["answer"]).First(number => number is not null);
-                await client.PostAsJsonAsync($"{room}/me/answers", new { answer = (int)answer!, moment = (int)table["moment"]! });
+                await client.PostAsJsonAsync(
+                    $"{room}/commands",
+                    new { @do = "GiveAnswer", answer = (int)answer!, moment = (int)table["moment"]! });
             }
         }
 

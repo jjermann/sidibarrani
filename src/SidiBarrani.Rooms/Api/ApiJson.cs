@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace SidiBarrani.Rooms.Api;
 
@@ -15,7 +16,18 @@ public static class ApiJson
         options.RespectNullableAnnotations = true;
         options.RespectRequiredConstructorParameters = true;
         options.NumberHandling = JsonNumberHandling.Strict;
+        options.AllowOutOfOrderMetadataProperties = true;
+        options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver()).WithAddedModifier(RefuseNamelessCommand);
 
         return options;
+    }
+
+    // Without this the serializer takes a command that does not say what to do for a mistake in our code, and not in the request.
+    private static void RefuseNamelessCommand(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(RoomCommand))
+        {
+            type.CreateObject = () => throw new JsonException("A command says what to do.");
+        }
     }
 }

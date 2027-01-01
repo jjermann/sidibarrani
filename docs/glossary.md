@@ -29,6 +29,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | Sidi, Barrani | `Sidi`, `Barrani`; both: `Doubling` | Doubling by the opponents, redoubling by the bidding team |
 | | call | What everybody hears in the bidding: a bid, a pass, a Sidi, a Barrani |
 | | `Answer` | Anything a seat can say or play, as a number: a call, "nothing" or a card |
+| | command, `RoomCommand` | Anything a person can do at a table: sit down, answer, change a setting, leave |
 | Stich | `Trick` | Four cards; it is *full* until somebody puts it away ("wegräumen") |
 | ausspielen | to lead, `PlaysFirst` | Playing the first card of a trick, or of the round |
 | Match, General | `Match`, `General` | All nine tricks by one team (257), by one player alone (500) |

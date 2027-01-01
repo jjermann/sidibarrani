@@ -75,10 +75,15 @@ describe('LineInPage', () => {
     { answer: '204', status: 204, text: '' },
     { answer: '409{"refusal":"TooLate"}', status: 409, text: '{"refusal":"TooLate"}' },
   ])('should give the answer $answer of the tables like a server', async ({ answer, status, text }) => {
-    const response: Promise<Response> = line().request('/api/rooms/ABC234/me', { method: 'PUT', body: '{"seat":1}' });
+    const response: Promise<Response> = line().request('/api/rooms/ABC234/commands', { method: 'POST', body: '{"do":"Leave"}' });
     started[0]!.answer(answer);
 
-    expect(started[0]!.heard.at(-1)).toMatchObject({ kind: 'request', method: 'PUT', path: '/api/rooms/ABC234/me', body: '{"seat":1}' });
+    expect(started[0]!.heard.at(-1)).toMatchObject({
+      kind: 'request',
+      method: 'POST',
+      path: '/api/rooms/ABC234/commands',
+      body: '{"do":"Leave"}',
+    });
     expect((await response).status).toBe(status);
     expect(await (await response).text()).toBe(text);
   });

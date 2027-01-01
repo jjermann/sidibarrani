@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
 using SidiBarrani.Rooms.Screens;
@@ -59,17 +58,3 @@ public sealed record RulesChange(RuleSet Before, RuleSet After)
 
 /// <summary>Rules that are possible, and what they are called.</summary>
 public sealed record CheckedRules(RulePreset Preset, RuleSet Rules);
-
-/// <summary>For every seat how well its AI plays.</summary>
-public sealed record LevelsRequest(IReadOnlyList<AiLevel> Levels);
-
-public sealed record SitRequest(string Name, Seat Seat);
-
-/// <summary>Names the rules that somebody agrees to: they may have changed a moment before.</summary>
-public sealed record ReadyRequest(bool IsReady, RuleSet Rules);
-
-public sealed record AnswerRequest(int Answer, int Moment);
-
-public sealed record ClearTableRequest(int Moment);
-
-public sealed record ListingRequest(bool IsListed);

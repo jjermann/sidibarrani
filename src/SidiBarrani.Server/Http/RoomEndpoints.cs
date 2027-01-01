@@ -1,11 +1,7 @@
-using System;
 using System.Threading;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using SidiBarrani.Game.Rounds;
-using SidiBarrani.Game.Rules;
 using SidiBarrani.Rooms;
 using SidiBarrani.Rooms.Api;
 
@@ -34,37 +30,14 @@ public static class RoomEndpoints
             room.MapGet("/", (string code, Person me, RoomRegistry registry) => registry.Find(code).ScreenFor(me.Id)).WithName("GetRoom");
             room.MapGet("/stream", (string code, Person me, RoomRegistry registry, CancellationToken ct) =>
                 TypedResults.ServerSentEvents(registry.Find(code).Watch(me.Id, ct))).WithName("WatchRoom");
-            room.MapPut("/me", (string code, Person me, SitRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.Sit(me.Id, request.Name, request.Seat))).WithName("Sit");
-            room.MapDelete("/me", (string code, Person me, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.Leave(me.Id))).WithName("Leave");
-            room.MapPut("/me/ready", (string code, Person me, ReadyRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.GetReady(me.Id, request.IsReady, request.Rules))).WithName("GetReady");
-            room.MapPost("/me/answers", (string code, Person me, AnswerRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.Answer(me.Id, new Answer(request.Answer), request.Moment))).WithName("Answer");
-            room.MapPost("/table/clear", (string code, Person me, ClearTableRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.ClearTable(me.Id, request.Moment))).WithName("ClearTable");
-            room.MapPut("/pace", (string code, Person me, Pace pace, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.ChangePace(me.Id, pace))).WithName("ChangePace");
-            room.MapPut("/listing", (string code, Person me, ListingRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.ChangeListing(me.Id, request.IsListed))).WithName("ChangeListing");
-            room.MapPut("/rules", (string code, Person me, RuleSet rules, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.Agree(me.Id, rules))).WithName("ChangeRules");
-            room.MapPut("/levels", (string code, Person me, LevelsRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.ChangeLevels(me.Id, request.Levels))).WithName("ChangeLevels");
-            room.MapDelete("/seats/{seat:int:range(0,3)}", (string code, int seat, Person me, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.Clear(me.Id, new Seat(seat)))).WithName("ClearSeat");
-            room.MapPost("/seats/{seat:int:range(0,3)}/stand-in", (string code, int seat, Person me, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.StandIn(me.Id, new Seat(seat)))).WithName("StandIn");
+            room.MapPost("/commands", (string code, Person me, RoomCommand command, RoomRegistry registry) =>
+            {
+                registry.Find(code).ExecuteFor(me.Id, current => current.Do(me.Id, command));
+
+                return TypedResults.NoContent();
+            }).WithName("DoInRoom");
         }
     }
 
     public static ProducesResponseTypeMetadata Refused(int status) => new(status, typeof(CommandRefused), ["application/json"]);
-
-    private static NoContent Do(RoomRegistry registry, string code, Person me, Func<Room, Room> command)
-    {
-        registry.Find(code).ExecuteFor(me.Id, command);
-
-        return TypedResults.NoContent();
-    }
 }

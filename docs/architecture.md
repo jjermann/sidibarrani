@@ -127,8 +127,9 @@ somebody who only opens the page.
 **Between browser and server** this takes two plain web techniques, described in one OpenAPI document from which the types
 of the app are generated:
 
-- **Commands** are HTTP requests: open a table, take a seat, change a setting, answer. They return nothing but success or
-  the reason for a refusal. The reasons are part of the description: a new one does not build in the app before it has its words.
+- **Commands** are HTTP requests. Opening a table gives back its code. Everything that can be done at it is one closed list with one address
+  (`RoomCommand`): take a seat, change a setting, answer. A new one does not build before `Room.Do` carries it out. They return nothing but
+  success or the reason for a refusal. The reasons are part of the description: a new one does not build in the app before it has its words.
 - **Views** come over one open stream per person (server-sent events). The browser reconnects by itself.
 
 Every answer names the **moment** it was meant for (a number that changes with every bid and card). If someone calls Sidi
@@ -202,9 +203,9 @@ agree again.
 ## Alone on the device
 
 The version for the phone needs no server: `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule,
-level and deck. `PageServer` takes the same commands as `RoomEndpoints`, and a test holds the two together; `LineInPage` stands where the
-network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with friends. What a page has to take care of
-and a server does not:
+level and deck. `PageServer` takes the same requests as `RoomEndpoints`, with the same list of commands, and a test checks that it answers the
+same; `LineInPage` stands where the network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with
+friends. What a page has to take care of and a server does not:
 
 | | |
 | --- | --- |
@@ -267,7 +268,8 @@ Each question is answered at the lowest level that can answer it.
   10 to 15 % of the connections need a relay anyway, and the host's browser would know all cards.
 - **Alone and without internet** the same C# runs inside the page: rooms, rules, AI and screens. That is why `Rooms` is a library of its own,
   without ASP.NET, and what a browser cannot do does not build there. Rejected: a second program for phones, which would be a second game to keep
-  right; and compiling the files of the server once more for the page.
+  right; and compiling the files of the server once more for the page, with the commands listed on either side, where only a test notices a
+  forgotten one.
 - **No database.** Rooms live in memory; a restart ends them.
 - **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Rooms` send codes, never sentences.
 - **The QR code** of a link is drawn by 140 lines of our own (`qr-code.ts`): only what a link needs. A library would ship with the app for

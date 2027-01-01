@@ -29,6 +29,8 @@ namespace SidiBarrani.Tests;
 [TestClass]
 public sealed class PageServerTests
 {
+    private const string Command = "POST /api/rooms/{code}/commands";
+
     /// <summary>
     /// No commands: what is a stream there is <see cref="PageServer.Watch"/>, the list is for friends, and the decks are files.
     /// </summary>
@@ -51,27 +53,27 @@ public sealed class PageServerTests
         new Pace { Speed = Speed.Slow });
 
     /// <summary>Everything the app can want from a table.</summary>
-    private static readonly (string Command, object? Body)[] Commands =
+    private static readonly (string Request, object? Body)[] Commands =
     [
         ("GET /api/rooms/{code}", null),
-        ("PUT /api/rooms/{code}/me", new { name = "Anna", seat = 1 }),
-        ("PUT /api/rooms/{code}/pace", new { speed = "Fast", clearByHand = false }),
-        ("PUT /api/rooms/{code}/listing", new { isListed = true }),
-        ("PUT /api/rooms/{code}/rules", RuleSet.House with { BidStep = 5 }),
-        ("PUT /api/rooms/{code}/rules", RuleSet.Published),
-        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Strong", "Beginner", "Good", "Strong" } }),
-        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Strong" } }),
-        ("PUT /api/rooms/{code}/levels", new { levels = new[] { "Genius" } }),
-        ("DELETE /api/rooms/{code}/seats/{seat}", null),
-        ("POST /api/rooms/{code}/seats/{seat}/stand-in", null),
-        ("POST /api/rooms/{code}/me/answers", new { answer = 36, moment = 99 }),
-        ("POST /api/rooms/{code}/table/clear", new { moment = 99 }),
-        ("PUT /api/rooms/{code}/me/ready", new { isReady = true, rules = RuleSet.House }),
-        ("PUT /api/rooms/{code}/me/ready", new { isReady = false, rules = RuleSet.Published }),
+        (Command, new { @do = "Sit", name = "Anna", seat = 1 }),
+        (Command, new { @do = "ChangePace", pace = new { speed = "Fast", clearByHand = false } }),
+        (Command, new { @do = "ChangeListing", isListed = true }),
+        (Command, new { @do = "ChangeRules", rules = RuleSet.House with { BidStep = 5 } }),
+        (Command, new { @do = "ChangeRules", rules = RuleSet.Published }),
+        (Command, new { @do = "ChangeLevels", levels = new[] { "Strong", "Beginner", "Good", "Strong" } }),
+        (Command, new { @do = "ChangeLevels", levels = new[] { "Strong" } }),
+        (Command, new { @do = "ChangeLevels", levels = new[] { "Genius" } }),
+        (Command, new { @do = "ClearSeat", seat = 2 }),
+        (Command, new { @do = "StandIn", seat = 2 }),
+        (Command, new { @do = "GiveAnswer", answer = 36, moment = 99 }),
+        (Command, new { @do = "ClearTable", moment = 99 }),
+        (Command, new { @do = "GetReady", isReady = true, rules = RuleSet.House }),
+        (Command, new { @do = "GetReady", isReady = false, rules = RuleSet.Published }),
     ];
 
     /// <summary>One person uses all of it: before a game, during one, and after having left.</summary>
-    private static readonly (string Command, object? Body)[] Visit =
+    private static readonly (string Request, object? Body)[] Visit =
     [
         ("GET /api/rules", null),
         ("POST /api/rules/check", new { before = RuleSet.House, after = RuleSet.House with { MatchBonus = false } }),
@@ -82,9 +84,9 @@ public sealed class PageServerTests
         ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 17 } }),
         ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 500 } }),
         .. Commands,
-        ("PUT /api/rooms/{code}/me/ready", new { isReady = true, rules = RuleSet.Published }),
+        (Command, new { @do = "GetReady", isReady = true, rules = RuleSet.Published }),
         .. Commands,
-        ("DELETE /api/rooms/{code}/me", null),
+        (Command, new { @do = "Leave" }),
         .. Commands,
         ("POST /api/rooms", TableAlone with { IsReady = true }),
         .. Commands,
@@ -195,16 +197,35 @@ public sealed class PageServerTests
 
         // Act
         JsonNode description = (await server.GetFromJsonAsync<JsonNode>("/openapi/v1.json"))!;
-        string[] commands =
+        JsonObject commands = description["components"]!["schemas"]![nameof(RoomCommand)]!["discriminator"]!["mapping"]!.AsObject();
+        string[] offered =
         [
             .. from path in description["paths"]!.AsObject()
                from method in path.Value!.AsObject()
-               select $"{method.Key.ToUpperInvariant()} {path.Key}",
+               let request = $"{method.Key.ToUpperInvariant()} {path.Key}"
+               from wish in request == Command ? commands.Select(command => $"{request} {command.Key}") : [request]
+               select wish,
         ];
 
         // Assert
-        commands.Except(OtherwiseInThePage)
-            .ShouldBe(Visit.Select(step => step.Command).Distinct(), ignoreOrder: true, "or the page could lack it, and nobody would notice");
+        offered.Except(OtherwiseInThePage)
+            .ShouldBe(Visit.Select(WishOf).Distinct(), ignoreOrder: true, "or the page could lack it, and nobody would notice");
+    }
+
+    [TestMethod]
+    [DataRow("""{ "do": "Fly" }""", "there is no such command")]
+    [DataRow("null", "it is none at all")]
+    [DataRow("""{ "seat": 1 }""", "it does not say what to do")]
+    public void Page_WhenACommandIsNotOne_ShouldRefuseItLikeTheServer(string body, string why)
+    {
+        // Arrange
+        PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+
+        // Act
+        (int status, _) = page.Send("POST", "/api/rooms/NOROOM/commands", body);
+
+        // Assert
+        status.ShouldBe((int)HttpStatusCode.BadRequest, why);
     }
 
     [TestMethod]
@@ -219,6 +240,7 @@ public sealed class PageServerTests
         string opened = page.Send("POST", "/api/rooms", JsonSerializer.Serialize(withoutThinking, ApiJson.Options)).Body;
         string code = JsonNode.Parse(opened)!["code"]!.GetValue<string>();
         string room = $"/api/rooms/{code}";
+        string commands = $"{room}/commands";
         await using IAsyncEnumerator<(string Screen, string? Room)> screens =
             page.Watch(code, CancellationToken.None).GetAsyncEnumerator();
 
@@ -227,20 +249,20 @@ public sealed class PageServerTests
         {
             if ((bool)table["isTrickFull"]!)
             {
-                page.Send("POST", $"{room}/table/clear", $$"""{ "moment": {{table["moment"]}} }""").Status.ShouldBe(204);
+                page.Send("POST", commands, $$"""{ "do": "ClearTable", "moment": {{table["moment"]}} }""").Status.ShouldBe(204);
             }
             else if ((bool)table["isMyTurn"]!)
             {
                 JsonNode? answer = table["pass"] ?? table["nothing"]
                     ?? table["hand"]!.AsArray().Select(card => card!["answer"]).First(number => number is not null);
-                page.Send("POST", $"{room}/me/answers", $$"""{ "answer": {{answer}}, "moment": {{table["moment"]}} }""");
+                page.Send("POST", commands, $$"""{ "do": "GiveAnswer", "answer": {{answer}}, "moment": {{table["moment"]}} }""");
             }
         }
 
         PageServer nextVisit = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
         nextVisit.Restore(screens.Current.Room!);
         string result = screens.Current.Screen;
-        page.Send("DELETE", $"{room}/me", "").Status.ShouldBe(204);
+        page.Send("POST", commands, """{ "do": "Leave" }""").Status.ShouldBe(204);
         await screens.MoveNextAsync();
 
         // Assert
@@ -345,21 +367,26 @@ public sealed class PageServerTests
             text => text.ShouldContain("no answer"));
     }
 
+    // At a table the address alone does not say what somebody wants.
+    private static string WishOf((string Request, object? Body) step) =>
+        JsonSerializer.SerializeToNode(step.Body)?["do"] is { } command ? $"{step.Request} {command}" : step.Request;
+
     // The answer to every command and then the whole table, without what chance decides: the code, the names of the AIs and the cards.
     private static async Task<string[]> Visited(Func<string, string, string, Task<(int Status, string Body)>> send)
     {
         List<string> answers = [];
         string code = "NOROOM";
 
-        foreach ((string command, object? body) in Visit)
+        foreach ((string request, object? body) in Visit)
         {
-            string[] parts = command.Split(' ');
-            string path = parts[1].Replace("{code}", code, StringComparison.Ordinal).Replace("{seat}", "2", StringComparison.Ordinal);
+            string[] parts = request.Split(' ');
+            string path = parts[1].Replace("{code}", code, StringComparison.Ordinal);
             (int status, string answer) = await send(parts[0], path, body is null ? "" : JsonSerializer.Serialize(body, ApiJson.Options));
             code = status == 200 && JsonNode.Parse(answer) is JsonObject { Count: 1 } opened ? opened["code"]!.GetValue<string>() : code;
             (_, string table) = await send("GET", $"/api/rooms/{code}", "");
             string said = status == (int)HttpStatusCode.BadRequest ? "not understood, in the server's own words" : WithoutChance(answer);
-            answers.Add($"{command}: {status} {said} {WithoutChance(table)}".Replace(code, "CODE", StringComparison.Ordinal));
+            string wish = WishOf((request, body));
+            answers.Add($"{wish}: {status} {said} {WithoutChance(table)}".Replace(code, "CODE", StringComparison.Ordinal));
         }
 
         return [.. answers];
