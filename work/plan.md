@@ -115,7 +115,9 @@ of the others (nothing measurable).
 
 ## Open with the maintainer
 
-- **The picture rights of `french-jass`:** another session looks for a free version. The pictures also lie in the public repository since 2018.
+- **The old card pictures leave the history,** in all branches, also those of 2018 and 2019 with two backgrounds of unknown origin: once the
+  branches above are in `develop`, in one go. Their fingerprints are in `artifacts/old-picture-ids.txt`, a copy of the pictures is with the
+  maintainer. Then a push of every branch, which needs a word from the maintainer; and GitHub keeps old commits for a while.
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.
 - **Sidi among people:** whoever is faster wins. To be tried with two people.

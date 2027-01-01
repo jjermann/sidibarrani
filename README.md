@@ -34,3 +34,10 @@ needs Docker, and once `npx playwright install chromium webkit` in `app/`.
 | [work/plan.md](work/plan.md) | What comes next, and what is still open? |
 
 The documents are for everybody. Only [CLAUDE.md](CLAUDE.md) and the skills in `.claude/` are instructions for the AI that helps to build this.
+
+## Pictures and licences
+
+- **Französische Jasskarten** (`decks/french-jass`): made for this app after the French-Swiss pattern of the 19th century, the figures with the help
+  of an image AI.
+- **Französische Karten (Bellot)** (`decks/french-bellot`): [SVG-cards](https://github.com/htdebeer/SVG-cards) by David Bellot, LGPL 2.1, converted
+  to WebP.

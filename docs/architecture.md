@@ -226,7 +226,8 @@ and suit into the corner:
 
 A new deck is a new folder and needs no code; the server lists what it finds. The folder name starts with the suits:
 `french-jass`, the classic Swiss picture and the default, and `french-bellot`, a free deck with French court cards; later
-`swiss-…`. A folder ending in `.local` stays out of git.
+`swiss-…`. A folder ending in `.local` stays out of git. Everything in `decks/` is served; what the pictures of `french-jass` are made from lies in
+`art/french-jass`.
 
 ### Training in C#
 
