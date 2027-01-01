@@ -4,7 +4,7 @@
     "http": {
       "commandName": "Project",
       "applicationUrl": "http://localhost:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "Rooms__KeptRounds": "../../artifacts/rounds" }
     }
   }
 }

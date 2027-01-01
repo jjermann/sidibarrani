@@ -137,7 +137,8 @@ and written down by the rules of the table.
 
 A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. A seat is held by a person or an AI, or
 is empty. The server keeps the rooms in use, puts one change after the other and sends the views. The log of a game (settings,
-dealt cards, answers) is enough to repeat it.
+dealt cards, answers) is enough to repeat it. Where the setting `Rooms:KeptRounds` names a folder, every finished round is written there, to
+look later at what an AI did; only the start profile for development does that (`artifacts/rounds`).
 
 **A full trick lies on the table until somebody puts it away.** There is one table: whoever does it does it for all, and
 the last trick can be looked at again at any time. A person who leads the next trick clears the table with that; an AI waits.

@@ -28,6 +28,8 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
     private ILogger<RoomHost> Logger { get; } = logger;
 
+    private RoundLog? Log { get; } = options.Value.KeptRounds is { } folder ? new RoundLog(folder, time) : null;
+
     public RoomHost Open(bool isListed)
     {
         while (true)
@@ -74,6 +76,8 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
     private void OnChange(Room before, Room after)
     {
+        Log?.Note(before, after);
+
         if (before.IsListed || after.IsListed)
         {
             lists.Send(_ => List());

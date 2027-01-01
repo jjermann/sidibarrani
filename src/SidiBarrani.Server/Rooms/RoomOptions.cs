@@ -2,7 +2,7 @@ using System;
 
 namespace SidiBarrani.Server.Rooms;
 
-/// <summary>Everything that takes time, at normal speed. The game itself knows no clock.</summary>
+/// <summary>Everything that takes time, at normal speed: the game itself knows no clock. And whether finished rounds are kept.</summary>
 public sealed class RoomOptions
 {
     /// <summary>How long an AI waits before it answers, however long it thought: its pace tells nothing.</summary>
@@ -22,6 +22,9 @@ public sealed class RoomOptions
 
     /// <summary>How long a room stays when nobody is there.</summary>
     public required TimeSpan EmptyRoomLife { get; init; }
+
+    /// <summary>The folder for finished rounds, so that one can look later at what the AIs did; null keeps none.</summary>
+    public string? KeptRounds { get; init; }
 
     /// <summary>Binding leaves out what is missing without a word, and then rooms would vanish at once.</summary>
     public bool IsComplete => Patience > TimeSpan.Zero && AwayAfter > TimeSpan.Zero && EmptyRoomLife > TimeSpan.Zero;
