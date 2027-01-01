@@ -154,9 +154,10 @@ public sealed class ServerTests
     [DataRow(16_384, HttpStatusCode.RequestEntityTooLarge, "no command is as long as that")]
     public async Task Server_WhenARequestIsTooLong_ShouldNotReadIt(int length, HttpStatusCode expected, string why)
     {
-        // Arrange: the limit belongs to the real web server, which the other tests do without
-        await using WebApplicationFactory<Program> real = new();
-        real.UseKestrel(port: 0);
+        // Arrange: the limit belongs to the real web server, which the other tests do without. It gets its port with the settings, because
+        // UseKestrel would set it while the server may already be starting, and then fails.
+        await using WebApplicationFactory<Program> real = Factory.WithWebHostBuilder(host => host.UseSetting("urls", "http://127.0.0.1:0"));
+        real.UseKestrel();
         using HttpClient client = real.CreateClient();
 
         // Act
