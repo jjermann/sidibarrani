@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8">
+    <title>Sidi Barrani: Jass mit Bieten, für Handy und Computer</title>
+    <meta name="description" content="Der Schweizer Jass mit Bieten, allein gegen drei KI-Spieler. Auch ohne Internet.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#17523c" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f3024" media="(prefers-color-scheme: dark)">
+
+    <!-- What WhatsApp and others show of a link. They only take absolute addresses. -->
+    <link rel="canonical" href="https://jjermann.github.io/sidibarrani/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_CH">
+    <meta property="og:url" content="https://jjermann.github.io/sidibarrani/">
+    <meta property="og:title" content="Sidi Barrani">
+    <meta property="og:description" content="Der Schweizer Jass mit Bieten, allein gegen drei KI-Spieler. Auch ohne Internet.">
+    <meta name="robots" content="noindex">
+    <meta property="og:image" content="https://jjermann.github.io/sidibarrani/pictures/preview.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ein Jasstisch von oben: drei Hände liegen verdeckt am Rand, die vierte offen vor dir.">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- The manifest of the app itself: whoever installs from here gets the same app as from there, and it starts in app/. -->
+    <link rel="manifest" href="app/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="app/icon.svg">
+    <link rel="apple-touch-icon" href="app/icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Sidi Barrani">
+
+    <link rel="preload" href="lettering.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script src="page.js" defer></script>
+  </head>
+  <body>
+    <!-- Drawn once, used where a button of a browser is meant. -->
+    <svg class="drawings">
+      <symbol id="share" viewBox="0 0 24 24"><path d="M8 9H5.500v11.500h13V9H16M12 14.500V3M8.500 6.200 12 2.800l3.500 3.400"/></symbol>
+      <symbol id="dots" viewBox="0 0 24 24"><path class="dots" d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+      <symbol id="dots-flat" viewBox="0 0 24 24"><path class="dots" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+      <symbol id="lines" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5.500 3.500h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM12 8v8M8 12h8"/></symbol>
+      <symbol id="install-chrome" viewBox="0 0 24 24"><path d="M12 4.500H4.500v12h15V12M8 20h8M17 3v7M13.800 7.200 17 10.400l3.200-3.200"/></symbol>
+      <symbol id="install-edge" viewBox="0 0 24 24"><path d="M4 12h16v8H4V4h8v16M17.500 3v6M14.500 6h6"/></symbol>
+      <symbol id="hearts" viewBox="0 0 32 32"><path d="M16 28C6 20 3 15 3 10.500A6.500 6.500 0 0 1 16 8a6.500 6.500 0 0 1 13 2.500C29 15 26 20 16 28Z"/></symbol>
+    </svg>
+
+    <header class="table">
+      <div class="hand hand--top" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hand hand--left" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hand hand--right" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="welcome">
+        <h1>Sidi Barrani</h1>
+        <p class="lead">Der Schweizer Jass mit Bieten</p>
+        <p class="actions">
+          <a class="button button--gold" href="#installieren" data-install>Installieren</a>
+          <a class="button" href="app/">Im Browser spielen</a>
+        </p>
+        <p class="soft">Auch ohne Internet</p>
+      </div>
+
+      <!-- Whoever reaches for the cards wants to play; for the keyboard there is the button above. -->
+      <a class="hand hand--mine" href="app/" aria-hidden="true" tabindex="-1">
+        <img src="pictures/diamonds-7.webp" width="240" height="375" alt="">
+        <img src="pictures/diamonds-10.webp" width="240" height="375" alt="">
+        <img src="pictures/diamonds-king.webp" width="240" height="375" alt="">
+        <img src="pictures/clubs-8.webp" width="240" height="375" alt="">
+        <img src="pictures/clubs-queen.webp" width="240" height="375" alt="">
+        <img src="pictures/hearts-6.webp" width="240" height="375" alt="">
+        <img src="pictures/hearts-9.webp" width="240" height="375" alt="">
+        <img src="pictures/hearts-ace.webp" width="240" height="375" alt="">
+        <img src="pictures/hearts-jack.webp" width="320" height="500" alt="">
+      </a>
+    </header>
+
+    <main>
+      <section class="install" id="installieren" aria-labelledby="install-title">
+        <div class="install__head">
+          <h2 id="install-title">Installation</h2>
+          <fieldset class="devices">
+            <legend class="unseen">Gerät</legend>
+            <label><input type="radio" name="device" value="android" checked> Android</label>
+            <label><input type="radio" name="device" value="ios"> iPhone, iPad</label>
+            <label><input type="radio" name="device" value="windows"> Windows</label>
+            <label><input type="radio" name="device" value="mac"> Mac</label>
+            <label><input type="radio" name="device" value="linux"> Linux</label>
+          </fieldset>
+          <figure class="code">
+            <img src="pictures/address.svg" width="120" height="120" alt="QR-Code mit der Adresse dieser Seite" loading="lazy">
+            <figcaption>Aufs Handy? Halte seine Kamera darauf.</figcaption>
+          </figure>
+        </div>
+
+        <div class="sheet">
+          <!-- page.js moves these two below the name of the device somebody has in front of them. -->
+          <div class="offer" hidden>
+            <a class="button button--gold" href="#installieren" data-install>Jetzt installieren</a>
+            <p>Dein Browser fragt nach, du bestätigst mit <b>Installieren</b>. Fertig.</p>
+            <p class="by-hand">Oder von Hand:</p>
+          </div>
+          <p class="done" role="status"></p>
+
+          <div class="way" data-device="android">
+            <h3>Android: Handy und Tablet</h3>
+            <ol>
+              <li>Tippe in Chrome oben rechts auf <svg class="key" role="img" aria-label="die drei Punkte"><use href="#dots"/></svg>.</li>
+              <li>
+                Wähle <b>Installieren und Verknüpfung erstellen</b>, dann <b>Installieren</b>.
+                <small>In einem älteren Chrome heisst es <b>Zum Startbildschirm hinzufügen</b>.</small>
+              </li>
+              <li>Starte Sidi Barrani vom Startbildschirm, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
+            </ol>
+            <p class="aside">Mit Firefox oder Samsung Internet geht es ähnlich, über deren Menü.</p>
+          </div>
+
+          <div class="way" data-device="ios">
+            <h3>iPhone und iPad</h3>
+            <ol>
+              <li>
+                <span data-case="">
+                  Tippe in Safari auf <svg class="key" aria-hidden="true"><use href="#share"/></svg> <b>Teilen</b>.
+                  <small>Auf neueren iPhones steckt es hinter <svg class="key" role="img" aria-label="den drei Zeilen"><use href="#lines"/></svg>
+                    oder <svg class="key" role="img" aria-label="den drei Punkten"><use href="#dots-flat"/></svg> neben der Adresse.</small>
+                </span>
+                <span data-case="safari-27" hidden>
+                  Tippe links neben der Adresse auf <svg class="key" role="img" aria-label="die drei Zeilen"><use href="#lines"/></svg>, dann auf
+                  <svg class="key" aria-hidden="true"><use href="#share"/></svg> <b>Teilen</b>.
+                  <small>Siehst du <svg class="key" role="img" aria-label="das Zeichen für Teilen"><use href="#share"/></svg> schon unten am
+                    Bildschirm? Dann tippe gleich dort.</small>
+                </span>
+                <span data-case="safari-26" hidden>
+                  Tippe rechts neben der Adresse auf <svg class="key" role="img" aria-label="die drei Punkte"><use href="#dots-flat"/></svg>, dann auf
+                  <svg class="key" aria-hidden="true"><use href="#share"/></svg> <b>Teilen</b>.
+                  <small>Siehst du <svg class="key" role="img" aria-label="das Zeichen für Teilen"><use href="#share"/></svg> schon unten am
+                    Bildschirm? Dann tippe gleich dort.</small>
+                </span>
+                <span data-case="safari" hidden>
+                  Tippe unten am Bildschirm auf <svg class="key" role="img" aria-label="das Zeichen für Teilen"><use href="#share"/></svg>.
+                </span>
+                <span data-case="ipad" hidden>
+                  Tippe oben rechts auf <svg class="key" role="img" aria-label="das Zeichen für Teilen"><use href="#share"/></svg>.
+                </span>
+                <span data-case="other" hidden>
+                  Tippe neben der Adresse oder im Menü auf <svg class="key" aria-hidden="true"><use href="#share"/></svg> <b>Teilen</b>.
+                </span>
+              </li>
+              <li>
+                Wähle <svg class="key" aria-hidden="true"><use href="#plus"/></svg> <b class="whole">Zum Home-Bildschirm</b>.
+                <small>Nicht zu sehen? Wische nach oben oder tippe zuerst auf <b>Mehr anzeigen</b>.</small>
+              </li>
+              <li>Tippe oben rechts auf <b>Hinzufügen</b>.</li>
+              <li>Starte das neue Icon, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
+            </ol>
+          </div>
+
+          <div class="way" data-device="windows">
+            <h3>Windows</h3>
+            <ol>
+              <li>
+                Klicke rechts in der Adresszeile auf
+                <svg class="key" role="img" aria-label="das Zeichen für Installieren"><use href="#install-edge"/></svg> (Edge) oder
+                <svg class="key" role="img" aria-label="das Zeichen für Installieren"><use href="#install-chrome"/></svg> (Chrome).
+                <small>Nicht zu sehen? Im Menü von Edge: <b>Weitere Tools</b>, <b>Apps</b>. In dem von Chrome: <b>Streamen, speichern und
+                  teilen</b>.</small>
+              </li>
+              <li>Bestätige mit <b>Installieren</b>.</li>
+              <li>Starte Sidi Barrani aus dem Startmenü, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
+            </ol>
+            <p class="aside">Du benutzt Firefox? Öffne diese Seite in Edge, das ist auf jedem Windows schon da.</p>
+          </div>
+
+          <div class="way" data-device="mac">
+            <h3>Mac</h3>
+            <ol>
+              <li>
+                Klicke in Safari ganz oben auf <b>Ablage</b>, dann auf <b>Zum Dock hinzufügen</b>.
+                <small>In Chrome: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
+                  <b>Streamen, speichern und teilen</b>, <b>Sidi Barrani installieren</b>.</small>
+              </li>
+              <li>Bestätige mit <b>Hinzufügen</b>.</li>
+              <li>Starte Sidi Barrani aus dem Dock, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
+            </ol>
+            <p class="aside">Safari kann das seit macOS Sonoma (2023).</p>
+          </div>
+
+          <div class="way" data-device="linux">
+            <h3>Linux und Chromebook</h3>
+            <ol>
+              <li>
+                Öffne in Chrome oder Chromium das Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
+                dann <b>Streamen, speichern und teilen</b>.
+              </li>
+              <li>Wähle <b>Sidi Barrani installieren</b>.</li>
+              <li>Starte Sidi Barrani, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
+            </ol>
+            <p class="aside">Firefox kann auf Linux nichts installieren. Dort spielst du im Browser, nach dem ersten Mal auch ohne Internet.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="expect" aria-labelledby="expect-title">
+        <div>
+          <h2 id="expect-title">Die App</h2>
+          <dl>
+            <dt>Drei KI-Mitspieler</dt>
+            <dd>In den Stärken Anfänger, Gut und Stark.</dd>
+            <dt>Hausregeln oder offizielle Regeln</dt>
+            <dd>Und auf Wunsch eigene.</dd>
+            <dt>Ohne Internet</dt>
+            <dd>Nach dem ersten Start (20&nbsp;MB).</dd>
+            <dt>Ohne Konto, ohne Werbung</dt>
+            <dd>Deine Daten bleiben auf dem Gerät.</dd>
+            <dt>Mit Freunden</dt>
+            <dd>In Arbeit.</dd>
+          </dl>
+        </div>
+        <div class="phones">
+          <div class="phone phone--bid">
+            <img src="pictures/app-bidding.webp" width="560" height="1212" alt="Die App beim Bieten: Ruedi hat 70 Schaufel geboten, Rösli 80 Kreuz, Sepp 90 Ecke. Du kannst 100 Herz bieten, Weiter oder Sidi sagen." loading="lazy">
+          </div>
+          <div class="phone">
+            <img src="pictures/app-trick.webp" width="560" height="1212" alt="Die App beim Spielen: Du spielst 100 Herz, und die Gegner haben Sidi gesagt. Drei Schaufeln liegen im Stich, du bist daran, den Herz-Bauer zu spielen." loading="lazy">
+          </div>
+        </div>
+      </section>
+
+      <section class="game" aria-labelledby="game-title">
+        <h2 id="game-title">So wird gespielt</h2>
+        <p>Vier Spieler, zwei Teams, 36 Karten. Gestochen wird wie beim Schieber.</p>
+
+        <div class="round">
+          <ol>
+            <li>
+              <h3>Bieten</h3>
+              <p>
+                Wie viele der 157 Punkte macht dein Team, und was ist Trumpf?
+                <span class="chip">100 <svg role="img" aria-label="Herz"><use href="#hearts"/></svg></span> heisst: mindestens 100 Punkte mit Herz.
+              </p>
+            </li>
+            <li>
+              <h3>Sidi sagen</h3>
+              <p>
+                Wer das Gebot nicht glaubt, sagt <span class="stamp">Sidi!</span> und die Runde zählt doppelt. Nach einem
+                <span class="stamp">Barrani!</span> als Antwort zählt sie vierfach.
+              </p>
+            </li>
+            <li>
+              <h3>Stechen</h3>
+              <p>Farbe angeben oder trumpfen. Die höchsten Trümpfe sind der Bauer (Puur) und die Neun (Näll).</p>
+            </li>
+            <li>
+              <h3>Zählen</h3>
+              <p>Ein erreichtes Gebot zählt zu den Kartenpunkten dazu, ein verfehltes für die Gegner.</p>
+              <table class="slip">
+                <thead>
+                  <tr><td></td><th scope="col">Wir</th><th scope="col">Gegner</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Karten</th><td>113</td><td>44</td></tr>
+                  <tr><th scope="row">Gebot</th><td>100</td><td></td></tr>
+                  <tr><th scope="row">Sidi</th><td>× 2</td><td>× 2</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th scope="row">Zusammen</th><td>426</td><td>88</td></tr>
+                </tfoot>
+              </table>
+              <small>Nach Hausregeln in Zehnern: 42 zu 8.</small>
+            </li>
+          </ol>
+          <figure>
+            <div class="trick" role="img" aria-label="Ein Stich: Schaufel Ass, Schaufel 10, Schaufel König und der Herz-Bauer.">
+              <img src="pictures/spades-10.webp" width="240" height="375" alt="" loading="lazy">
+              <img src="pictures/spades-king.webp" width="320" height="500" alt="" loading="lazy">
+              <img src="pictures/spades-ace.webp" width="240" height="375" alt="" loading="lazy">
+              <img src="pictures/hearts-jack.webp" width="320" height="500" alt="" loading="lazy">
+            </div>
+            <figcaption>Herz ist Trumpf: Der Puur holt den Stich.</figcaption>
+          </figure>
+        </div>
+        <p class="more"><a href="https://www.pagat.com/jass/sidi_barrani.html">Ausführliche Regeln auf pagat.com (englisch)</a></p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Ein privates Projekt für Familie und Freunde. <a href="https://github.com/jjermann/sidibarrani">Quelltext auf GitHub</a></p>
+      <p>
+        Kartenbilder: Französische Jasskarten, für diese App gemacht nach dem französisch-schweizerischen Kartenbild des
+        19.&nbsp;Jahrhunderts, die Figuren mit Hilfe einer Bild-KI. Zweites Kartenbild:
+        <a href="https://github.com/htdebeer/SVG-cards"><span class="whole">SVG-cards</span> von David Bellot</a>,
+        <a href="app/decks/french-bellot/LICENSE.txt">LGPL 2.1</a>, in WebP umgewandelt.
+      </p>
+      <p>
+        Deutschschweizer Karten: nach einem Kartenspiel aus Hasle bei Burgdorf, Ende 19.&nbsp;Jahrhundert. Fotos:
+        <a href="https://www.britishmuseum.org/collection/object/P_1896-0501-805">© The Trustees of the British Museum</a>,
+        <a class="whole" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de">CC BY-NC-SA 4.0</a>, für diese App bearbeitet, Figuren mit
+        Hilfe einer Bild-KI.
+      </p>
+    </footer>
+  </body>
+</html>

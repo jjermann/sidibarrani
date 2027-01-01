@@ -1,0 +1,816 @@
+/* The world of the app (app/src/styles.scss): a green table under a lamp, warm paper, one gold accent. The page is the table seen from
+   above. Roboto Serif, condensed and bold like the prints of the time the cards come from, cut down to what the page needs (SIL Open Font
+   License 1.1). */
+@font-face {
+  font-family: Lettering;
+  src: url('lettering.woff2') format('woff2');
+  font-weight: 800;
+  font-display: block;
+}
+
+:root {
+  --felt: #17523c;
+  --felt-light: #1f6249;
+  --on-felt: #f8f4e9;
+  --on-felt-line: rgb(255 255 255 / 26%);
+  --soft: #dce9e0;
+  --gold: #f0c24b;
+  --paper: #fbf7ec;
+  --ink: #1d2320;
+  --danger: #c93524;
+  --sheet: var(--paper);
+  --on-sheet: var(--ink);
+  --on-sheet-soft: #4f5a54;
+  --on-sheet-line: rgb(29 35 32 / 18%);
+  --number: #c8102e;
+  --shadow: rgb(0 20 12 / 50%);
+  --edge: clamp(20px, 5.5vw, 72px);
+  --lettering: Lettering, Georgia, 'Noto Serif', serif;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 .08 0 0 0 0 .05 0 0 0 2.7 -1.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+
+  color-scheme: light dark;
+  font: clamp(1.125rem, 0.6rem + 0.6vw, 1.5rem) / 1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* In the dark the lamp is low, and the paper becomes the slate one writes the score on. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --felt: #0f3024;
+    --felt-light: #1a543f;
+    --on-felt: #f3efe2;
+    --on-felt-line: rgb(255 255 255 / 18%);
+    --soft: #c2d4c8;
+    --sheet: #1f2628;
+    --on-sheet: #f3efe2;
+    --on-sheet-soft: #b9c3be;
+    --on-sheet-line: rgb(243 239 226 / 20%);
+    --number: var(--gold);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--felt);
+  color: var(--on-felt);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The lamp hangs over the middle of the screen, and the table moves beneath it. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--grain), radial-gradient(ellipse at 50% 45%, var(--felt-light), var(--felt) 78%);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+dt {
+  font-family: var(--lettering);
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.2rem, 1.5rem + 2.8vw, 3.6rem);
+}
+
+h3,
+dt {
+  font-size: 1.55rem;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+b {
+  font-weight: 650;
+}
+
+small {
+  display: block;
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.drawings {
+  display: none;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+.actions {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 272px);
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 0 26px;
+  border: 1px solid var(--on-felt-line);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 8%);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button--gold {
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+/* ---- The table: three hands face down at its edges, the fourth one open. ---- */
+
+/* A card is as large as the screen allows, and everything else on the table goes by it: how far the hands at the edges reach in, and how
+   high the open one is. */
+.table {
+  --w: min(29.5vw, 18svh, 210px);
+  --peek: min(7.5vw, var(--w) * 0.4);
+  --open: calc(var(--w) * 1.96);
+
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding: calc(var(--w) * 0.38 + 30px) calc(var(--peek) + 14px) calc(var(--open) + 22px);
+  overflow: hidden;
+  text-align: center;
+}
+
+.welcome {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.welcome p {
+  max-width: 27em;
+  text-wrap: balance;
+}
+
+.welcome .actions {
+  margin-top: 6px;
+}
+
+/* Wider than the text below it: it stands above the hands at the sides. */
+h1 {
+  margin-inline: -30px;
+  font-size: min(17.6vw, 24svh, 5rem + 5vw, 10rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.welcome .lead {
+  max-width: none;
+  margin-inline: -20px;
+  font-size: min(1.1rem + 1.6vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lead span {
+  display: block;
+}
+
+/* A hand of nine cards: a point at the upper edge of the middle card, turned towards the seat that holds it. */
+.hand {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.hand > * {
+  position: absolute;
+  top: 0;
+  left: calc(var(--w) / -2);
+  width: var(--w);
+  height: auto;
+  aspect-ratio: 16 / 25;
+  border-radius: calc(var(--w) * 0.07);
+  box-shadow: 0 0 0 0.5px var(--shadow), -1px 1px 6px var(--shadow);
+  transform: rotate(calc(var(--i) * var(--step, 5.5deg)));
+  transform-origin: 50% calc(var(--w) * 3.2);
+}
+
+.hand > i {
+  background: url('pictures/back.webp') 0 0 / 100% 100%;
+  filter: brightness(0.9);
+}
+
+.hand > :nth-child(1) { --i: -4; }
+.hand > :nth-child(2) { --i: -3; }
+.hand > :nth-child(3) { --i: -2; }
+.hand > :nth-child(4) { --i: -1; }
+.hand > :nth-child(5) { --i: 0; }
+.hand > :nth-child(6) { --i: 1; }
+.hand > :nth-child(7) { --i: 2; }
+.hand > :nth-child(8) { --i: 3; }
+.hand > :nth-child(9) { --i: 4; }
+
+.hand--top {
+  top: calc(var(--w) * 0.38);
+  left: 50%;
+  rotate: 180deg;
+}
+
+.hand--left {
+  top: 48%;
+  left: var(--peek);
+  rotate: 90deg;
+}
+
+.hand--right {
+  top: 48%;
+  right: var(--peek);
+  rotate: -90deg;
+}
+
+.hand--mine {
+  bottom: var(--open);
+  left: 50%;
+}
+
+@media (hover: hover) {
+  .hand--mine > * {
+    transition: translate 0.15s ease-out;
+  }
+
+  .hand--mine > :hover {
+    translate: 0 -14px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hand > * {
+    animation: open 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  @keyframes open {
+    from {
+      transform: translateY(60px);
+    }
+  }
+}
+
+/* ---- Installing: a sheet of paper on the table. ---- */
+
+section {
+  max-width: 69rem;
+  margin-inline: auto;
+  padding: 72px var(--edge) 0;
+}
+
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  border: 0;
+}
+
+.devices label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--on-felt-line);
+  border-radius: 999px;
+}
+
+.devices input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.devices label:has(:checked) {
+  border-color: transparent;
+  background: var(--on-felt);
+  color: var(--ink);
+}
+
+.devices label:has(:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.code {
+  display: none;
+}
+
+.sheet,
+.slip {
+  --soft: var(--on-sheet-soft);
+
+  background: var(--sheet);
+  color: var(--on-sheet);
+}
+
+.sheet {
+  padding: 26px 22px 28px;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px var(--shadow), 0 18px 40px -12px var(--shadow);
+}
+
+/* Only the steps of the chosen device; a browser that does not know :has shows them all. */
+@supports selector(:has(*)) {
+  .way {
+    display: none;
+  }
+
+  .install:has([value='android']:checked) [data-device='android'],
+  .install:has([value='ios']:checked) [data-device='ios'],
+  .install:has([value='windows']:checked) [data-device='windows'],
+  .install:has([value='mac']:checked) [data-device='mac'],
+  .install:has([value='linux']:checked) [data-device='linux'] {
+    display: block;
+  }
+}
+
+.offer:not([hidden]) {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.by-hand {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--on-sheet-line);
+  color: var(--soft);
+}
+
+.done:not(:empty) {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+ol {
+  list-style: none;
+  counter-reset: step;
+}
+
+.way ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 20px;
+}
+
+li {
+  position: relative;
+  padding-left: 46px;
+  counter-increment: step;
+}
+
+li::before {
+  content: counter(step);
+  position: absolute;
+  top: -0.13em;
+  left: 0;
+  color: var(--number);
+  font-family: var(--lettering);
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.aside {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--on-sheet-line);
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+/* A button of the browser, drawn. */
+.key {
+  width: 1.8em;
+  height: 1.8em;
+  padding: 0.26em;
+  border: 1px solid var(--on-sheet-line);
+  border-radius: 0.45em;
+  background: rgb(127 127 127 / 12%);
+  color: var(--on-sheet);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.52em;
+}
+
+.dots {
+  stroke-width: 3.6;
+}
+
+/* ---- What to expect, and the app on phones that lie on the table. ---- */
+
+.expect {
+  display: grid;
+  gap: 44px;
+}
+
+dl {
+  margin-top: 28px;
+}
+
+dd {
+  margin: 6px 0 22px;
+  color: var(--soft);
+}
+
+.phones {
+  justify-self: center;
+}
+
+.phone {
+  width: min(280px, 72vw);
+  padding: 9px;
+  border-radius: 42px;
+  background: #0b0f0e;
+  box-shadow: inset 0 0 0 1.5px #3a4441, 0 2px 4px var(--shadow), 14px 26px 44px -6px var(--shadow);
+  rotate: 4deg;
+}
+
+.phone--bid {
+  display: none;
+}
+
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 33px;
+}
+
+.round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 40px;
+}
+
+.round ol {
+  display: contents;
+}
+
+.round li::before {
+  color: var(--gold);
+}
+
+.round li p {
+  margin-top: 8px;
+}
+
+figcaption {
+  max-width: 17em;
+  color: var(--soft);
+  font-size: 1rem;
+  text-wrap: balance;
+}
+
+.round figure {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  text-align: center;
+}
+
+/* On a phone the trick lies between "Stechen" and "Zählen". */
+.round li:last-child {
+  order: 1;
+}
+
+/* A bid and a call, as they look in the app. */
+.chip {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+  padding: 0 0.55em;
+  border-radius: 0.6em;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.chip svg {
+  width: 1em;
+  height: 1em;
+  fill: #c8102e;
+}
+
+.stamp {
+  display: inline-block;
+  margin-inline: 0.15em;
+  padding: 0 0.4em;
+  border: 0.1em solid var(--paper);
+  border-radius: 0.3em;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  rotate: -4deg;
+}
+
+.trick {
+  --w: 104px;
+
+  position: relative;
+  width: calc(var(--w) * 2.3);
+  height: calc(var(--w) * 2.85);
+}
+
+.trick img {
+  position: absolute;
+  top: calc(50% - var(--w) * 0.781);
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  height: auto;
+  border-radius: calc(var(--w) * 0.07);
+  box-shadow: 0 0 0 0.5px var(--shadow), 0 1px 6px var(--shadow);
+}
+
+.trick :nth-child(1) { translate: 0 -41%; }
+.trick :nth-child(2) { translate: -60% 0; rotate: -4deg; }
+.trick :nth-child(3) { translate: 60% 0; rotate: 4deg; }
+.trick :nth-child(4) { translate: 0 41%; box-shadow: 0 0 0 4px var(--gold), 0 6px 18px var(--shadow); }
+
+.slip {
+  margin: 18px 0 14px -46px;
+  padding: 10px 16px 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px var(--shadow), 0 10px 22px -8px var(--shadow);
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  rotate: -1.2deg;
+}
+
+.slip th {
+  padding: 3px 18px 3px 0;
+  color: var(--soft);
+  font-weight: 400;
+  text-align: left;
+}
+
+.slip thead th,
+.slip td {
+  padding-right: 0;
+  padding-left: 14px;
+  text-align: right;
+}
+
+.slip tfoot > tr > * {
+  border-top: 2px solid var(--on-sheet);
+  color: var(--on-sheet);
+  font-weight: 700;
+}
+
+.more {
+  margin-top: 40px;
+}
+
+footer {
+  display: grid;
+  gap: 8px;
+  max-width: 69rem;
+  margin: 88px auto 0;
+  padding: 0 var(--edge) calc(36px + env(safe-area-inset-bottom));
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+/* ---- More room. ---- */
+
+@media (width >= 1060px) or (height < 500px) {
+  .lead span {
+    display: inline;
+  }
+}
+
+@media (width >= 700px) {
+  .actions {
+    grid-template-columns: auto auto;
+    width: auto;
+  }
+
+  .sheet {
+    padding: 36px 40px 40px;
+  }
+
+  .offer:not([hidden]) {
+    grid-template-columns: auto 1fr;
+    gap: 22px;
+    align-items: center;
+  }
+
+  .by-hand {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+  }
+
+  .expect {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 56px;
+    align-items: center;
+  }
+
+  /* Two steps above the trick, two below it. */
+  .round {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 44px 40px;
+  }
+
+  .round li:nth-child(n + 3) {
+    order: 1;
+  }
+
+  .round figure {
+    grid-column: 1 / -1;
+  }
+
+  .trick {
+    --w: 132px;
+  }
+
+  .slip {
+    margin-left: 0;
+  }
+}
+
+@media (width >= 1060px) {
+  .table {
+    --open: calc(var(--w) * 2.1);
+  }
+
+  .hand--mine {
+    --step: 7.5deg;
+  }
+
+  section {
+    padding-top: 120px;
+  }
+
+  .install {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .expect {
+    gap: 72px;
+  }
+
+  .phones {
+    display: flex;
+    align-items: flex-start;
+    padding-right: 12px;
+  }
+
+  .phone {
+    width: 292px;
+    margin-top: 64px;
+    rotate: -4deg;
+  }
+
+  .phone--bid {
+    display: block;
+    margin: 0 -26px 0 0;
+    rotate: 3deg;
+  }
+}
+
+@media (width >= 1060px) and (hover: hover) {
+  .code {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 32px;
+  }
+
+  .code img {
+    border-radius: 8px;
+  }
+}
+
+@media (width >= 1200px) {
+  /* The trick in the middle of the table, the steps around it. */
+  .round {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 56px 48px;
+    margin-top: 56px;
+  }
+
+  .round li:nth-child(n + 3) {
+    grid-column: 3;
+    order: 0;
+  }
+
+  .round li:nth-child(odd) {
+    grid-row: 1;
+  }
+
+  .round li:nth-child(even) {
+    grid-row: 2;
+  }
+
+  .round figure {
+    grid-area: 1 / 2 / 3;
+    align-content: start;
+  }
+
+  .trick {
+    --w: 9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.game > h2 + p {
+  margin: 0.6rem 0 2rem;
+}
