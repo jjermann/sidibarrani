@@ -21,9 +21,6 @@ are summed and rounded; when a team may declare victory; Weisen and Stöck (extr
 first, for a test, `training/` has networks and logs, `rounds/` the finished rounds of the development server, `reviews/` the trial code of the
 two architecture reviews.
 
-These branches are contained in `develop` and can go: `ai`, `ai-review`, `cards`, `carry-over`, `deck`, `findings`, `offline`, `plain-person`,
-`restart`, `reviews`, `round-log`, `server`, `settings`, `site`, `training`, `ways-in`.
-
 ## One app
 
 Two independent reviews came to the same picture. One address hands out everything. Whoever opens it once can install it, on Android, iPhone,
@@ -95,9 +92,8 @@ of the others (nothing measurable).
 
 - **On the first two phones,** Android and iPhone: how long does the first start take, and the next one? Is the game still there after a locked
   phone, and after a day? Does a touch answer at once while an AI thinks?
-- **The old card pictures leave the history,** in all branches, also those of 2018 and 2019 with two backgrounds of unknown origin: once no
-  branch waits any more, in one go. Their fingerprints are in `artifacts/old-picture-ids.txt`, a copy of the pictures is with the
-  maintainer. Then a push of every branch, which needs a word from the maintainer; and GitHub keeps old commits for a while.
+- **The old card pictures** are out of the history of every branch. GitHub keeps old commits for a while for whoever knows their number; only its
+  support or a repository created anew removes them for good. Is that needed?
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.
 - **Sidi among people:** whoever is faster wins. To be tried with two people.
