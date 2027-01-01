@@ -7,17 +7,17 @@ namespace SidiBarrani.Players;
 /// <summary>Makes the player that fits the settings of an AI.</summary>
 public static class AiPlayer
 {
-    // Shorter than the shortest pause of an AI at the table: how long it thinks must not tell anything.
-    private static readonly TimeSpan LongestThought = TimeSpan.FromSeconds(0.7);
-
     /// <summary>How it was trained and how good it is: Networks/bidding.md.</summary>
     public static Network Bidding { get; } = Shipped("bidding.network");
 
+    /// <summary>The same for the cards: Networks/cards.md.</summary>
+    public static Network Cards { get; } = Shipped("cards.network");
+
     /// <param name="settings">How it plays.</param>
+    /// <param name="longest">How long it may think.</param>
     /// <param name="random">Where its guesses come from.</param>
-    /// <param name="workers">How many guesses it follows at the same time; unless said otherwise it takes half of the processor.</param>
-    public static IPlayer For(AiSettings settings, Random random, int? workers = null) =>
-        new SearchPlayer(Bidding, settings.Guesses, LongestThought, workers ?? Math.Max(1, Environment.ProcessorCount / 2), random);
+    public static IPlayer For(AiSettings settings, TimeSpan longest, Random random) =>
+        new ThinkingPlayer(Bidding, Cards, settings, longest, workers: Math.Max(1, Environment.ProcessorCount / 2), random);
 
     private static Network Shipped(string name)
     {

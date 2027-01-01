@@ -71,8 +71,8 @@ export class TablePage {
     while (!(await goal.isVisible())) {
       await goal.or(this.clearTrick).or(this.leaveIt).or(this.bid).or(this.sidi).or(this.playable).or(this.nextRound).first().waitFor();
 
-      // Somebody else may have been faster than this hand: then look again.
-      await this.act(wish).catch(() => undefined);
+      // Somebody else may have been faster than this hand: then look again. Whoever plays for the result must not go on from it.
+      await this.act(wish, goal !== this.result).catch(() => undefined);
     }
   }
 
@@ -83,7 +83,7 @@ export class TablePage {
     return this.page.locator('[popover]').filter({ hasText: TEXTS.table.lastTrick });
   }
 
-  private async act(wish: Wish): Promise<void> {
+  private async act(wish: Wish, goesOn: boolean): Promise<void> {
     if (await this.clearTrick.isVisible()) {
       await this.touch(this.clearTrick);
     } else if (wish === 'bid' && (await this.bid.isVisible())) {
@@ -92,7 +92,7 @@ export class TablePage {
       await this.touch(this.sidi);
     } else if (await this.leaveIt.isVisible()) {
       await this.touch(this.leaveIt);
-    } else if (await this.nextRound.isVisible()) {
+    } else if (goesOn && (await this.nextRound.isVisible())) {
       await this.touch(this.nextRound);
     } else if (await this.playable.first().isVisible()) {
       await this.touch(this.playable.first());

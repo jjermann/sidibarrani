@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using SidiBarrani.Game.Games;
+using SidiBarrani.Game.Rounds;
+using SidiBarrani.Players.Networks;
+
+namespace SidiBarrani.Players;
+
+/// <summary>
+/// Thinks before it answers. At first sight it knows what every answer promises and who probably holds the hidden cards. Then it guesses
+/// the hidden hands many times, lets each guess go on to the end of the round after every answer that is worth a thought, everybody at
+/// first sight, and gives the answer that does best on average.
+/// </summary>
+/// <param name="bidding">What it has learned about bidding.</param>
+/// <param name="cards">What it has learned about the cards.</param>
+/// <param name="settings">How many guesses it makes, rounded up to whole heats, and how careless it is.</param>
+/// <param name="longest">How long it thinks at most; a slow computer then tries fewer guesses.</param>
+/// <param name="workers">How many guesses are followed at the same time.</param>
+/// <param name="random">Where the guesses come from.</param>
+public sealed class ThinkingPlayer(
+    Network bidding,
+    Network cards,
+    AiSettings settings,
+    TimeSpan longest,
+    int workers,
+    Random random) : IPlayer
+{
+    // So many guesses are followed before answers that fall behind are given up.
+    private const int Heat = 32;
+
+    // So many standard errors behind the best one an answer is given up.
+    private const double ClearlyBehind = 2.5;
+
+    // The first sight counts as much as so many guesses. Of a call more depends on luck than of a card.
+    private const double SightOfCards = 16;
+    private const double SightOfCalls = 200;
+
+    // Of the calls only these are worth a thought: the best ones, and no further behind than this. One would be the difference between
+    // winning and losing a round.
+    private const int MostCalls = 4;
+    private const float Doubtful = 0.3f;
+
+    private FirstSight[] Minds { get; } = [.. Enumerable.Range(0, workers).Select(_ => new FirstSight(bidding, cards))];
+
+    private Random Random { get; } = random;
+
+    public Answer Decide(GameView view)
+    {
+        if (view.Allowed.Count == 1)
+        {
+            return view.Allowed[0];
+        }
+
+        Stopwatch clock = Stopwatch.StartNew();
+        Playout round = Playout.Of(view);
+        Look look = Minds[0].At(round);
+        List<Candidate> candidates = CandidatesIn(round, look);
+        HiddenHands hidden = new(view.Seat, round.HandOf(view.Seat), round.Tricks, look.LikelihoodOf);
+        int heat = Math.Min(Heat, settings.Guesses);
+
+        for (int guessed = 0; guessed < settings.Guesses && candidates.Count > 1 && clock.Elapsed < longest; guessed += heat)
+        {
+            Playout[] worlds = [.. Enumerable.Range(0, heat).Select(_ => round.Assume(view.Seat, hidden.Guess(Random)))];
+            float[]?[] brought = new float[]?[heat];
+            Parallel.For(0, Minds.Length, worker =>
+            {
+                for (int i = worker; i < heat && clock.Elapsed < longest; i += Minds.Length)
+                {
+                    brought[i] = [.. candidates.Select(each => Follow(worlds[i].Copy(), each.Answer, view.Seat.Team, Minds[worker]))];
+                }
+            });
+
+            // A slow computer may not have got to the end of the heat.
+            foreach (float[] gains in brought.OfType<float[]>())
+            {
+                candidates.Zip(gains).ToList().ForEach(each => each.First.Gains.Add(each.Second));
+            }
+
+            Candidate best = candidates.MaxBy(candidate => candidate.Worth)!;
+            candidates.RemoveAll(candidate => candidate.IsClearlyBehind(best));
+        }
+
+        return candidates.MaxBy(candidate => candidate.Worth + (settings.Carelessness * Slip()))!.Answer;
+    }
+
+    private static List<Candidate> CandidatesIn(Playout round, Look look)
+    {
+        List<(Answer Answer, float Promise)> promises = [.. round.Allowed.Select(answer => (answer, look.ValueOf(answer)))];
+        double weight = round.IsBidding ? SightOfCalls : SightOfCards;
+        float highest = promises.Max(answer => answer.Promise);
+        IEnumerable<(Answer Answer, float Promise)> chosen = round.IsBidding
+            ? promises.Where(call => call.Promise > highest - Doubtful).OrderByDescending(call => call.Promise).Take(MostCalls)
+            : promises;
+
+        return [.. chosen.Select(answer => new Candidate(answer.Answer, answer.Promise, weight))];
+    }
+
+    // Added to everything there is to choose from, each thing comes up the less often the worse it is (Gumbel).
+    private double Slip() => -Math.Log(-Math.Log(Random.NextDouble()));
+
+    private static float Follow(Playout round, Answer answer, Team team, FirstSight mind)
+    {
+        round.Say(answer);
+
+        while (!round.IsOver)
+        {
+            round.Say(mind.Best(round));
+        }
+
+        return round.GainOf(team);
+    }
+
+    /// <summary>An answer with what it promises at first sight, how much that counts, and what it brought in every guess.</summary>
+    private sealed record Candidate(Answer Answer, float Promise, double Weight)
+    {
+        public List<float> Gains { get; } = [];
+
+        public double Worth => ((Weight * Promise) + Gains.Sum(gain => (double)gain)) / (Weight + Gains.Count);
+
+        // Both were tried on the same guesses, so what counts is by how much they differ in each of them.
+        public bool IsClearlyBehind(Candidate best)
+        {
+            if (best == this || Gains.Count == 0)
+            {
+                return false;
+            }
+
+            double[] behind = [.. best.Gains.Zip(Gains, (its, own) => (double)its - own)];
+            double average = behind.Average();
+            double spread = Math.Sqrt(behind.Average(difference => (difference - average) * (difference - average)) / behind.Length);
+
+            return average > ClearlyBehind * spread;
+        }
+    }
+}

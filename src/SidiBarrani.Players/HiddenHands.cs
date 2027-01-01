@@ -1,10 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using SidiBarrani.Game.Cards;
-using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
-using SidiBarrani.Game.Rules;
 
 namespace SidiBarrani.Players;
 
@@ -26,14 +23,16 @@ public sealed class HiddenHands
     // For the cards from a certain one on: the sum over all ways to deal them when the first two of the others still get so many.
     private readonly double[] ways;
 
-    public HiddenHands(GameView view, Func<Card, Seat, double> weightOf)
+    /// <param name="own">The seat that guesses.</param>
+    /// <param name="hand">What it holds.</param>
+    /// <param name="tricks">What everybody has seen of the tricks, if there are any yet.</param>
+    /// <param name="weightOf">How likely a seat holds a card, compared with the other seats.</param>
+    public HiddenHands(Seat own, CardSet hand, RememberedPlay tricks, Func<Card, Seat, double> weightOf)
     {
-        IReadOnlyList<Trick> tricks = view.CurrentTrick is { } open ? [.. view.Tricks, open] : view.Tricks;
-        CardSet[] missing = MissingAfter(tricks, view.HighestBid?.Type);
-        cards = [.. CardSet.Full.Except(CardSet.Of(view.Hand)).Except(CardSet.Of(tricks.SelectMany(trick => trick.Cards))).ToList()];
-        others = [view.Seat.Next, view.Seat.Partner, view.Seat.Previous];
-        sizes = [.. others.Select(seat => CardsPerHand - tricks.Count(trick => seat.StepsAfter(trick.Leader) < trick.Cards.Count))];
-        weights = [.. cards.SelectMany(card => others.Select(seat => missing[seat.Number].Contains(card) ? 0 : weightOf(card, seat)))];
+        cards = [.. CardSet.Full.Except(hand).Except(tricks.Gone).ToList()];
+        others = [own.Next, own.Partner, own.Previous];
+        sizes = [.. others.Select(seat => CardsPerHand - Enumerable.Range(0, tricks.Count).Count(i => tricks[i].Seat == seat.Number))];
+        weights = [.. cards.SelectMany(card => others.Select(seat => tricks.MissingAt(seat).Contains(card) ? 0 : weightOf(card, seat)))];
         ways = new double[(cards.Length + 1) * Places * Places];
         ways[WaysAt(cards.Length, 0, 0)] = 1;
 
@@ -62,31 +61,6 @@ public sealed class HiddenHands
         }
 
         return hands;
-    }
-
-    // For every seat the cards it has shown not to hold, by not following suit. A trump on another suit tells nothing: it is always
-    // allowed. And nobody has to give away the jack of trump.
-    private static CardSet[] MissingAfter(IReadOnlyList<Trick> tricks, GameType? type)
-    {
-        CardSet[] missing = new CardSet[Seat.Count];
-
-        foreach (Trick trick in tricks)
-        {
-            Suit led = trick.Cards[0].Suit;
-            CardSet suit = type is { HasTrump: true } trump && led == (Suit)trump
-                ? CardSet.AllOf(led).Without(Card.Of(led, Rank.Jack))
-                : CardSet.AllOf(led);
-            Seat seat = trick.Leader;
-
-            foreach (Card card in trick.Cards)
-            {
-                bool isDiscard = card.Suit != led && !type!.Value.IsTrump(card);
-                missing[seat.Number] = isDiscard ? missing[seat.Number].Union(suit) : missing[seat.Number];
-                seat = seat.Next;
-            }
-        }
-
-        return missing;
     }
 
     private static int WaysAt(int card, int first, int second) => (((card * Places) + first) * Places) + second;

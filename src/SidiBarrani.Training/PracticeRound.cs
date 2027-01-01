@@ -1,103 +1,102 @@
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players;
-using SidiBarrani.Players.Networks;
 
 namespace SidiBarrani.Training;
 
-/// <summary>A bidding of networks, question by question, and what the learner will know about its calls at the end.</summary>
+/// <summary>
+/// A round that networks bid and play, choice by choice: at a table, or as it goes on after an answer that the learner wants to know about.
+/// </summary>
 /// <param name="round">The round.</param>
-/// <param name="deal">Its cards.</param>
-/// <param name="seats">Who sits where.</param>
-/// <param name="memories">The questions whose outcome this round will tell, and for which of their two calls.</param>
-public sealed class PracticeRound(Playout round, PracticeDeal deal, int[] seats, IEnumerable<(Memory Memory, bool IsFirst)> memories)
+/// <param name="seats">Who sits where: the learner, or somebody else by number.</param>
+/// <param name="number">Which deal it is, for those who let it be played more than once.</param>
+public sealed class PracticeRound(Playout round, int[] seats, int number = 0)
 {
     public const int Learner = -1;
 
-    private static readonly ThreadLocal<Sight> Eyes = new(() => new Sight());
+    // The question this round answers, and for which of its answers; null at a table.
+    private readonly Memory? question;
+    private readonly int tried;
 
-    private readonly List<(Memory Memory, bool IsFirst)> memories = [.. memories];
-
-    /// <summary>Played at a table, and not only to find out what another call would have brought.</summary>
-    public bool IsMain { get; init; }
+    private PracticeRound(PracticeRound before, Memory question, int tried)
+        : this(before.Round.Copy(), before.Seats, before.Number)
+    {
+        this.question = question;
+        this.tried = tried;
+        Round.Say(question.Answers[tried]);
+    }
 
     public Playout Round { get; } = round;
 
-    /// <summary>What the seat that is asked sees.</summary>
-    public short[] Seen { get; private set; } = [];
+    public int Number { get; } = number;
 
-    /// <summary>What it may say.</summary>
-    public IReadOnlyList<Answer> Allowed { get; private set; } = [];
+    /// <summary>Played at a table, and not only to find out what an answer would bring.</summary>
+    public bool IsMain => question is null;
 
-    public int WhoIsAsked => SitsAt(Round.Bidding.Asked);
+    public int WhoIsAsked => SitsAt(Round.Asked);
 
-    public int SitsAt(Seat seat) => seats[seat.Number];
+    /// <summary>What may be said, as long as it is the bidding.</summary>
+    public IReadOnlyList<Answer> Calls { get; private set; } = [];
 
-    /// <summary>Looks at the next question with the eyes of the seat that is asked. Says whether there is one.</summary>
+    /// <summary>What may be played afterwards.</summary>
+    public CardSet Cards { get; private set; }
+
+    private int[] Seats { get; } = seats;
+
+    public int SitsAt(Seat seat) => Seats[seat.Number];
+
+    /// <summary>Goes on to the next choice: a card that has to be played is none. Says whether there is one.</summary>
     public bool GoOn()
     {
-        if (Round.Bidding.IsOver)
+        if (Round.IsBidding)
         {
-            return false;
+            // Even the last bid leaves something to say: in the bidding there is always more than one answer.
+            Calls = [.. Round.Bidding.Allowed()];
+
+            return true;
         }
 
-        // Even the last bid leaves something to say: in the bidding there is always more than one answer.
-        Allowed = [.. Round.Bidding.Allowed()];
-        Seen = SightOf(Round.Bidding.Asked);
+        while (!Round.IsOver)
+        {
+            Cards = Round.Cards;
 
-        return true;
+            if (Cards.Count > 1)
+            {
+                return true;
+            }
+
+            Round.Say(Answer.Play(Cards.First));
+        }
+
+        return false;
     }
 
-    /// <summary>Remembers the present question to learn from it, and begins a second round that goes on with another call.</summary>
-    public PracticeRound Branch(Answer call, Answer other)
+    /// <summary>Remembers the present choice to learn from it, and begins a round for each of the answers.</summary>
+    public PracticeRound[] AskAbout(short[] seen, IReadOnlyList<Answer> answers)
     {
-        Memory memory = new(Seen, HoldersFor(Round.Bidding.Asked), Round.Bidding.Asked, call, other);
-        memories.Add((memory, true));
-        PracticeRound branch = new(Round.Copy(), deal, seats, [(memory, false)]);
-        branch.Round.Say(other);
+        Memory memory = new(seen, Holders(), Round.Asked, answers);
+        PracticeRound[] rounds = new PracticeRound[answers.Count];
 
-        return branch;
+        for (int i = 0; i < rounds.Length; i++)
+        {
+            rounds[i] = new PracticeRound(this, memory, i);
+        }
+
+        return rounds;
     }
 
-    /// <summary>
-    /// After the end: the questions for which both outcomes are known now, and what the learner sees of the hidden hands.
-    /// </summary>
-    public IReadOnlyList<Memory> Settle()
-    {
-        Outcome end = Round.HasContract ? deal.EndOf(Round.Play) : default;
-        IEnumerable<Memory> known = memories.Where(memory => memory.Memory.Note(Round.GainOf(memory.Memory.Seat.Team, end), memory.IsFirst))
-            .Select(memory => memory.Memory);
-        IEnumerable<Memory> readings = IsMain && Round.HasContract
-            ? Seat.All.Where(seat => seats[seat.Number] == Learner)
-                .Select(seat => new Memory(SightOf(seat), HoldersFor(seat), seat, null, null))
-            : [];
+    /// <summary>After the end: the question, if this was the last answer that was still unknown.</summary>
+    public Memory? Settle() => question is not null && question.Note(tried, Round.GainOf(question.Seat.Team)) ? question : null;
 
-        return [.. known, .. readings];
-    }
-
-    /// <summary>What is written down at the end, or null if nobody has bid.</summary>
-    public RoundResult? Result() =>
-        Round.HasContract
-            ? Scoring.Of(Round.Rules, Round.Bidding.Highest!.Value, Round.Bidding.HighestBy, Round.Bidding.Doubled, deal.EndOf(Round.Play))
-            : null;
-
-    private short[] SightOf(Seat seat)
-    {
-        Eyes.Value!.Look(Round, seat);
-
-        return Eyes.Value.Packed();
-    }
-
-    private byte[] HoldersFor(Seat own)
+    private byte[] Holders()
     {
         byte[] holders = new byte[Card.Count];
+        Seat own = Round.Asked;
 
         for (Seat seat = own.Next; seat != own; seat = seat.Next)
         {
-            for (CardSet hand = Round.DealtTo(seat); !hand.IsEmpty; hand = hand.Rest())
+            for (CardSet hand = Round.HandOf(seat); !hand.IsEmpty; hand = hand.Rest())
             {
                 holders[hand.First.Number] = (byte)seat.StepsAfter(own);
             }

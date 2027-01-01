@@ -26,7 +26,10 @@ public static class WinChance
 
     /// <summary>The chance of a team that still needs so many tens when the others need so many.</summary>
     public static double Of(int own, int others) =>
-        own <= 0 ? 1 : others <= 0 ? 0 : 1 / (1 + Math.Exp((own - others) / (Steady + (PerRoot * Math.Sqrt(Math.Min(own, others))))));
+        own <= 0 && others <= 0 ? 0.5
+        : own <= 0 ? 1
+        : others <= 0 ? 0
+        : 1 / (1 + Math.Exp((own - others) / (Steady + (PerRoot * Math.Sqrt(Math.Min(own, others))))));
 
     /// <summary>How many tens a team still needs to win. A single missing point is still missing.</summary>
     public static int Missing(RuleSet rules, TeamPoints score, Team team)

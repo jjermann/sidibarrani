@@ -17,10 +17,57 @@ namespace SidiBarrani.Tests;
 /// Whole situations with one clearly right answer: a player that thinks for the wrong team or in the wrong seat fails here.
 /// </summary>
 [TestClass]
-public sealed class SearchPlayerTests
+public sealed class ThinkingPlayerTests
 {
     // Anna has hearts from the ace down to the eight and the ace of spades. She plays Obenabe and leads one after the other.
     private const string Anna9 = "hearts-ace hearts-king hearts-queen hearts-jack hearts-10 hearts-9 hearts-8 spades-ace clubs-6";
+
+    [TestMethod]
+    [DataRow(0, "at first sight")]
+    [DataRow(64, "after a thought")]
+    public void Decide_WhenTheOthersBidHighInASuitOfWhichOneHasTheBest_ShouldSaySidi(int guesses, string when)
+    {
+        // Arrange: Dario bids 140 in hearts, and Anna has the five best of them and three aces
+        GameState game = GameOf("hearts-jack hearts-9 hearts-ace hearts-king hearts-queen spades-ace diamonds-ace clubs-ace clubs-6", Dario)
+            .With(Dario, Bid(140));
+
+        // Act
+        Answer answer = PlayerWith(guesses).Decide(GameView.Of(game, Anna));
+
+        // Assert
+        answer.ShouldBe(Answer.Sidi, when);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(64)]
+    public void Decide_WithAlmostAllTrumps_ShouldBidThatSuit(int guesses)
+    {
+        GameState game = GameOf("clubs-jack clubs-9 clubs-ace clubs-king clubs-queen clubs-10 clubs-8 hearts-6 hearts-7", Anna);
+
+        PlayerWith(guesses).Decide(GameView.Of(game, Anna)).Bid.ShouldNotBeNull().Type.ShouldBe(GameType.Clubs);
+    }
+
+    [TestMethod]
+    public void Decide_WithoutTimeToThink_ShouldStillAnswerAtFirstSight()
+    {
+        // Arrange
+        GameState game = AfterSevenHearts(Beat);
+        ThinkingPlayer hurried = new(
+            AiPlayer.Bidding,
+            AiPlayer.Cards,
+            AiSettings.Default,
+            longest: TimeSpan.Zero,
+            workers: 1,
+            new Random(1));
+
+        // Act
+        Answer answer = hurried.Decide(GameView.Of(game, Anna));
+
+        // Assert
+        answer.ShouldBe(PlayerWith(guesses: 0).Decide(GameView.Of(game, Anna)));
+        game.Round.AllowedFor(Anna).ShouldContain(answer);
+    }
 
     [TestMethod]
     [DataRow(1, "diamonds-6", "the ten would be a present to Anna")]
@@ -39,7 +86,7 @@ public sealed class SearchPlayerTests
         }
 
         // Act
-        Answer answer = AiPlayer.For(new AiSettings { Guesses = 64 }, new Random(1)).Decide(GameView.Of(game, asked));
+        Answer answer = PlayerWith(guesses: 64).Decide(GameView.Of(game, asked));
 
         // Assert
         answer.ShouldBe(Answer.Play(Card.Parse(expected)), why);
@@ -58,15 +105,57 @@ public sealed class SearchPlayerTests
             new Seat(bidder),
             Seat.All.Select(seat => SomeDeal(4).Hands[seat.Number].Except(Cards("clubs-jack"))).ToList());
         round.Say(Bid(120, GameType.Clubs));
+
+        while (round.Asked != Anna)
+        {
+            round.Say(round.Allowed.First());
+        }
+
         Look look = new(AiPlayer.Bidding);
 
         // Act
-        look.At(round, Anna);
-        double[] likelihoods = [.. Enumerable.Range(1, 3).Select(steps => look.LikelihoodOf(Card.Parse("clubs-jack"), steps))];
+        look.At(round);
+        double[] likelihoods = [.. new[] { Beat, Carla, Dario }.Select(seat => look.LikelihoodOf(Card.Parse("clubs-jack"), seat))];
 
         // Assert
         likelihoods[bidder - 1].ShouldBe(likelihoods.Max());
         likelihoods.Count(likelihood => likelihood < 0.5).ShouldBe(2);
+    }
+
+    [TestMethod]
+    public void Decide_OfSomebodyCareless_ShouldSlipInSmallThingsButNotInBigOnes()
+    {
+        // Arrange: small is which of two diamonds Carla gives to Anna's ace, big what to bid with seven trumps
+        GameState small = AfterSevenHearts(Carla).With(Anna, Answer.Play(Card.Parse("spades-ace")));
+        small = small.With(Beat, small.Round.AllowedFor(Beat)[0]);
+        GameState big = GameOf("clubs-jack clubs-9 clubs-ace clubs-king clubs-queen clubs-10 clubs-8 hearts-6 hearts-7", Anna);
+        IPlayer careless = AiPlayer.For(AiLevel.Beginner.Settings, TimeSpan.Zero, new Random(1));
+        IPlayer careful = AiPlayer.For(AiLevel.Good.Settings, TimeSpan.Zero, new Random(1));
+
+        // Act
+        Answer[] cards = [.. Enumerable.Range(0, 200).Select(_ => careless.Decide(GameView.Of(small, Carla)))];
+        Answer[] bids = [.. Enumerable.Range(0, 200).Select(_ => careless.Decide(GameView.Of(big, Anna)))];
+
+        // Assert
+        cards.Distinct().Count().ShouldBe(2);
+        careful.Decide(GameView.Of(small, Carla)).ShouldBe(cards.GroupBy(card => card).MaxBy(same => same.Count())!.Key, "mostly it is the best");
+        bids.ShouldAllBe(bid => bid.Bid != null && bid.Bid.Value.Type == GameType.Clubs);
+    }
+
+    [TestMethod]
+    public void FirstSight_WithANetworkForOtherEyes_ShouldBeRefused() =>
+        Should.Throw<ArgumentException>(() => new FirstSight(bidding: AiPlayer.Cards, cards: AiPlayer.Bidding));
+
+    private static IPlayer PlayerWith(int guesses) => AiPlayer.For(new AiSettings { Guesses = guesses }, TimeSpan.FromMinutes(1), new Random(1));
+
+    // Anna has the given hand, the others what is left.
+    private static GameState GameOf(string anna, Seat opener)
+    {
+        Random random = new(3);
+        Card[] others = [.. CardSet.Full.Except(Cards(anna)).ToList()];
+        random.Shuffle(others);
+
+        return GameState.Start(RuleSet.House, Deal.FromPack([.. Cards(anna).ToList(), .. others]), opener);
     }
 
     // Everybody has two cards left, and it is Anna's turn. The others have thrown away what she does not need to see.

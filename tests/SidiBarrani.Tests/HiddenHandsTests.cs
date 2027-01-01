@@ -32,8 +32,8 @@ public sealed class HiddenHandsTests
             Seat[] others = [.. Seat.All.Where(seat => seat != view.Seat)];
 
             // Act: the cards are weighted so that only the true hands are left
-            CardSet[] hands = new HiddenHands(view, (_, _) => 1).Guess(random);
-            CardSet[] truth = new HiddenHands(view, (card, seat) => game.Round.HandOf(seat).Contains(card) ? 1 : 0).Guess(random);
+            CardSet[] hands = HiddenFrom(view, (_, _) => 1).Guess(random);
+            CardSet[] truth = HiddenFrom(view, (card, seat) => game.Round.HandOf(seat).Contains(card) ? 1 : 0).Guess(random);
 
             // Assert
             hands[view.Seat.Number].IsEmpty.ShouldBeTrue();
@@ -53,7 +53,7 @@ public sealed class HiddenHandsTests
         GameState game = AfterBidding(type, seed => HasNo(seed, Beat, Suit.Hearts) && !HasNo(seed, Anna, Suit.Hearts));
         game = game.With(Anna, Answer.Play(game.Round.HandOf(Anna).OfSuit(Suit.Hearts).First));
         game = game.With(Beat, game.Round.AllowedFor(Beat)[0]);
-        HiddenHands hidden = new(GameView.Of(game, Carla), (_, _) => 1);
+        HiddenHands hidden = HiddenFrom(GameView.Of(game, Carla), (_, _) => 1);
         Random random = new(3);
 
         // Act
@@ -69,7 +69,7 @@ public sealed class HiddenHandsTests
         // Arrange: nothing is played yet, and all cards are alike but one
         GameState game = AfterBidding(GameType.Obenabe);
         Card card = game.Round.HandOf(Carla).First;
-        HiddenHands hidden = new(GameView.Of(game, Anna), (other, seat) => other == card && seat == Beat ? 3 : 1);
+        HiddenHands hidden = HiddenFrom(GameView.Of(game, Anna), (other, seat) => other == card && seat == Beat ? 3 : 1);
         Random random = new(5);
 
         // Act
@@ -78,6 +78,32 @@ public sealed class HiddenHandsTests
         // Assert: 3 of 3 + 1 + 1
         ((double)withBeat / Guesses).ShouldBe(0.6, 0.02);
     }
+
+    [TestMethod]
+    [DataRow(Undertrumping.OnlyWithNothingElse, true, true)]
+    [DataRow(Undertrumping.WithoutLedSuit, true, false)]
+    [DataRow(Undertrumping.Always, false, false)]
+    public void ATrumpBelowAnotherOne_ShouldTellWhatItsPlayerDoesNotHold(Undertrumping rule, bool noSpade, bool noDiamond)
+    {
+        // Arrange: hearts are trumps. Anna leads a spade, Beat trumps with the nine, and Carla plays the six below it.
+        RuleSet rules = RuleSet.House with { Undertrumping = rule };
+        RememberedPlay tricks = new(new CardPlay(rules, GameType.Hearts, SomeDeal().Hands, Anna));
+
+        // Act
+        foreach (string card in new[] { "spades-ace", "hearts-9", "hearts-6" })
+        {
+            tricks.Add(Card.Parse(card));
+        }
+
+        // Assert
+        tricks.MissingAt(Carla).Contains(Card.Parse("spades-7")).ShouldBe(noSpade);
+        tricks.MissingAt(Carla).Contains(Card.Parse("diamonds-7")).ShouldBe(noDiamond);
+        tricks.MissingAt(Carla).Contains(Card.Parse("hearts-7")).ShouldBeFalse();
+        tricks.MissingAt(Beat).IsEmpty.ShouldBeTrue("a trump on a spade is always allowed");
+    }
+
+    private static HiddenHands HiddenFrom(GameView view, Func<Card, Seat, double> weightOf) =>
+        new(view.Seat, CardSet.Of(view.Hand), Playout.Of(view).Tricks, weightOf);
 
     private static Card Puur => Card.Of(Suit.Hearts, Rank.Jack);
 

@@ -15,7 +15,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | Part | Knows | Does not know |
 | --- | --- | --- |
 | `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
-| `Players` (C# library) | how an AI answers a question, from the view of its seat only; its settings and levels | rooms, network, other players' cards |
+| `Players` (C# library) | how an AI answers a question, from the view of its seat only; its networks, settings and levels | rooms, network, other players' cards |
 | `Server` (ASP.NET Core) | rooms with their seats, people and their connections, everything that takes time | any rule of the game |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
@@ -88,8 +88,8 @@ changes a setting, what does not go with it gives way (`ChangedFrom`), so a tabl
 server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
 its texts in the app.
 
-**AI and settings.** The AI plays by every setting: it works out how cards fall and what they are worth by the rules of the table, and
-its network is trained with changing settings.
+**AI and settings.** The AI plays by every setting: it has practised with changing ones, and the round that goes on in its mind is played
+and written down by the rules of the table.
 
 ## A room
 
@@ -195,14 +195,16 @@ is one; CI only compiles it.
 
 How it plays, what it has learned and how it is trained: `training.md`. What it rests on:
 
-- **Learn what only experience shows, work out the rest.** What a bid is worth and what it says about a hand is learned from millions of
-  biddings. How the cards of a guess fall is worked out, the last tricks exactly. So there is nothing to learn about rules, points or
-  scores, and every setting works.
+- **It learns by playing,** bids and cards alike, and nobody tells it how. Of every answer it only learns what came of it on the same deal
+  compared with the others.
+- **It thinks with what it has learned.** A guess of the hidden hands is not calculated as if all hands lay open, but played on by
+  players who know no more than at a real table.
 - **It plays for the game,** not for the points of a round: every result counts by how much it changes the chance to win.
-- **One way for all levels.** A weaker AI thinks through fewer guesses. No setting lets it see other players' cards.
+- **One way for all levels.** A weaker AI thinks less and is more careless. No setting lets it see other players' cards.
 - **No hidden channel between partners.** An AI has only its own view, without times. All it can "say" is a bid or a card, which everybody
   sees. All suits are the same to the network, so none can become a signal. Earlier networks practise with it, so that it does not only
   understand itself ([why that matters](https://arxiv.org/abs/2003.02979)).
 
-The methods are known ones: guessing the hidden hands and playing each guess out is how strong programs play bridge and Skat, and
-learning from the outcome of one's own rounds (Deep Monte Carlo) is how [DouZero](https://arxiv.org/abs/2106.06135) learned DouDizhu.
+The methods are known ones: guessing the hidden hands and playing each guess out is how strong programs play bridge and Skat; learning from
+the outcome of one's own rounds is how [DouZero](https://arxiv.org/abs/2106.06135) learned DouDizhu; and letting a learned player play the
+guesses out improved the best programs for [Hanabi](https://arxiv.org/abs/1912.02318), where partners have to understand each other too.

@@ -8,7 +8,7 @@ using SidiBarrani.Game.Rules;
 
 namespace SidiBarrani.Players.Networks;
 
-/// <summary>A network looking at a bidding. It can look again and again, but only at one at a time.</summary>
+/// <summary>A network looking at a round. It can look again and again, but only at one at a time.</summary>
 public sealed class Look
 {
     private const int Suits = 4;
@@ -21,6 +21,7 @@ public sealed class Look
     private float[][] nextSuits;
     private float[] table;
     private float[] nextTable;
+    private Seat own;
 
     public Look(Network network)
     {
@@ -33,10 +34,11 @@ public sealed class Look
         nextTable = new float[network.Width];
     }
 
-    /// <summary>Looks at the bidding from a seat, while it goes on or when it is over.</summary>
-    public void At(Playout round, Seat own)
+    /// <summary>Looks at a round from the seat that is asked.</summary>
+    public void At(Playout round)
     {
-        sight.Look(round, own);
+        own = round.Asked;
+        sight.Look(round);
         Array.Clear(table);
         network.Table.AddMarks(sight[Suits], table);
 
@@ -57,23 +59,29 @@ public sealed class Look
         AddSuitsTo(table);
     }
 
-    /// <summary>What a call will bring.</summary>
-    public float ValueOf(Answer call) =>
-        call.Bid is not { Type: GameType type } ? network.LastOfTable.Output(table, call.Number - Card.Count)
-        : type.HasTrump ? network.LastOfSuit.Output(suits[(int)type], call.Height)
-        : network.LastOfTable.Output(table, Network.OtherCalls + ((type - GameType.Obenabe) * Network.Heights) + call.Height);
+    /// <summary>What an answer will bring; of a card only how much more or less than the others.</summary>
+    public float ValueOf(Answer answer) =>
+        answer.Card is { } card ? network.LastOfSuit.Output(suits[(int)card.Suit], (int)card.Rank)
+        : answer.Bid is not { Type: GameType type } ? network.LastOfTable.Output(table, answer.Number - Card.Count)
+        : type.HasTrump ? network.LastOfSuit.Output(suits[(int)type], answer.Height)
+        : network.LastOfTable.Output(table, Network.OtherCalls + ((type - GameType.Obenabe) * Network.Heights) + answer.Height);
 
-    /// <summary>The call that will bring most to the seat that is asked.</summary>
+    /// <summary>The answer that will bring most to the seat that is asked. A single card needs no look.</summary>
     public Answer Best(Playout round)
     {
-        At(round, round.Bidding.Asked);
-        Answer best = Answer.Pass;
+        if (!round.IsBidding && round.Cards is { Count: 1, First: Card only })
+        {
+            return Answer.Play(only);
+        }
+
+        At(round);
+        Answer best = default;
         float highest = float.MinValue;
 
-        foreach (Answer call in round.Bidding.Allowed())
+        foreach (Answer answer in round.Allowed)
         {
-            float value = ValueOf(call);
-            best = value > highest ? call : best;
+            float value = ValueOf(answer);
+            best = value > highest ? answer : best;
             highest = Math.Max(highest, value);
         }
 
@@ -81,13 +89,13 @@ public sealed class Look
     }
 
     /// <summary>How likely another seat holds a hidden card, compared with the most likely one.</summary>
-    public double LikelihoodOf(Card card, int stepsAfter)
+    public double LikelihoodOf(Card card, Seat seat)
     {
-        int first = Network.Heights + ((int)card.Rank * Network.Others);
+        int first = network.LastOfSuit.Outputs - ((Card.RanksPerSuit - (int)card.Rank) * Network.Others);
         float[] three =
             [.. Enumerable.Range(first, Network.Others).Select(output => network.LastOfSuit.Output(suits[(int)card.Suit], output))];
 
-        return Math.Exp(three[stepsAfter - 1] - three.Max());
+        return Math.Exp(three[seat.StepsAfter(own) - 1] - three.Max());
     }
 
     private void Tell(Network.Exchange exchange)

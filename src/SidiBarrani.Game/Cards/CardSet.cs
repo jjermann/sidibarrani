@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace SidiBarrani.Game.Cards;
 
-/// <summary>A set of cards as 36 bits: copying, joining and counting cost nothing, which search and training live on.</summary>
+/// <summary>A set of cards as 36 bits: copying, joining and counting cost nothing, which thinking and training live on.</summary>
 public readonly record struct CardSet(ulong Bits)
 {
     private const ulong SuitBits = (1UL << Card.RanksPerSuit) - 1;

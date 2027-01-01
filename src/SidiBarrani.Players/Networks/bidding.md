@@ -1,20 +1,22 @@
 # bidding.network
 
-What every call in the bidding brings, and who holds the hidden cards. How such a network is made: `docs/training.md`.
+What every call promises, and who holds the hidden cards. How such a network is made: `docs/training.md`.
 
 | | |
 | --- | --- |
-| Version | 3, 2026-12-31 |
-| Trained with | `learn first 20`, from nothing and without partners, 3.0 million rounds (RTX 4060) |
+| Version | 4, 2027-01-01 |
+| First | 8 hours on its own, 108 million rounds, whose tricks were still calculated with open hands (the program of commit 420d1ee, partners `first` and `second`) |
+| Then | 85 minutes together with the cards, 13 million rounds, every bid judged by what really came of it: `learn joint1 85 from=night+cards1 rate=5e-4 repeats=2 tries=0.05 partners=app+a128`, with version 3 and a card network of five minutes as strangers at the table |
 | Rules | changing: half house rules, a fifth published rules, the rest at random; any score |
+| Computer | a laptop with an RTX 4060 |
 
-**Results** of the bidding alone, in tens written more per round, with 95 % confidence:
+**Results** in tens written more per round, with 95 % confidence:
 
-| Against | House rules | Published rules |
+| | House rules | Published rules |
 | --- | --- | --- |
-| version 2, trained the same way for 5 minutes | +3.8 ± 0.2 | +4.4 ± 0.1 |
-| version 1, trained on finished deals | +7.4 ± 0.5 | +8.2 ± 0.3 |
+| the 8 hours against version 3, bidding alone | +2.8 ± 0.2 | +2.4 ± 0.1 |
+| the 85 minutes against the state before, both networks at first sight | +4.7 ± 0.2 | +3.9 ± 0.2 |
 
-The whole AI, bidding by version 2, wrote 5.3 ± 1.5 tens more per round than the AI with version 1 (house rules, 1,104 deals).
+How strong the whole AI is: `cards.md`.
 
-**Known limits:** it has practised only with itself, so it may misread what people mean by a bid.
+**Known limits:** it has practised only with others of its kind, so it may misread what people mean by a bid.

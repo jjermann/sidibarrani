@@ -11,10 +11,17 @@ public sealed record AiSettings
     public static readonly AiSettings Default = new();
 
     /// <summary>
-    /// How often it guesses the hidden cards before it plays one and sees how the round would end. It bids without guessing.
+    /// How often it guesses the hidden cards before it answers, and lets each guess go on to its end. Without any it answers at first
+    /// sight.
     /// </summary>
     public int Guesses { get; init; } = 320;
 
+    /// <summary>
+    /// How easily an answer slips out that is not the best: one that is worse by so much still comes a third as often as the best. One
+    /// would be the difference between winning and losing a round.
+    /// </summary>
+    public double Carelessness { get; init; }
+
     [JsonIgnore]
-    public bool IsValid => Guesses is >= 1 and <= 1000;
+    public bool IsValid => Guesses is >= 0 and <= 1000 && Carelessness is >= 0 and <= 1;
 }

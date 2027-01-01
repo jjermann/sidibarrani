@@ -38,6 +38,7 @@ public static class SomeRules
                 Multiplies = OneOf<Multiplies>(random),
                 BiddersKeepPointsWhenFailed = IsSo(random),
                 OthersKeepPointsAfterBarrani = IsSo(random),
+                BothReachTarget = OneOf<BothReachTarget>(random),
             };
         }
         while (rules.FirstProblem() is not null);

@@ -23,6 +23,9 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     // So many times longer an AI waits while a person could still call out a Sidi before it speaks.
     private const double LongerForASidi = 2;
 
+    // So much of its pause an AI may think. It answers at the end of it, so how long it has thought does not tell anything.
+    private const double ShareToThink = 0.9;
+
     private readonly Lock gate = new();
     private readonly Broadcast<Guid, RoomScreen> screens = new();
     private readonly Dictionary<Guid, int> connections = [];
@@ -185,10 +188,11 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         if (AiToAnswer(room) is { } ai)
         {
             Seat seat = room.Game!.Round.Asked;
+            TimeSpan pause = Options.AiPause * factor * (CanCallOut(room) ? LongerForASidi : 1);
 
-            return new NextStep(Options.AiPause * factor * (CanCallOut(room) ? LongerForASidi : 1), () =>
+            return new NextStep(pause, () =>
             {
-                Answer answer = AiPlayer.For(ai, Random.Shared).Decide(GameView.Of(room.Game, seat));
+                Answer answer = AiPlayer.For(ai, pause * ShareToThink, Random.Shared).Decide(GameView.Of(room.Game, seat));
 
                 return current => current.AnswerFor(seat, answer);
             });

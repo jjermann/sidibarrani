@@ -10,7 +10,9 @@ One word for one thing, in the code as in the documents. The left column is what
 | KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away, and somebody new can take over from it ("Platz übernehmen") |
 | weg, nicht da | not `IsPresent` | Not connected, or silent for so long that the table no longer waits |
 | In der Lobby zeigen | `IsListed` | Everybody finds the table in the lobby; otherwise only its link leads there |
-| Stärke der KI | `AiLevel`, `Guesses` | How many ways the hidden cards could lie it thinks through before a card |
+| Stärke der KI | `AiLevel`, `AiSettings` | How much it thinks before it answers, and how careless it is |
+| | first sight | What an AI makes of a round without thinking: what every answer promises, and who holds the hidden cards |
+| | guess | One way the hidden cards could lie; an AI that thinks lets many of them go on to the end of the round |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
 | Runde | `Round` | One deal, from the first bid to the last trick |
 | Gebot | `Bid` | A number of points and a game type |

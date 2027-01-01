@@ -72,7 +72,7 @@ public sealed record Round
         return Bidding.IsOver ? next.WithCard(answer.Card!.Value) : next.WithBidding(Bidding.With(seat, answer));
     }
 
-    // The same as looking the answer up in the list, but a search plays millions of cards.
+    // The same as looking the answer up in the list, but whoever thinks plays millions of cards.
     private bool IsAllowed(Seat seat, Answer answer) =>
         Bidding.IsOver && !IsOver
             ? seat == play.Turn && answer.Card is { } card && play.Allowed().Contains(card)

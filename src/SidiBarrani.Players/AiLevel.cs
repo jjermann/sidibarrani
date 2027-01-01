@@ -15,8 +15,8 @@ public static class AiLevels
 {
     private static readonly Dictionary<AiLevel, AiSettings> All = new()
     {
-        [AiLevel.Beginner] = new AiSettings { Guesses = 1 },
-        [AiLevel.Good] = new AiSettings { Guesses = 8 },
+        [AiLevel.Beginner] = new AiSettings { Guesses = 0, Carelessness = 0.1 },
+        [AiLevel.Good] = new AiSettings { Guesses = 0 },
         [AiLevel.Strong] = AiSettings.Default,
     };
 

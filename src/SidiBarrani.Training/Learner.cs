@@ -2,100 +2,113 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
+using SidiBarrani.Players;
 
 namespace SidiBarrani.Training;
 
 /// <summary>
-/// Learns to bid by bidding: thousands of tables bid at the same time, always on new deals. Whatever the learner says, it also finds out
-/// what another call would have brought on the same deal, and learns from the difference.
+/// Learns the game by playing it: thousands of tables bid and play at the same time, always on new deals. Of some choices the learner finds
+/// out what several answers bring on the same deal, everybody going on as well as they can by then, and learns from the differences.
 /// </summary>
-/// <param name="network">The learner.</param>
-/// <param name="partners">Earlier networks who sit at most of the tables. A network that only meets itself becomes good at nothing
-/// else.</param>
-/// <param name="rival">The network it is compared with now and then.</param>
-public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwork> partners, LearningNetwork rival)
+/// <param name="brain">The learner.</param>
+/// <param name="partners">Earlier ones who sit at many of the tables. Whoever only meets themselves becomes good at nothing else.</param>
+/// <param name="settings">What it learns, and how.</param>
+public sealed class Learner(Brain brain, IReadOnlyList<Brain> partners, LearningSettings settings)
 {
     private const int Halls = 3;
-    private const int TablesPerHall = 4096;
-    private const int MemoriesPerLesson = 200_000;
     private const int Reports = 20;
-    private const int RoundsPerReport = 8192;
 
-    private LearningNetwork Network { get; } = network;
+    private Brain Brain { get; } = brain;
 
-    // Bids as the network did before the present lesson.
-    private LearningNetwork Bidding { get; } = network.Copy();
+    // Plays as the brain did before the present lesson.
+    private Brain Playing { get; } = brain.Copy();
 
-    private IReadOnlyList<LearningNetwork> Partners { get; } = partners;
+    private IReadOnlyList<Brain> Partners { get; } = partners;
 
-    private LearningNetwork Rival { get; } = rival;
+    private LearningSettings Settings { get; } = settings;
 
-    /// <summary>Learns until time is up, and tells every twentieth of it how good it is.</summary>
+    /// <summary>Learns until time is up, and tells every twentieth of it how it goes.</summary>
     public void Learn(TimeSpan time, Action<Report> tell)
     {
-        PracticeHall[] halls = [.. Enumerable.Range(0, Halls).Select(_ => new PracticeHall(TablesPerHall, NewRound, isLearning: true))];
+        PracticeHall[] halls =
+            [.. Enumerable.Range(0, Halls).Select(_ => new PracticeHall(Settings.Tables, () => NewRound(Random.Shared)))];
+        Recollection calls = new(Settings.Kept);
+        Recollection cards = new(Settings.Kept);
         Stopwatch clock = Stopwatch.StartNew();
         long rounds = 0;
         int reports = 0;
-        List<Memory> bid = Bid(halls, curiosity: 1);
+        Play(halls, CuriosityAt(0), calls, cards);
 
         while (clock.Elapsed < time)
         {
             double progress = clock.Elapsed / time;
-            Network.LearningRate = progress < 0.6 ? 1e-3 : progress < 0.85 ? 3e-4 : 6e-5;
-            Bidding.Follow(Network);
-            Task<List<Memory>> next = Task.Run(() => Bid(halls, Math.Max(0.02, 0.5 - (4 * progress))));
-            Memory[] memories = [.. bid];
-            Random.Shared.Shuffle(memories);
-            Lesson lesson = Network.Learn(memories);
-            bid = next.Result;
+            Brain.Bidding.LearningRate = RateAt(progress);
+            Brain.Cards.LearningRate = RateAt(progress);
+            Playing.Follow(Brain);
+            Memory[] aboutCalls = calls.Some(Settings.Repeats);
+            Memory[] aboutCards = cards.Some(Settings.Repeats);
+            Task next = Task.Run(() => Play(halls, CuriosityAt(progress), calls, cards));
+            Lesson? inBidding = aboutCalls.Length > 0 ? Brain.Bidding.Learn(aboutCalls) : null;
+            Lesson? inCards = aboutCards.Length > 0 ? Brain.Cards.Learn(aboutCards) : null;
+            next.Wait();
             rounds += halls.Sum(hall => hall.Finished.Count);
             Array.ForEach(halls, hall => hall.Finished.Clear());
 
             if (progress * Reports >= reports)
             {
                 reports++;
-                Bidding.Follow(Network);
-                tell(new Report(clock.Elapsed.TotalMinutes, rounds, lesson, Arena.Compare(Bidding, Rival, RuleSet.House, RoundsPerReport)));
+                Playing.Follow(Brain);
+                tell(new Report(
+                    clock.Elapsed,
+                    rounds,
+                    calls.Total,
+                    cards.Total,
+                    inBidding,
+                    inCards,
+                    Playing));
             }
         }
     }
 
+    // First large steps, later small ones.
+    private double RateAt(double progress) => Settings.Rate * (progress < 0.6 ? 1 : progress < 0.85 ? 0.3 : 0.06);
+
+    // Whoever begins from nothing has to try a lot; later just enough to know what to do with somebody else's mistakes.
+    private Curiosity CuriosityAt(double progress) => new(
+        Tries: Math.Max(0.05, Settings.TriesAtFirst - (4 * progress)),
+        AsksAboutCalls: Settings.LearnsBidding ? Settings.AsksAboutCalls : 0,
+        AsksAboutCards: Settings.LearnsCards ? Settings.AsksAboutCards : 0);
+
     // While one hall waits for the graphics card the others keep the processor busy.
-    private List<Memory> Bid(PracticeHall[] halls, double curiosity)
-    {
-        List<Memory> memories = [];
+    private void Play(PracticeHall[] halls, Curiosity curiosity, Recollection calls, Recollection cards) =>
         Parallel.ForEach(halls, hall =>
         {
             List<Memory> own = [];
 
-            while (own.Count < MemoriesPerLesson / Halls)
+            while (own.Count < Settings.PerLesson / Halls)
             {
-                own.AddRange(hall.Step(
-                    (who, sights) => (who == PracticeRound.Learner ? Bidding : Partners[who]).Values(sights),
-                    curiosity));
+                own.AddRange(hall.Step(who => who == PracticeRound.Learner ? Playing : Partners[who], curiosity));
             }
 
-            lock (memories)
-            {
-                memories.AddRange(own);
-            }
+            calls.Add(own.Where(memory => !memory.IsAboutCards));
+            cards.Add(own.Where(memory => memory.IsAboutCards));
         });
 
-        return memories;
-    }
-
     // Any score can come up, so that the end of a game is practised as much as its beginning.
-    private (RuleSet Rules, TeamPoints Score, int[] Seats) NewRound(Random random)
+    private PracticeRound NewRound(Random random)
     {
         RuleSet rules = SomeRules.Pick(random);
         int target = Scoring.Written(rules, rules.Target);
         TeamPoints score = random.Next(3) == 0 ? default : new TeamPoints(random.Next(target), random.Next(target));
 
-        return (rules, score, SeatPlan(random));
+        return new PracticeRound(
+            new Playout(rules, score, new Seat(random.Next(Seat.Count)), Deal.Shuffled(random).Hands),
+            SeatPlan(random));
     }
 
     private int[] SeatPlan(Random random)
@@ -117,7 +130,37 @@ public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwo
             _ => side == 0 ? [Me, Me, partner, partner] : [partner, partner, Me, Me],
         };
     }
-}
 
-/// <summary>What a training has come to.</summary>
-public sealed record Report(double Minutes, long Rounds, Lesson Lesson, Standing Standing);
+    /// <summary>What the learner has asked lately. An answer that took a whole round to find out is worth more than one look.</summary>
+    private sealed class Recollection(int most)
+    {
+        private readonly List<Memory> memories = [];
+        private int added;
+
+        public long Total { get; private set; }
+
+        public void Add(IEnumerable<Memory> news)
+        {
+            lock (memories)
+            {
+                int before = memories.Count;
+                memories.AddRange(news);
+                added += memories.Count - before;
+                Total += memories.Count - before;
+                memories.RemoveRange(0, Math.Max(0, memories.Count - most));
+            }
+        }
+
+        /// <summary>As many as came since the last time, so many times over, and enough for a lesson.</summary>
+        public Memory[] Some(double repeats)
+        {
+            lock (memories)
+            {
+                int count = added == 0 ? 0 : Math.Max(LearningNetwork.Batch, (int)(added * repeats));
+                added = 0;
+
+                return count == 0 ? [] : Random.Shared.GetItems(CollectionsMarshal.AsSpan(memories), count);
+            }
+        }
+    }
+}

@@ -26,6 +26,7 @@ public sealed class WinChanceTests
         WinChance.Of(100, 120).ShouldBeGreaterThan(WinChance.Of(100, 119));
         WinChance.Of(20, 40).ShouldBeGreaterThan(WinChance.Of(180, 200), "twenty tens ahead are worth more when little is missing");
         WinChance.Of(0, 5).ShouldBe(1);
+        WinChance.Of(0, 0).ShouldBe(0.5, "with equal scores over the target one more round decides");
     }
 
     [TestMethod]

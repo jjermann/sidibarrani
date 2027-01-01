@@ -7,7 +7,7 @@ using SidiBarrani.Game.Rules;
 namespace SidiBarrani.Game.Games;
 
 /// <summary>
-/// Everything one seat knows, and nothing else: the only form in which a game reaches a browser, a search or a network.
+/// Everything one seat knows, and nothing else: the only form in which a game reaches a browser or an AI.
 /// Other hands, a "nothing" to the question about a Sidi, and times are not in it.
 /// </summary>
 public sealed record GameView

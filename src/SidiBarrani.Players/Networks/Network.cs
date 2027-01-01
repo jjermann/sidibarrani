@@ -22,6 +22,10 @@ public sealed class Network
     public const int OtherCalls = 4;
     public const int OfTable = OtherCalls + (2 * Heights);
 
+    // A network for the tricks says of a suit what each of its cards is worth, and who may hold it; of the table what the round will bring.
+    public const int OfSuitInTricks = Card.RanksPerSuit + (Card.RanksPerSuit * Others);
+    public const int OfTableInTricks = 1;
+
     /// <summary>All answers but the cards.</summary>
     public static readonly int Calls = Answer.Count - Card.Count;
 

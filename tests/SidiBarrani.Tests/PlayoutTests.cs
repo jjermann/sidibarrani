@@ -37,8 +37,8 @@ public sealed class PlayoutTests
                 // Act
                 Seat asked = playout.Bidding.Asked;
                 Playout seen = Playout.Of(GameView.Of(game, asked));
-                sight.Look(playout, asked);
-                inReality.Look(seen, asked);
+                sight.Look(playout);
+                inReality.Look(seen);
 
                 // Assert
                 asked.ShouldBe(game.Round.Asked);
@@ -70,8 +70,8 @@ public sealed class PlayoutTests
         turned.Say(Bid(60, Exchanged(type)));
 
         // Act
-        sight.Look(round, Beat);
-        same.Look(turned, Carla);
+        sight.Look(round);
+        same.Look(turned);
 
         // Assert
         for (int suit = 0; suit < 4; suit++)
@@ -80,6 +80,91 @@ public sealed class PlayoutTests
         }
 
         same[4].ToArray().ShouldBe(sight[4].ToArray());
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(RuleSets))]
+    public void Sight_OfTheTricks_ShouldBeWhatTheSeatSeesInTheRealRound(RuleSet rules)
+    {
+        Sight sight = new();
+        Sight inReality = new();
+
+        for (int seed = 0; seed < 20; seed++)
+        {
+            // Arrange: the playout knows all hands, a view only those of its seat
+            Random random = new(seed);
+            GameState game = GameState.Start(rules, SomeDeal(seed), Beat);
+            Playout playout = new(rules, default, Beat, SomeDeal(seed).Hands);
+
+            while (!playout.Bidding.IsOver)
+            {
+                Seat asked = playout.Bidding.Asked;
+                Answer[] allowed = [.. playout.Bidding.Allowed()];
+                Answer call = allowed[random.Next(3) == 0 ? random.Next(Math.Min(allowed.Length, 12)) : 0];
+                playout.Say(call);
+                game = game.With(asked, call);
+            }
+
+            while (!playout.IsOver)
+            {
+                // Act
+                Playout seen = Playout.Of(GameView.Of(game, game.Round.Asked));
+                sight.Look(playout);
+                inReality.Look(seen);
+
+                // Assert
+                playout.Asked.ShouldBe(game.Round.Asked);
+                sight.Packed().ShouldBe(inReality.Packed());
+                Answer card = Answer.Play(playout.Cards.At(random.Next(playout.Cards.Count)));
+                playout.Say(card);
+                game = game.With(game.Round.Asked, card);
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(GameType.Clubs)]
+    [DataRow(GameType.Obenabe)]
+    public void Sight_OfTheSameTricksFurtherAroundTheTableWithOtherSuits_ShouldBeTheSame(GameType type)
+    {
+        // Arrange: every seat one further, every suit another one
+        Random random = new(7);
+        IReadOnlyList<CardSet> hands = SomeDeal().Hands;
+        Playout round = Bid60(Anna, type, hands);
+        Playout turned = Bid60(Beat, Exchanged(type), [.. Seat.All.Select(seat => Exchanged(hands[seat.Previous.Number]))]);
+        Sight sight = new();
+        Sight ofSame = new();
+
+        while (!round.IsOver)
+        {
+            // Act
+            sight.Look(round);
+            ofSame.Look(turned);
+
+            // Assert
+            for (int suit = 0; suit < 4; suit++)
+            {
+                ofSame[(int)Exchanged((GameType)suit)].ToArray().ShouldBe(sight[suit].ToArray(), ignoreOrder: true);
+            }
+
+            ofSame[4].ToArray().ShouldBe(sight[4].ToArray(), ignoreOrder: true);
+            Card card = round.Cards.At(random.Next(round.Cards.Count));
+            round.Say(Answer.Play(card));
+            turned.Say(Answer.Play(Exchanged(CardSet.Empty.With(card)).First));
+        }
+
+        static Playout Bid60(Seat seat, GameType played, IReadOnlyList<CardSet> dealt)
+        {
+            Playout bid = new(RuleSet.House, default, seat, dealt);
+            bid.Say(Bid(60, played));
+
+            while (!bid.Bidding.IsOver)
+            {
+                bid.Say(bid.Bidding.Allowed().First());
+            }
+
+            return bid;
+        }
     }
 
     [TestMethod]
@@ -105,7 +190,7 @@ public sealed class PlayoutTests
         // Act
         string[] sights = [.. rounds.Select(round =>
         {
-            sight.Look(round, Beat);
+            sight.Look(round);
 
             return string.Join(' ', sight.Packed());
         })];
@@ -135,16 +220,51 @@ public sealed class PlayoutTests
 
             // Act
             Playout known = Playout.Of(view);
-            CardPlay play = known.Assume(view.Seat, [.. Seat.All.Select(game.Round.HandOf)]).Play;
+            CardPlay play = known.Assume(view.Seat, [.. Seat.All.Select(game.Round.HandOf)]).Tricks.Play;
 
             // Assert
             Seat.All.ShouldAllBe(seat => play.HandOf(seat) == game.Round.HandOf(seat));
             play.Turn.ShouldBe(view.Seat);
             play.Points.ShouldBe(game.Round.Play.Points);
             play.Allowed().ToList().Select(Answer.Play).ShouldBe(view.Allowed);
-            Seat.All.Where(seat => seat != view.Seat).ShouldAllBe(seat => known.Play.HandOf(seat).IsEmpty);
+            Seat.All.Where(seat => seat != view.Seat).ShouldAllBe(seat => known.HandOf(seat).IsEmpty);
             game = game.WithAnyAnswer(random);
         }
+    }
+
+    [TestMethod]
+    public void Assume_DuringTheBidding_ShouldGiveEverybodyTheGuessedHand()
+    {
+        // Arrange: Beat knows only his own hand
+        GameState game = GameState.Start(RuleSet.House, SomeDeal(), Anna).With(Anna, Bid(50));
+        IReadOnlyList<CardSet> guess = SomeDeal(2).Hands;
+
+        // Act
+        Playout assumed = Playout.Of(GameView.Of(game, Beat)).Assume(Beat, guess);
+
+        // Assert
+        assumed.HandOf(Beat).ShouldBe(SomeDeal().Hands[Beat.Number]);
+        new[] { Anna, Carla, Dario }.ShouldAllBe(seat => assumed.HandOf(seat) == guess[seat.Number]);
+    }
+
+    [TestMethod]
+    [DataRow(0, 0)]
+    [DataRow(190, 0)]
+    [DataRow(40, 195)]
+    public void GainOf_ShouldCountFromTheScoreOfTheGame(int first, int second)
+    {
+        // Arrange
+        TeamPoints score = new(first, second);
+        Playout round = new(RuleSet.House, score, Anna, SomeDeal().Hands);
+
+        // Act
+        while (!round.IsOver)
+        {
+            round.Say(round.Calls.Count == 0 ? Bid(60) : round.Allowed.First());
+        }
+
+        // Assert
+        round.GainOf(Team.First).ShouldBe(WinChance.GainOf(RuleSet.House, score, round.Result.ShouldNotBeNull(), Team.First));
     }
 
     private static CardSet Exchanged(CardSet cards) =>
