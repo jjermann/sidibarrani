@@ -169,7 +169,7 @@ the last trick can be looked at again at any time. A person who leads the next t
 | silence after "Sidi or nothing" counts as "nothing" | some seconds; everybody sees how many are left |
 | a full trick goes | some seconds, unless the table clears by hand: then a hand is needed, but somebody new who does not see it waits a minute at most |
 | whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is | a minute: a frozen phone still looks connected |
-| a table where nobody is connected is closed | half an hour |
+| a table where nobody is connected is closed | twelve hours |
 
 Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand) belongs to
 the room and not to `RuleSet`: it changes nothing about the game, so it can change in the middle of one and nobody has to

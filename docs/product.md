@@ -19,12 +19,11 @@ phone and computer. It is a private project for a small circle, not a public pla
    lost the connection.
 4. **Agree on the rules.** House rules or published ones with one touch, and every setting in `rules.md` can be changed. With
    friends the game starts once everyone who is there wants to, which counts for exactly the rules they have seen.
-5. **Set up each AI.** Pick a level for all of them or for each seat, or adjust its settings yourself, for example how many
-   possibilities it plays through before a card. The app shows how strong the result is.
+5. **Set up the AIs.** Three levels, for all of them or for each seat: a strong partner can sit with somebody who still learns.
 6. **Set the pace.** How fast the AIs play, and whether a trick stays until somebody puts it away. For the whole table, at
    any time during a game.
 7. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
-   until you leave for good, or until nobody has been at the table for half an hour.
+   until you leave for good, or until nobody has been at the table for twelve hours.
 8. **Pick your deck.** French cards first; other decks, such as Swiss ones, can be added.
 
 Rules, strength and pace that somebody chose also count for the next table they open.
