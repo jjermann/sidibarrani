@@ -91,9 +91,9 @@ public sealed class PageServerTests
     ];
 
     /// <summary>
-    /// The second round of a game, by rules of one's own, with a full trick on the table: as the first published version kept it, and as it
-    /// is kept today. Phones bring such a text along after an update, so what is written here stays as it is, and another way to keep a
-    /// table needs another example.
+    /// The second round of a game, by rules of one's own, with a full trick on the table: as the first two published versions kept it, both of
+    /// 1 January 2027. Phones bring such a text along after an update, so what is written here stays as it is, and a version that is
+    /// published and keeps a table in another way needs another example.
     /// </summary>
     private const string KeptByTheFirstVersion = """
         {
@@ -130,7 +130,7 @@ public sealed class PageServerTests
         }
         """;
 
-    private const string KeptToday = """
+    private const string KeptByTheSecondVersion = """
         {
           "code": "K7WMQ3",
           "rules": {
@@ -283,8 +283,8 @@ public sealed class PageServerTests
 
     [TestMethod]
     [DataRow(KeptByTheFirstVersion, DisplayName = "The first version")]
-    [DataRow(KeptToday, DisplayName = "Today")]
-    public void Restore_OfAGameThatAPublishedVersionKept_ShouldGoOnWhereItWas(string kept)
+    [DataRow(KeptByTheSecondVersion, DisplayName = "The second version")]
+    public async Task Restore_OfAGameThatAPublishedVersionKept_ShouldGoOnWhereItWas(string kept)
     {
         // Arrange
         PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
@@ -293,7 +293,10 @@ public sealed class PageServerTests
         page.Restore(kept);
 
         // Assert
-        JsonNode room = JsonNode.Parse(page.Send("GET", "/api/rooms/K7WMQ3", "").Body)!;
+        await using IAsyncEnumerator<(string Screen, string? Room)> screens =
+            page.Watch("K7WMQ3", CancellationToken.None).GetAsyncEnumerator();
+        await screens.MoveNextAsync();
+        JsonNode room = JsonNode.Parse(screens.Current.Screen)!;
         JsonNode table = room["table"]!;
         room["rules"]!["target"]!.GetValue<int>().ShouldBe(1500);
         room["seats"]!.AsArray().Skip(1).Select(seat => seat!["level"]!.GetValue<string>()).ShouldBe(["Beginner", "Strong", "Good"]);
@@ -302,7 +305,27 @@ public sealed class PageServerTests
         table["isTrickFull"]!.GetValue<bool>().ShouldBeTrue();
         table["hand"]!.AsArray().Select(card => card!["card"]!.GetValue<string>())
             .ShouldBe(["spades-8", "spades-jack", "clubs-9", "clubs-jack", "clubs-ace", "diamonds-8", "diamonds-10"]);
+        ValuesOf(JsonNode.Parse(KeptByTheSecondVersion)).Except(ValuesOf(JsonNode.Parse(screens.Current.Room!)))
+            .ShouldBeEmpty("a later version may keep more, but must not lose any of it");
     }
+
+    [TestMethod]
+    [DataRow(typeof(General), "None", "WhenBid", "Always")]
+    [DataRow(typeof(AfterPassing), "MayBidAgain", "OutForThisRound")]
+    [DataRow(typeof(NobodyBids), "NextSeatOpens", "SameSeatOpens")]
+    [DataRow(typeof(Doubling), "None", "Sidi", "SidiAndBarrani")]
+    [DataRow(typeof(SidiChance), "InTurn", "UntilNextSpeaks", "UntilOwnPass")]
+    [DataRow(typeof(FirstCard), "Opener", "HighestBidder")]
+    [DataRow(typeof(Undertrumping), "OnlyWithNothingElse", "WithoutLedSuit", "Always")]
+    [DataRow(typeof(ElevenInUndenufe), "Six", "Ace")]
+    [DataRow(typeof(Counting), "Tens", "Points")]
+    [DataRow(typeof(Multiplies), "WholeResult", "BidOnly")]
+    [DataRow(typeof(BothReachTarget), "RoundWinner", "HigherScore")]
+    [DataRow(typeof(Speed), "Slow", "Normal", "Fast")]
+    [DataRow(typeof(AiLevel), "Beginner", "Good", "Strong")]
+    [DataRow(typeof(RulePreset), "House", "Published", "Custom")]
+    public void Words_ThatAPublishedVersionWrites_ShouldStillBeUnderstood(Type setting, params string[] words) =>
+        words.Except(Enum.GetNames(setting)).ShouldBeEmpty("a kept game or the settings in a browser may contain it");
 
     [TestMethod]
     public void Log_OfATableThatCannotGoOn_ShouldReachThePage()
@@ -340,6 +363,14 @@ public sealed class PageServerTests
 
         return [.. answers];
     }
+
+    // Every value of a text with the way to it: `$.pace.speed = "Fast"`.
+    private static IEnumerable<string> ValuesOf(JsonNode? node) => node switch
+    {
+        JsonObject parts => parts.SelectMany(part => ValuesOf(part.Value)),
+        JsonArray items => items.SelectMany(ValuesOf),
+        _ => [$"{node?.GetPath()} = {node?.ToJsonString()}"],
+    };
 
     private static string WithoutChance(string answer)
     {
