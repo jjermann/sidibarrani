@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace SidiBarrani.Server.Rooms;
 
-/// <summary>A room in the list of open rooms.</summary>
+/// <summary>A room as the start page lists it.</summary>
 public sealed record RoomSummary
 {
     public required string Code { get; init; }
@@ -17,7 +17,7 @@ public sealed record RoomSummary
     public static RoomSummary Of(Room room) => new()
     {
         Code = room.Code,
-        Names = [.. room.Holders.Select(holder => holder is PersonHolder person ? person.Name : null).OfType<string>()],
+        Names = [.. room.Holders.Select(holder => holder?.Name).OfType<string>()],
         FreeSeats = room.Holders.Count(holder => holder is null),
         IsPlaying = room.IsPlaying,
     };

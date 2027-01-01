@@ -4,7 +4,11 @@
     "http": {
       "commandName": "Project",
       "applicationUrl": "http://localhost:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "Rooms__KeptRounds": "../../artifacts/rounds" }
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Rooms__KeptRounds": "../../artifacts/rounds",
+        "Rooms__ListsNewRooms": "true"
+      }
     }
   }
 }

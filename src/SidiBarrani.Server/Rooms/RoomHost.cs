@@ -45,21 +45,26 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     private Action<Room, Room> Changed { get; } = changed;
 
     /// <summary>
-    /// Carries out what a person wants. Whoever wants something is there, also if they were given up and it comes too late.
+    /// Carries out what a person wants. Whoever wants something is there, also if they were given up and it comes too late. Both are one
+    /// change: somebody who was ready and wants to leave would otherwise be back for a moment, and the cards would be dealt.
     /// </summary>
     public void ExecuteFor(Guid person, Func<Room, Room> command)
     {
-        if (Room.SeatOf(person) is { } seat && Room.HolderOf(seat) is PersonHolder { IsPresent: false })
+        try
+        {
+            Execute(room => command(room.SetPresence(person, isPresent: true)));
+        }
+        catch (RefusedException) when (Room.SeatOf(person) is { } seat && Room.HolderOf(seat) is { IsPresent: false })
         {
             Execute(room => room.SetPresence(person, isPresent: true));
-        }
 
-        Execute(command);
+            throw;
+        }
     }
 
     public RoomScreen ScreenFor(Guid person) => RoomScreenMapper.Map(Room, person, goesOnAt - Time.GetUtcNow());
 
-    private void Execute(Func<Room, Room> command)
+    private void Execute(Func<Room, Room> command, bool isTimeUp = false)
     {
         Room before;
         Room after;
@@ -71,7 +76,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
             after = done.NeedsDeal ? done.Deal(Shuffle(), new Seat(RandomNumberGenerator.GetInt32(Seat.Count))) : done;
             Room = after;
 
-            if (!WaitsForTheSame(before, after))
+            if (isTimeUp || !WaitsForTheSame(before, after))
             {
                 waiting.Cancel();
                 waiting = new CancellationTokenSource();
@@ -144,7 +149,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     // that leaves them the time does not tell anything.
     private static bool CanCallOut(Room room) =>
         Seat.All.Any(seat => seat != room.Game!.Round.Asked
-            && room.HolderOf(seat) is PersonHolder { IsPresent: true }
+            && room.HolderOf(seat) is { IsPresent: true }
             && room.AiOf(seat) is null
             && room.Game.Round.AllowedFor(seat).Contains(Answer.Nothing));
 
@@ -200,7 +205,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
         return room.Game is { Round: { Question: Question.SidiOrNothing, Asked: Seat silent } }
                 ? new NextStep(Options.SidiPause, () => current => current.AnswerFor(silent, Answer.Nothing))
-            : room.KeepWaiting.Count > 0 ? new NextStep(Options.Patience, () => current => current.GiveUpWaiting())
+            : room.KeepWaiting is { Count: > 0 } waitedFor ? new NextStep(Options.Patience, () => current => current.GiveUp(waitedFor))
             : null;
     }
 
@@ -219,7 +224,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
             Task delay = Task.Delay(next.Pause, Time, ct);
             Func<Room, Room> step = await Task.Run(next.WorkOut, ct);
             await delay;
-            Execute(current => ct.IsCancellationRequested ? throw new OperationCanceledException(ct) : step(current));
+            Execute(current => ct.IsCancellationRequested ? throw new OperationCanceledException(ct) : step(current), isTimeUp: true);
         }
         catch (OperationCanceledException)
         {

@@ -27,6 +27,25 @@ export function announcementOf(before: TableScreen, after: TableScreen): Announc
   return isBidding(before) && !isBidding(after) ? { by, call: null } : null;
 }
 
+/** Who has come or gone between two views, in words. Whoever only changes the seat has done neither. */
+export function visitsOf(before: RoomScreen, after: RoomScreen): string[] {
+  const earlier: string[] = othersAt(before);
+  const now: string[] = othersAt(after);
+  const times = (name: string, names: string[]): number => names.filter((other: string) => other === name).length;
+  const more = (name: string): number => times(name, now) - times(name, earlier);
+  const gone: string[] = [...new Set(earlier)].filter((name: string) => more(name) < 0);
+  const come: string[] = [...new Set(now)].filter((name: string) => more(name) > 0);
+
+  return [
+    ...gone.map((name: string) => fill(after.isPlaying ? TEXTS.table.goes : TEXTS.table.goesAfterwards, { name })),
+    ...come.map((name: string) => fill(TEXTS.table.comes, { name })),
+  ];
+}
+
+function othersAt({ seats }: RoomScreen): string[] {
+  return seats.filter(({ isFree, isMe }: SeatScreen) => !isFree && !isMe).map(({ name }: SeatScreen) => name);
+}
+
 /** The sounds for what has happened between two views. */
 export function soundsOf(before: RoomScreen, after: RoomScreen): Sound[] {
   const earlier: TableScreen | null = before.table;
@@ -88,9 +107,9 @@ export function sentencesOf(before: RoomScreen, after: RoomScreen): string[] {
 /** A Sidi or Barrani is not among them: it may end the bidding, and then no seat shows a call any more. */
 function callInWords({ name, lastCall, lastBid }: SeatScreen): string[] {
   return lastCall?.kind === 'Pass'
-    ? [fill(TEXTS.spoken.passes, { name: name ?? '' })]
+    ? [fill(TEXTS.spoken.passes, { name })]
     : lastCall?.kind === 'Bid' && lastBid !== null
-      ? [fill(TEXTS.spoken.bids, { name: name ?? '', bid: bidLabel(lastBid) })]
+      ? [fill(TEXTS.spoken.bids, { name, bid: bidLabel(lastBid) })]
       : [];
 }
 

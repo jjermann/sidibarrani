@@ -17,7 +17,7 @@
     @if (table().contract; as contract) {
       <app-contract class="head__contract" [contract]="contract" [by]="bidder()" />
     }
-    <app-table-menu class="head__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave()" />
+    <app-table-menu class="head__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave.emit()" (home)="home.emit()" />
   </header>
 
   <main class="felt">
@@ -45,10 +45,10 @@
         </button>
       </div>
     }
-    @if (announced(); as text) {
-      <app-announcement [text]="text" animate.leave="announcement--leaving" />
-    }
   </main>
+  @if (announced(); as text) {
+    <app-announcement class="announcement" [text]="text" animate.leave="announcement--leaving" />
+  }
 
   <div class="prompt" [inert]="isCovered()" [class.prompt--mine]="table().isMyTurn" role="status">
     @if (isAway()) {
@@ -84,12 +84,14 @@
       [by]="bidderInResult()"
       [score]="table().score"
       [target]="table().target"
+      [isShared]="room().isShared"
       [isReady]="room().isReady"
       [waitingFor]="room().waitingFor"
+      [hasNewRules]="room().hasNewRules"
       [ruleNews]="ruleNews()"
       (goOn)="goOn()"
       (toSetup)="toSetup.emit()"
-      (toLobby)="goHome()"
+      (leave)="leave.emit()"
     />
   }
   <p class="spoken" aria-live="polite">{{ spoken() }}</p>

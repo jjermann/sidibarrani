@@ -5,7 +5,6 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Players;
 using SidiBarrani.Server.Rooms;
 
 namespace SidiBarrani.Tests;
@@ -66,9 +65,11 @@ public static class Examples
             .With(Dario, Answer.Pass);
     }
 
-    /// <summary>Two people and two AIs, partners of different kinds.</summary>
-    public static Room Table() => Room.Open("ABC234", isListed: true)
-        .Sit(Me, "Anna", Anna).Sit(Friend, "Beat", Beat).FillWithAi(Me, AiSettings.Default);
+    /// <summary>Two people who are opponents, each with an AI as partner.</summary>
+    public static Room Table() => Room.Open("ABC234", Me, "Anna", isShared: true, isListed: true).Sit(Friend, "Beat", Beat);
+
+    /// <summary>Anna and three AIs, and nobody else can come.</summary>
+    public static Room Alone() => Room.Open("ABC234", Me, "", isShared: false, isListed: false);
 
     public static Room Running() => Table().Ready(Me).Ready(Friend).Deal(SomeDeal(), Anna);
 

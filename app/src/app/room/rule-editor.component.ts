@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { RoomScreen, RuleCatalog, RuleOption, RuleSet } from '../api/types';
+import { chosenIn } from '../shared/chosen';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { RuleKey, valueText } from './rule-texts';
@@ -73,9 +74,7 @@ export class RuleEditorComponent {
   }
 
   protected select(row: RuleRow, event: Event): void {
-    const element: HTMLSelectElement = event.target as HTMLSelectElement;
-    const value: string = element.value;
-    element.value = row.value;
+    const value: string = chosenIn(event, row.value);
     this.changed.emit({ ...this.rules(), [row.key]: row.isNumber ? Number(value) : value });
   }
 

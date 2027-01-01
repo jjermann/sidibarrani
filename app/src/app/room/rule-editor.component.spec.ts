@@ -31,6 +31,23 @@ describe('RuleEditorComponent', () => {
     expect(changes).toEqual([createExampleRules({ counting: 'Points', multiplies: 'BidOnly' })]);
   });
 
+  it.each([
+    { preset: 'House', pressed: ['true', 'false'], words: 'Gezählt wird in Zehnern, mit Sidi und Barrani.' },
+    { preset: 'Published', pressed: ['false', 'true'], words: 'Genaue Punkte, mit Sidi, aber ohne Barrani.' },
+    { preset: 'Custom', pressed: ['false', 'false'], words: 'Angepasst, siehe unten.' },
+  ] as const)('should say in a few words what $preset means', async ({ preset, pressed, words }) => {
+    fixture.componentRef.setInput('preset', preset);
+
+    await expect.element(page.getByText(words)).toBeVisible();
+    expect(
+      page
+        .getByRole('group', { name: 'Regeln' })
+        .getByRole('button')
+        .elements()
+        .map((button: Element) => button.getAttribute('aria-pressed')),
+    ).toEqual(pressed);
+  });
+
   it('should send a number as a number and a choice by its name', async () => {
     await openSettings();
 

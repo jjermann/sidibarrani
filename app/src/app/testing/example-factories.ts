@@ -21,20 +21,22 @@ import {
 export function createExampleRoom(overrides: Partial<RoomScreen> = {}): RoomScreen {
   return {
     code: 'ABC234',
-    isListed: true,
+    isShared: true,
+    isListed: false,
     rules: createExampleRules(),
     preset: 'House',
-    rulesChangedBy: null,
+    rulesBy: null,
+    hasNewRules: false,
     pace: { speed: 'Normal', clearByHand: true },
     isPlaying: false,
     isSeated: true,
     isReady: false,
-    canChangeRules: true,
+    canSetUp: true,
     canGetReady: true,
-    hasFreeSeat: false,
+    canInvite: true,
     waitingFor: [],
     seats: [
-      createExampleSeat({ seat: 0, place: 'Me', name: 'Anna', kind: 'Person', isMe: true }),
+      createExampleSeat({ seat: 0, place: 'Me', name: 'Anna', isFree: false, isMe: true }),
       createExampleSeat({ seat: 1, place: 'Right', name: 'Trudi' }),
       createExampleSeat({ seat: 2, place: 'Partner', name: 'Ueli' }),
       createExampleSeat({ seat: 3, place: 'Left', name: 'Heidi' }),
@@ -51,25 +53,25 @@ export function createExampleRoomWith(place: Place, seat: Partial<SeatScreen>, o
   return { ...room, seats: room.seats.map((other: SeatScreen) => (other.place === place ? { ...other, ...seat } : other)) };
 }
 
-/** An AI on the right, unless said otherwise. */
+/** A free seat on the right, where an AI plays, unless said otherwise. */
 export function createExampleSeat(overrides: Partial<SeatScreen> = {}): SeatScreen {
   return {
     seat: 1,
     place: 'Right',
-    kind: 'Ai',
+    isFree: true,
     name: 'Trudi',
     isMe: false,
     isPresent: true,
     isReady: false,
     hasStandIn: false,
+    isNew: false,
     isAsked: false,
-    level: null,
+    level: 'Strong',
     lastCall: null,
     lastBid: null,
     playsFirst: false,
     canSit: false,
     isLeftByMe: false,
-    canPutAi: false,
     canClear: false,
     canStandIn: false,
     ...overrides,

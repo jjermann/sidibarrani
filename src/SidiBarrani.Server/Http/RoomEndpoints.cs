@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Players;
 using SidiBarrani.Server.Rooms;
+using SidiBarrani.Server.Screens;
 
 namespace SidiBarrani.Server.Http;
 
@@ -25,18 +25,13 @@ public static class RoomEndpoints
             rooms.MapGet("/", (RoomRegistry registry) => registry.List()).WithName("ListRooms");
             rooms.MapGet("/stream", (RoomRegistry registry, CancellationToken ct) => TypedResults.ServerSentEvents(registry.WatchList(ct)))
                 .WithName("WatchRooms");
-            rooms.MapPost("/", (OpenRoomRequest request, RoomRegistry registry) =>
-                new RoomOpened(registry.Open(request.IsListed).Room.Code))
-                .WithName("OpenRoom");
-            rooms.MapPost("/alone", (Person me, PlayAloneRequest request, RoomRegistry registry) =>
+            rooms.MapPost("/", (Person me, OpenRoomRequest request, RoomRegistry registry) =>
             {
-                RoomHost host = registry.Open(isListed: false);
-                host.ExecuteFor(me.Id, room => room.Sit(me.Id, request.Name, new Seat(0))
-                    .FillWithAi(me.Id, AiSettings.Default)
-                    .GetReady(me.Id, isReady: true, room.Rules));
+                RoomHost host = registry.Open(me.Id, request.Name, request.IsShared);
+                host.ExecuteFor(me.Id, room => WithChoice(room, me.Id, request));
 
                 return new RoomOpened(host.Room.Code);
-            }).WithName("PlayAlone");
+            }).WithName("OpenRoom").WithMetadata(Refused(StatusCodes.Status409Conflict));
 
             RouteGroupBuilder room = rooms.MapGroup("/{code}")
                 .WithMetadata(Refused(StatusCodes.Status404NotFound), Refused(StatusCodes.Status409Conflict));
@@ -60,10 +55,8 @@ public static class RoomEndpoints
                 Do(registry, code, me, current => current.ChangeListing(me.Id, request.IsListed))).WithName("ChangeListing");
             room.MapPut("/rules", (string code, Person me, RuleSet rules, RoomRegistry registry) =>
                 Do(registry, code, me, current => current.Agree(me.Id, rules))).WithName("ChangeRules");
-            room.MapPut("/seats/{seat:int:range(0,3)}/ai", (string code, int seat, Person me, AiRequest request, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.PutAi(me.Id, new Seat(seat), request.Level.Settings))).WithName("PutAi");
-            room.MapPost("/seats/fill", (string code, Person me, RoomRegistry registry) =>
-                Do(registry, code, me, current => current.FillWithAi(me.Id, AiSettings.Default))).WithName("FillWithAi");
+            room.MapPut("/levels", (string code, Person me, LevelsRequest request, RoomRegistry registry) =>
+                Do(registry, code, me, current => current.ChangeLevels(me.Id, request.Levels))).WithName("ChangeLevels");
             room.MapDelete("/seats/{seat:int:range(0,3)}", (string code, int seat, Person me, RoomRegistry registry) =>
                 Do(registry, code, me, current => current.Clear(me.Id, new Seat(seat)))).WithName("ClearSeat");
             room.MapPost("/seats/{seat:int:range(0,3)}/stand-in", (string code, int seat, Person me, RoomRegistry registry) =>
@@ -72,6 +65,15 @@ public static class RoomEndpoints
     }
 
     private static ProducesResponseTypeMetadata Refused(int status) => new(status, typeof(CommandRefused), ["application/json"]);
+
+    private static Room WithChoice(Room room, Guid me, OpenRoomRequest request)
+    {
+        Room chosen = room.Agree(me, request.Preset.Rules ?? request.Rules ?? throw new RefusedException(Refusal.SettingNotPossible))
+            .ChangeLevels(me, request.Levels)
+            .ChangePace(me, request.Pace ?? room.Pace);
+
+        return chosen.GetReady(me, request.IsReady, chosen.Rules);
+    }
 
     private static NoContent Do(RoomRegistry registry, string code, Person me, Func<Room, Room> command)
     {

@@ -1,13 +1,14 @@
 <section class="rules">
-  <h2>{{ title() }}</h2>
+  <h2>{{ isEditable() ? texts.rules.title : title() }}</h2>
   @if (isEditable()) {
     <div class="presets" role="group" [attr.aria-label]="texts.rules.title">
-      <button type="button" [class.primary]="preset() === 'House'" (click)="choose('house')">{{ texts.rules.presets.House }}</button>
-      <button type="button" [class.primary]="preset() === 'Published'" (click)="choose('published')">
+      <button type="button" [attr.aria-pressed]="preset() === 'House'" (click)="choose('house')">{{ texts.rules.presets.House }}</button>
+      <button type="button" [attr.aria-pressed]="preset() === 'Published'" (click)="choose('published')">
         {{ texts.rules.presets.Published }}
       </button>
     </div>
   }
+  <p class="meaning">{{ texts.rules.meanings[preset()] }}</p>
 
   <details>
     <summary>{{ isEditable() ? texts.rules.adjust : texts.rules.look }}</summary>

@@ -1,6 +1,5 @@
 import { Component, computed, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
 import { CallScreen, SeatScreen } from '../api/types';
-import { seatName } from '../seats';
 import { TEXTS } from '../texts/texts';
 import { BidChipComponent } from './bid-chip.component';
 
@@ -23,10 +22,11 @@ export class SeatComponent {
   public readonly standIn: OutputEmitterRef<void> = output();
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  protected readonly name: Signal<string> = computed(() => (this.seat().isMe ? TEXTS.table.you : seatName(this.seat())));
-  protected readonly isAi: Signal<boolean> = computed(() => this.seat().kind === 'Ai' || this.seat().hasStandIn);
+  protected readonly name: Signal<string> = computed(() => (this.seat().isMe ? TEXTS.table.you : this.seat().name));
+  // For somebody new an AI only plays this one round to its end, and that is what stands there.
+  protected readonly isAi: Signal<boolean> = computed(() => this.seat().isFree || (this.seat().hasStandIn && !this.seat().isNew));
   // On the own screen a button says it: whoever reads this is there.
-  protected readonly isAway: Signal<boolean> = computed(() => this.seat().kind === 'Person' && !this.seat().isPresent && !this.seat().isMe);
+  protected readonly isAway: Signal<boolean> = computed(() => !this.seat().isPresent && !this.seat().isMe);
   // A list of one: a new call is a new element, and that is what makes it pop up, also when the same is said again.
   protected readonly calls: Signal<CallScreen[]> = computed(() =>
     [this.seat().lastCall].filter((call: CallScreen | null) => call !== null),

@@ -1,0 +1,394 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { page, userEvent } from 'vitest/browser';
+import { RoomApi } from '../api/room-api';
+import { RoomScreen, RoomSummary } from '../api/types';
+import { Me } from '../shared/me';
+import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
+import { createExamplePlay, createExampleRoom, createExampleRoomWith, createExampleRules } from '../testing/example-factories';
+import { press, settle } from '../testing/page';
+import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
+import { StartPage } from './start.page';
+
+const ALONE: RoomScreen = createExampleRoom({
+  code: 'ALONE2',
+  isShared: false,
+  isPlaying: true,
+  table: createExamplePlay({ score: { us: 65, them: 90 } }),
+});
+const FRIENDS: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' }, { code: 'FRIEND', isPlaying: true });
+const WITH_BEAT: RoomSummary = { code: 'FRIEND', names: ['Anna', 'Beat'], freeSeats: 2, isPlaying: true };
+
+describe('StartPage', () => {
+  let fixture: ComponentFixture<StartPage>;
+  let api: RoomApiStub;
+  let me: Me;
+  let streams: EventSourceStub[];
+  let visited: unknown[];
+
+  /** The start page of somebody whose browser remembers what has been noted in `me` before. */
+  async function open(): Promise<void> {
+    fixture = TestBed.createComponent(StartPage);
+    await fixture.whenStable();
+  }
+
+  /** The server is there, and knows these open tables. */
+  async function connect(tables: RoomSummary[] = []): Promise<void> {
+    streams.at(-1)!.send(tables);
+    await settle();
+  }
+
+  function yellow(): string[] {
+    return page
+      .getByRole('button')
+      .elements()
+      .filter((element: Element) => element.classList.contains('primary'))
+      .map((element: Element) => (element.firstElementChild ?? element).textContent.trim());
+  }
+
+  beforeEach(() => {
+    streams = stubEventSource();
+    visited = [];
+    api = createRoomApiStub([ALONE, FRIENDS]);
+    TestBed.configureTestingModule({ providers: [api.provider, provideRouter([])] });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+      visited.push(commands);
+
+      return Promise.resolve(true);
+    });
+    me = TestBed.inject(Me);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('should deal at once when somebody plays alone, without asking for a name', async () => {
+    await open();
+
+    await press(page.getByRole('button', { name: /Allein spielen\s*Hausregeln, KI stark/ }));
+
+    expect(api.calls).toEqual([
+      [
+        'openRoom',
+        {
+          name: '',
+          isShared: false,
+          isReady: true,
+          preset: 'House',
+          rules: null,
+          levels: ['Strong', 'Strong', 'Strong', 'Strong'],
+          pace: null,
+        },
+      ],
+    ]);
+    expect(visited).toEqual([['/tisch', 'NEW234']]);
+  });
+
+  it('should begin alone with what was chosen last', async () => {
+    const rules = createExampleRules({ target: 500 });
+    me.rules.set({ preset: 'Custom', rules });
+    me.levels.set(['Strong', 'Good', 'Good', 'Good']);
+    me.pace.set({ speed: 'Slow', clearByHand: true });
+    await open();
+
+    await press(page.getByRole('button', { name: /Eigene Regeln, KI gut/ }));
+
+    expect(api.calls).toEqual([
+      [
+        'openRoom',
+        {
+          name: '',
+          isShared: false,
+          isReady: true,
+          preset: 'Custom',
+          rules,
+          levels: ['Strong', 'Good', 'Good', 'Good'],
+          pace: { speed: 'Slow', clearByHand: true },
+        },
+      ],
+    ]);
+  });
+
+  it('should say so when the AIs are of different strength', async () => {
+    me.rules.set({ preset: 'Published', rules: null });
+    me.levels.set(['Strong', 'Strong', 'Beginner', 'Strong']);
+
+    await open();
+
+    await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toMatchTextContent('Offizielle Regeln, KI verschieden');
+  });
+
+  it('should lead to the table first when somebody wants to choose', async () => {
+    await open();
+
+    await press(page.getByRole('button', { name: 'Regeln und Stärke' }));
+
+    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ isShared: false, isReady: false })]]);
+    expect(visited).toEqual([['/tisch', 'NEW234']]);
+  });
+
+  it('should ask for the name only when friends will read it, and then open the table', async () => {
+    await open();
+    await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Tisch öffnen und einladen');
+    const atFirst: Element[] = page.getByLabelText('Dein Name').elements();
+
+    await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+    await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Wie heisst du?');
+    const whileAsked: string[] = yellow();
+    await userEvent.type(page.getByLabelText('Dein Name'), 'Anna{Enter}');
+
+    await expect.poll(() => visited).toEqual([['/tisch', 'NEW234']]);
+    expect(atFirst).toEqual([]);
+    expect(whileAsked).toEqual(['Tisch öffnen']);
+    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true, isReady: false })]]);
+  });
+
+  it('should open a table for friends at once under a name it knows, which can be changed', async () => {
+    me.name.set('Anna');
+    await open();
+
+    await userEvent.fill(page.getByLabelText('Dein Name'), 'Annegret');
+    await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+
+    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Annegret', isShared: true })]]);
+  });
+
+  it('should ask for the name in one place only, also when somebody has taken it away', async () => {
+    me.name.set('Anna');
+    await open();
+
+    await userEvent.clear(page.getByLabelText('Dein Name'));
+    await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+
+    await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
+    expect(api.calls).toEqual([]);
+  });
+
+  describe('when tables are remembered', () => {
+    beforeEach(() => {
+      me.name.set('Anna');
+      me.alone.set('ALONE2');
+      me.friends.set('FRIEND');
+    });
+
+    it('should lead back to both, with how it stands and who is there', async () => {
+      await open();
+      await connect();
+
+      await press(page.getByRole('button', { name: /Allein weiterspielen\s*Wir 65, Gegner 90/ }));
+      await press(page.getByRole('button', { name: /Mit Freunden weiterspielen\s*Beat/ }));
+
+      expect(visited).toEqual([
+        ['/tisch', 'ALONE2'],
+        ['/tisch', 'FRIEND'],
+      ]);
+      expect(api.calls).toEqual([]);
+      expect(yellow()).toEqual(['Mit Freunden weiterspielen']);
+    });
+
+    it('should lead back to a table where nobody else has come yet', async () => {
+      vi.spyOn(TestBed.inject(RoomApi), 'find').mockResolvedValue(createExampleRoom({ code: 'FRIEND' }));
+      await open();
+
+      await connect();
+
+      await expect.element(page.getByRole('button', { name: /Mit Freunden/ })).toMatchTextContent('Dein Tisch ist noch offen');
+    });
+
+    it.each<{ why: string; rooms: RoomScreen[] }>([
+      { why: 'they are gone', rooms: [] },
+      { why: 'their seats are free again', rooms: [ALONE, FRIENDS].map((room) => ({ ...room, isSeated: false })) },
+      { why: 'the game alone is over', rooms: [{ ...ALONE, isPlaying: false }] },
+    ])('should forget them when $why', async ({ rooms }) => {
+      vi.spyOn(TestBed.inject(RoomApi), 'find').mockImplementation(async (code) => rooms.find((room) => room.code === code) ?? null);
+      await open();
+
+      await connect();
+
+      await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toHaveClass('primary');
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toBeVisible();
+      expect([me.alone(), me.friends()]).toEqual(['', '']);
+    });
+
+    it('should only give up the running game for a new one when that is meant', async () => {
+      const question = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+      await open();
+      await connect();
+
+      await press(page.getByRole('button', { name: 'Neues Spiel' }));
+      const afterNo: unknown[] = [...api.calls];
+      await press(page.getByRole('button', { name: 'Neues Spiel' }));
+
+      expect(question.mock.calls).toEqual([['Spiel beenden? Der Stand geht verloren.'], ['Spiel beenden? Der Stand geht verloren.']]);
+      expect(afterNo).toEqual([]);
+      expect(api.calls).toEqual([
+        ['leave', 'ALONE2'],
+        ['openRoom', expect.objectContaining({ isShared: false, isReady: false })],
+      ]);
+      expect(visited).toEqual([['/tisch', 'NEW234']]);
+    });
+
+    it('should leave the friends before another table is opened', async () => {
+      const question = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      await open();
+      await connect();
+
+      await press(page.getByRole('button', { name: 'Neuer Tisch' }));
+
+      expect(question.mock.calls).toEqual([['Spiel verlassen? Eine KI spielt für dich weiter.']]);
+      expect(api.calls).toEqual([
+        ['leave', 'FRIEND'],
+        ['openRoom', expect.objectContaining({ isShared: true, isReady: false })],
+      ]);
+    });
+
+    it('should see who has come meanwhile whenever the server says something', async () => {
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find');
+      me.alone.set('');
+      find.mockResolvedValue(createExampleRoom({ code: 'FRIEND' }));
+      await open();
+      await connect();
+      await expect.element(page.getByRole('button', { name: /Mit Freunden/ })).toMatchTextContent('Dein Tisch ist noch offen');
+
+      find.mockResolvedValue(FRIENDS);
+      await connect();
+
+      await expect.element(page.getByRole('button', { name: /Mit Freunden/ })).toMatchTextContent('Beat');
+    });
+
+    it('should open another table at once where the own seat is already gone', async () => {
+      const question = vi.spyOn(window, 'confirm');
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find');
+      await open();
+      await connect();
+      await expect.element(page.getByRole('button', { name: 'Neuer Tisch' })).toBeVisible();
+
+      find.mockResolvedValue({ ...FRIENDS, isSeated: false });
+      await press(page.getByRole('button', { name: 'Neuer Tisch' }));
+
+      await expect.poll(() => visited).toEqual([['/tisch', 'NEW234']]);
+      expect(api.calls).toEqual([['openRoom', expect.objectContaining({ isShared: true })]]);
+      expect(question).not.toHaveBeenCalled();
+    });
+
+    it('should ask about the game that has begun meanwhile', async () => {
+      const question = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find');
+      find.mockResolvedValue({ ...FRIENDS, isPlaying: false });
+      await open();
+      await connect();
+      await expect.element(page.getByRole('button', { name: 'Neuer Tisch' })).toBeVisible();
+
+      find.mockResolvedValue(FRIENDS);
+      await press(page.getByRole('button', { name: 'Neuer Tisch' }));
+
+      await expect.poll(() => question.mock.calls.length).toBe(1);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should no longer know the table that was left, also when no other one could be opened', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockResolvedValue(null);
+      await open();
+      await connect();
+
+      await press(page.getByRole('button', { name: 'Neuer Tisch' }));
+
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toBeVisible();
+      expect(page.getByRole('button', { name: 'Neuer Tisch' }).elements()).toEqual([]);
+      expect(visited).toEqual([]);
+    });
+
+    it('should not take them for gone when nobody could be asked', async () => {
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await open();
+      await connect();
+      const afterTheFailure: string = me.alone();
+
+      streams[0]!.fail();
+      await connect();
+
+      await expect.element(page.getByRole('button', { name: /Allein weiterspielen/ })).toMatchTextContent('Wir 65, Gegner 90');
+      expect(afterTheFailure).toBe('ALONE2');
+      expect(find).toHaveBeenCalledWith('ALONE2');
+    });
+
+    it('should not list the own table among those one could join', async () => {
+      await open();
+
+      await connect([WITH_BEAT, { ...WITH_BEAT, code: 'OTHER2', names: ['Dora'] }]);
+
+      await expect.element(page.getByRole('button', { name: /Dora\s*Spiel läuft, 2 frei/ })).toBeVisible();
+      expect(page.getByRole('button', { name: /Anna, Beat/ }).elements()).toEqual([]);
+    });
+  });
+
+  describe('when the server cannot be reached', () => {
+    it('should only say so, hide what it does not know, and try again with a touch', async () => {
+      await open();
+      await connect([WITH_BEAT]);
+      await expect.element(page.getByRole('heading', { name: 'Offene Tische' })).toBeVisible();
+
+      streams[0]!.fail();
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Keine Verbindung');
+      const whileCutOff: Element[] = page.getByRole('heading', { name: 'Offene Tische' }).elements();
+      await expect.element(page.getByText('Code eingeben')).not.toBeVisible();
+      await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+
+      expect(whileCutOff).toEqual([]);
+      expect(streams.length).toBe(2);
+      expect(api.calls).toEqual([]);
+      await connect([WITH_BEAT]);
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Tisch öffnen und einladen');
+    });
+
+    it('should keep what was typed of a code', async () => {
+      await open();
+      await connect();
+      await press(page.getByText('Code eingeben'));
+      await userEvent.fill(page.getByLabelText('Code vom Tisch'), 'ABC');
+
+      streams[0]!.fail();
+      await expect.element(page.getByText('Code eingeben')).not.toBeVisible();
+      await connect();
+
+      await expect.element(page.getByLabelText('Code vom Tisch')).toHaveValue('ABC');
+    });
+
+    it('should not move anything on the page', async () => {
+      const top = (): number => page.getByRole('combobox', { name: 'Kartenbild' }).element().getBoundingClientRect().top;
+      await open();
+      await connect();
+      const before: number = top();
+
+      streams[0]!.fail();
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Keine Verbindung');
+
+      expect(top()).toBe(before);
+    });
+  });
+
+  it('should list the tables that are open, and nothing when there are none', async () => {
+    await open();
+    await connect();
+    const without: Element[] = page.getByRole('heading', { name: 'Offene Tische' }).elements();
+
+    await connect([{ code: 'DEF567', names: ['Beat', 'Carla'], freeSeats: 2, isPlaying: false }]);
+    await press(page.getByRole('button', { name: /Beat, Carla\s*2 frei/ }));
+
+    expect(without).toEqual([]);
+    expect(visited).toEqual([['/tisch', 'DEF567']]);
+  });
+
+  it('should lead to the table whose code was typed', async () => {
+    await open();
+
+    await press(page.getByText('Code eingeben'));
+    await userEvent.fill(page.getByLabelText('Code vom Tisch'), 'friend');
+
+    await expect.poll(() => visited).toEqual([['/tisch', 'FRIEND']]);
+  });
+});

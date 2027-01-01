@@ -11,36 +11,40 @@ const ONLY_HERE: string[] = ['localhost', '127.0.0.1', '[::1]'];
 const EDGE: number = 4;
 
 /**
- * How others find the table: a code to photograph and the link. Copying and sending are extras, because browsers only allow them on
- * pages with HTTPS.
+ * How friends find the table: a picture to photograph, a code to type and the link. Copying and sending are extras, because browsers only
+ * allow them on pages with HTTPS.
  */
 @Component({
   selector: 'app-invite',
   template: `
-    <button type="button" popovertarget="invite">{{ texts.setup.invite }}</button>
+    <button type="button" class="open" [class.primary]="isMain()" popovertarget="invite">{{ texts.setup.invite }}</button>
     <div id="invite" class="sheet" popover>
       <h2>{{ texts.setup.invite }}</h2>
       <p>{{ texts.setup.inviteHint }}</p>
       @if (dark(); as path) {
-        <svg class="code" role="img" [attr.aria-label]="texts.setup.qrCode" [attr.viewBox]="frame()"><path [attr.d]="path" /></svg>
+        <svg class="picture" role="img" [attr.aria-label]="texts.setup.qrCode" [attr.viewBox]="frame()"><path [attr.d]="path" /></svg>
       }
+      <output class="code" [attr.aria-label]="texts.setup.code">{{ code() }}</output>
       <output class="link" [attr.aria-label]="texts.setup.link">{{ link }}</output>
       @if (isOnlyHere) {
         <p class="warning">{{ onlyHere }}</p>
       }
       <div class="actions">
         @if (canCopy) {
-          <button type="button" (click)="copy()">{{ texts.setup.copy }}</button>
+          <button type="button" [class.primary]="!canSend" (click)="copy()">{{ texts.setup.copy }}</button>
         }
         @if (canSend) {
-          <button type="button" (click)="send()">{{ texts.setup.send }}</button>
+          <button type="button" class="primary" (click)="send()">{{ texts.setup.send }}</button>
         }
       </div>
-      <label class="option">
-        <span>{{ texts.setup.listed }}</span>
-        <input type="checkbox" role="switch" [checked]="isListed()" (change)="toggleListed()" />
-      </label>
-      <button type="button" class="primary" popovertarget="invite" popovertargetaction="hide">{{ texts.common.close }}</button>
+      <div>
+        <label class="option">
+          <span>{{ texts.setup.listed }}</span>
+          <input type="checkbox" role="switch" aria-describedby="listed-hint" [checked]="isListed()" (change)="toggleListed()" />
+        </label>
+        <p id="listed-hint">{{ texts.setup.listedHint }}</p>
+      </div>
+      <button type="button" popovertarget="invite" popovertargetaction="hide">{{ texts.common.close }}</button>
     </div>
   `,
   styleUrl: './invite.component.scss',
@@ -51,8 +55,10 @@ export class InviteComponent {
 
   /** The code of the table. */
   public readonly code: InputSignal<string> = input.required<string>();
-  /** Whether the lobby shows it to everybody. */
+  /** Whether the start page shows it to everybody. */
   public readonly isListed: InputSignal<boolean> = input.required<boolean>();
+  /** Whether this is what should happen next. */
+  public readonly isMain: InputSignal<boolean> = input<boolean>(false);
 
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly link: string = location.href;

@@ -5,7 +5,6 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
-using SidiBarrani.Players;
 using SidiBarrani.Server.Rooms;
 
 namespace SidiBarrani.Server.Screens;
@@ -28,20 +27,20 @@ public static class RoomScreenMapper
         return new RoomScreen
         {
             Code = room.Code,
+            IsShared = room.IsShared,
             IsListed = room.IsListed,
             Rules = room.Rules,
-            Preset = room.Rules == RuleSet.House ? RulePreset.House
-                : room.Rules == RuleSet.Published ? RulePreset.Published
-                : RulePreset.Custom,
-            RulesChangedBy = room.RulesBy is { } changer && changer.Id != person ? changer.Name : null,
+            Preset = room.Rules.Preset,
+            RulesBy = room.RulesBy.Id == person ? null : room.RulesBy.Name,
+            HasNewRules = room.Game is { } last && last.Rules != room.Rules,
             Pace = room.Pace,
             IsPlaying = room.IsPlaying,
             IsSeated = me is not null,
             IsReady = seats.Any(seat => seat.IsMe && seat.IsReady),
-            CanChangeRules = room.AgainstChangingRules(person) is null,
+            CanSetUp = room.AgainstSettingUp(person) is null,
             CanGetReady = room.AgainstGettingReady(person) is null,
-            HasFreeSeat = seats.Any(seat => seat.Kind == HolderKind.Nobody),
-            WaitingFor = [.. room.NotReady.Where(seat => seat != me).Select(seat => room.HolderOf(seat).Name).OfType<string>()],
+            CanInvite = room.AgainstInviting(person) is null,
+            WaitingFor = [.. room.NotReady.Where(seat => seat != me).Select(seat => room.HolderOf(seat)?.Name).OfType<string>()],
             Seats = seats,
             Table = game is null ? null : MapTable(game, room.HasFullTrick, left),
         };
@@ -57,20 +56,20 @@ public static class RoomScreenMapper
         {
             Seat = seat,
             Place = PlaceOf(seat, me ?? new Seat(0)),
-            Kind = holder switch { PersonHolder => HolderKind.Person, AiHolder => HolderKind.Ai, _ => HolderKind.Nobody },
-            Name = holder.Name,
+            IsFree = holder is null,
+            Name = holder?.Name ?? room.AiNameOf(seat),
             IsMe = seat == me,
-            IsPresent = holder is AiHolder or PersonHolder { IsPresent: true },
+            IsPresent = holder is null or { IsPresent: true },
             IsReady = room.IsReady(seat),
-            HasStandIn = holder is PersonHolder && room.AiOf(seat) is not null,
+            HasStandIn = holder is not null && room.AiOf(seat) is not null,
+            IsNew = room.IsNew(seat),
             IsAsked = game?.Asked == seat,
-            Level = holder is AiHolder ai ? ai.Settings.Level : null,
+            Level = room.Levels[seat.Number],
             LastCall = CallsOf(bidding, seat).LastOrDefault(),
             LastBid = bidding?.Calls.LastOrDefault(call => call.Seat == seat && call.Answer.Bid is not null).Answer.Bid,
             PlaysFirst = bidding is not null && bidding.FirstLeader == seat,
             CanSit = room.AgainstSitting(person, seat) is null,
             IsLeftByMe = room.LeftBy(person) == seat && room.AgainstSitting(person, seat) is null,
-            CanPutAi = room.AgainstAi(person, seat) is null,
             CanClear = room.AgainstClearing(person, seat) is null,
             CanStandIn = room.AgainstStandIn(person, seat) is null,
         };

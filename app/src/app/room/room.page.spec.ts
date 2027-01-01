@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { page } from 'vitest/browser';
+import { RoomApi } from '../api/room-api';
+import { RoomScreen } from '../api/types';
 import { Me } from '../shared/me';
 import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
 import {
@@ -8,30 +10,48 @@ import {
   createExampleResult,
   createExampleRoom,
   createExampleRoomWith,
+  createExampleRules,
+  createExampleSeat,
   createExampleTrick,
 } from '../testing/example-factories';
-import { press } from '../testing/page';
-import { createRoomApiStub } from '../testing/room-api.stub';
+import { press, settle } from '../testing/page';
+import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { RoomPage } from './room.page';
+
+const ALONE: Partial<RoomScreen> = { isShared: false, canInvite: false };
+/** Somebody who has followed a link to a table with a free seat. */
+const GUEST: RoomScreen = createExampleRoomWith('Left', { canSit: true }, { isSeated: false, canSetUp: false, rulesBy: 'Beat' });
 
 describe('RoomPage', () => {
   let streams: EventSourceStub[];
+  let api: RoomApiStub;
+  let me: Me;
+  let visited: unknown[];
 
   beforeEach(async () => {
     streams = stubEventSource();
-    TestBed.configureTestingModule({ providers: [createRoomApiStub().provider, provideRouter([])] });
+    api = createRoomApiStub();
+    visited = [];
+    TestBed.configureTestingModule({ providers: [api.provider, provideRouter([])] });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+      visited.push(commands);
+
+      return Promise.resolve(true);
+    });
+    me = TestBed.inject(Me);
     const fixture: ComponentFixture<RoomPage> = TestBed.createComponent(RoomPage);
     fixture.componentRef.setInput('code', 'ABC234');
     await fixture.whenStable();
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
   it('should show the setup before a game and the table during one', async () => {
     streams[0]!.send(createExampleRoom());
-    await expect.element(page.getByRole('heading', { name: 'Tisch ABC234' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Mit Freunden' })).toBeVisible();
 
     streams[0]!.send(createExampleRoom({ table: createExamplePlay() }));
 
@@ -52,34 +72,133 @@ describe('RoomPage', () => {
     const over = createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) });
     streams[0]!.send(createExampleRoom({ table: over }));
 
-    await press(page.getByRole('button', { name: 'Regeln und Plätze' }));
-    await expect.element(page.getByRole('heading', { name: 'Tisch ABC234' })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Regeln und Plätze ändern' }));
+    await expect.element(page.getByRole('heading', { name: 'Mit Freunden' })).toBeVisible();
     streams[0]!.send(createExampleRoom({ table: createExamplePlay() }));
 
     await expect.element(page.getByRole('group', { name: 'Deine Karten' })).toBeVisible();
   });
 
-  it('should remember the table until it is left on purpose', async () => {
-    const me: Me = TestBed.inject(Me);
-    streams[0]!.send(createExampleRoom({ isSeated: false }));
-    await expect.element(page.getByRole('main')).toBeVisible();
-    const asAGuest: string = me.table();
+  describe('what the browser remembers', () => {
+    it.each([
+      { kind: 'alone', room: createExampleRoom(ALONE), expected: ['ABC234', 'OTHER2'] },
+      { kind: 'with friends', room: createExampleRoom(), expected: ['OTHER1', 'ABC234'] },
+    ])('should be the table $kind, without forgetting the other one', async ({ room, expected }) => {
+      me.alone.set('OTHER1');
+      me.friends.set('OTHER2');
 
-    streams[0]!.send(createExampleRoom());
-    await expect.poll(() => me.table()).toBe('ABC234');
-    await press(page.getByRole('button', { name: 'Tisch verlassen' }));
+      streams[0]!.send(room);
 
-    expect(asAGuest).toBe('');
-    expect(me.table()).toBe('');
+      await expect.poll(() => [me.alone(), me.friends()]).toEqual(expected);
+    });
+
+    it('should not be a table, nor its rules, where somebody is only looking', async () => {
+      me.friends.set('MINE23');
+
+      streams[0]!.send({ ...GUEST, preset: 'Published' });
+      await press(page.getByRole('button', { name: 'Zur Startseite' }));
+
+      expect(visited).toEqual([['/']]);
+      expect(api.calls).toEqual([]);
+      expect(me.friends()).toBe('MINE23');
+      expect(me.rules().preset).toBe('House');
+    });
+
+    it('should be the name of the rules this person has chosen, and every value only of own ones', async () => {
+      const own = createExampleRules({ target: 500 });
+      streams[0]!.send(createExampleRoom({ preset: 'Published', rules: createExampleRules({ counting: 'Points' }) }));
+      await expect.poll(() => me.rules()).toEqual({ preset: 'Published', rules: null });
+
+      streams[0]!.send(createExampleRoom({ preset: 'Custom', rules: own }));
+      await expect.poll(() => me.rules()).toEqual({ preset: 'Custom', rules: own });
+      streams[0]!.send(createExampleRoom({ preset: 'House', rulesBy: 'Beat' }));
+      await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Hausregeln');
+
+      expect(me.rules()).toEqual({ preset: 'Custom', rules: own });
+    });
   });
 
-  it('should not forget the own table when somebody only looks at another one', async () => {
-    TestBed.inject(Me).table.set('MINE23');
-    streams[0]!.send(createExampleRoom({ isSeated: false }));
+  it('should keep game and seat on the way to the start page', async () => {
+    streams[0]!.send(createExampleRoom({ isPlaying: true, table: createExamplePlay() }));
+    await press(page.getByRole('button', { name: 'Menü' }));
 
-    await press(page.getByRole('button', { name: 'Zurück zur Lobby' }));
+    await press(page.getByRole('button', { name: 'Zur Startseite' }));
 
-    expect(TestBed.inject(Me).table()).toBe('MINE23');
+    expect(visited).toEqual([['/']]);
+    expect(api.calls).toEqual([]);
+    expect(me.friends()).toBe('ABC234');
+  });
+
+  describe('when somebody leaves for good', () => {
+    async function play(room: Partial<RoomScreen> = {}): Promise<void> {
+      streams[0]!.send(createExampleRoom({ ...room, isPlaying: true, table: createExamplePlay() }));
+      await press(page.getByRole('button', { name: 'Menü' }));
+    }
+
+    it.each([
+      { how: 'with friends', room: {}, name: 'Spiel verlassen', question: 'Spiel verlassen? Eine KI spielt für dich weiter.' },
+      { how: 'alone', room: ALONE, name: 'Spiel beenden', question: 'Spiel beenden? Der Stand geht verloren.' },
+    ])('should only do so in the middle of a game $how when it is meant', async ({ room, name, question }) => {
+      const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+      await play(room);
+
+      await press(page.getByRole('button', { name }));
+      const afterNo: unknown[] = [...api.calls];
+      await press(page.getByRole('button', { name }));
+
+      expect(asked.mock.calls).toEqual([[question], [question]]);
+      expect(afterNo).toEqual([]);
+      expect(api.calls).toEqual([['leave', 'ABC234']]);
+      await expect.poll(() => visited).toEqual([['/']]);
+      expect([me.alone(), me.friends()]).toEqual(['', '']);
+    });
+
+    it.each([
+      { when: 'before a game', room: createExampleRoom(), name: 'Tisch verlassen' },
+      {
+        when: 'after one',
+        room: createExampleRoom({ table: createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: false }) }) }),
+        name: /^Zur Startseite/,
+      },
+    ])('should not ask $when', async ({ room, name }) => {
+      const question = vi.spyOn(window, 'confirm');
+      streams[0]!.send(room);
+
+      await press(page.getByRole('button', { name }));
+
+      await expect.poll(() => visited).toEqual([['/']]);
+      expect(api.calls).toEqual([['leave', 'ABC234']]);
+      expect(question).not.toHaveBeenCalled();
+    });
+
+    it('should lead away although the table without this person is there before the answer', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      vi.spyOn(TestBed.inject(RoomApi), 'leave').mockImplementation(async () => {
+        streams[0]!.send({ ...GUEST, isPlaying: true });
+        await settle();
+
+        return true;
+      });
+      await play();
+
+      await press(page.getByRole('button', { name: 'Spiel verlassen' }));
+
+      await expect.poll(() => visited).toEqual([['/']]);
+      expect(page.getByRole('heading').elements()).toEqual([]);
+    });
+
+    it('should show the table again when the seat could not be given back', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      api.refused.add('leave');
+      await play();
+
+      await press(page.getByRole('button', { name: 'Spiel verlassen' }));
+
+      await expect.element(page.getByRole('group', { name: 'Deine Karten' })).toBeVisible();
+      expect(api.calls).toEqual([['leave', 'ABC234']]);
+      expect(visited).toEqual([]);
+      expect(me.friends()).toBe('ABC234');
+    });
   });
 
   it.each([
@@ -93,9 +212,33 @@ describe('RoomPage', () => {
     expect(streams.length).toBe(2);
   });
 
-  it('should say when the line is broken', async () => {
+  it('should only say so when there is no seat left for somebody', async () => {
+    const seats = (['Me', 'Right', 'Partner', 'Left'] as const).map((place, seat) => createExampleSeat({ seat, place, isFree: false }));
+
+    streams[0]!.send({ ...GUEST, seats });
+    await expect.element(page.getByText('An diesem Tisch ist kein Platz frei.')).toBeVisible();
+    await press(page.getByRole('button', { name: 'Zur Startseite' }));
+
+    expect(visited).toEqual([['/']]);
+    expect(page.getByRole('article').elements()).toEqual([]);
+  });
+
+  it('should no longer look for a table that is gone', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
     streams[0]!.send(createExampleRoom());
 
+    streams[0]!.fail();
+
+    await expect.element(page.getByText('Diesen Tisch gibt es nicht mehr.'), { timeout: 3000 }).toBeVisible();
+    expect(page.getByRole('alert').elements()).toEqual([]);
+  });
+
+  it('should say when the line is broken, also when there never was one', async () => {
+    streams[0]!.fail();
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Verbindung wird wiederhergestellt');
+
+    streams[0]!.send(createExampleRoom());
+    await expect.poll(() => page.getByRole('alert').elements()).toEqual([]);
     streams[0]!.fail();
 
     await expect.element(page.getByRole('alert')).toMatchTextContent('Verbindung wird wiederhergestellt');

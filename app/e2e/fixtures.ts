@@ -1,10 +1,11 @@
 import { Browser, ConsoleMessage, expect, Page, test as base } from '@playwright/test';
-import { LobbyPage } from './pages/lobby.page';
+import { StartPage } from './pages/start.page';
 
-/** A person with a browser of their own, in the lobby, their name already written. */
+/** A person with a browser of their own, on the start page for the first time. */
 export interface Person {
+  readonly name: string;
   readonly page: Page;
-  readonly lobby: LobbyPage;
+  readonly start: StartPage;
 }
 
 // A refused command is no error: somebody was faster, and the app says so.
@@ -26,10 +27,10 @@ function errorsOf(page: Page): string[] {
 async function arrive(browser: Browser, name: string, use: (person: Person) => Promise<void>): Promise<void> {
   const page: Page = await (await browser.newContext()).newPage();
   const errors: string[] = errorsOf(page);
-  const lobby: LobbyPage = new LobbyPage(page);
-  await lobby.open(name);
+  const start: StartPage = new StartPage(page);
+  await start.open();
 
-  await use({ page, lobby });
+  await use({ name, page, start });
 
   await page.context().close();
   expect(errors, `Hidden errors on the page of ${name}`).toEqual([]);

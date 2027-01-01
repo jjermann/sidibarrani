@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace SidiBarrani.Server.Rooms;
 
-/// <summary>The rooms in use, and the list of those that are open to everybody.</summary>
+/// <summary>The rooms in use, and the list of those that the start page shows.</summary>
 public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider time, ILogger<RoomHost> logger) : BackgroundService
 {
     // Without letters and digits that are easily confused: people read a code to each other.
@@ -30,11 +30,12 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
     private RoundLog? Log { get; } = options.Value.KeptRounds is { } folder ? new RoundLog(folder, time) : null;
 
-    public RoomHost Open(bool isListed)
+    public RoomHost Open(Guid person, string name, bool isShared)
     {
         while (true)
         {
-            Room room = Room.Open(RandomNumberGenerator.GetString(CodeLetters, CodeLength), isListed);
+            string code = RandomNumberGenerator.GetString(CodeLetters, CodeLength);
+            Room room = Room.Open(code, person, name, isShared, Options.ListsNewRooms);
             RoomHost host = new(room, Options, Time, Logger, OnChange);
 
             if (rooms.TryAdd(room.Code, host))
@@ -47,11 +48,11 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
     public RoomHost Find(string code) =>
         rooms.TryGetValue(code.ToUpperInvariant(), out RoomHost? host) ? host : throw new RefusedException(Refusal.RoomNotFound);
 
-    /// <summary>Rooms that others may join, those with free seats first.</summary>
+    /// <summary>Rooms with a free seat where somebody is, those without a running game first.</summary>
     public IReadOnlyList<RoomSummary> List() =>
         [.. rooms.Values
             .Select(host => host.Room)
-            .Where(room => room.IsListed && room.Holders.Any(holder => holder is PersonHolder { IsPresent: true }))
+            .Where(room => room.IsListed && room.Holders.Any(holder => holder is { IsPresent: true }) && room.Holders.Contains(null))
             .Select(RoomSummary.Of)
             .OrderBy(room => room.IsPlaying)
             .ThenBy(room => room.Code, StringComparer.Ordinal)];
@@ -66,8 +67,7 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
         {
             foreach (RoomHost host in rooms.Values.Where(host => host.IsAbandoned()))
             {
-                rooms.TryRemove(host.Room.Code, out _);
-                host.Dispose();
+                Close(host.Room.Code);
             }
 
             lists.Send(_ => List());
@@ -81,6 +81,19 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
         if (before.IsListed || after.IsListed)
         {
             lists.Send(_ => List());
+        }
+
+        if (after.IsDeserted)
+        {
+            Close(after.Code);
+        }
+    }
+
+    private void Close(string code)
+    {
+        if (rooms.TryRemove(code, out RoomHost? host))
+        {
+            host.Dispose();
         }
     }
 }

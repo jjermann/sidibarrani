@@ -6,8 +6,8 @@ import { TEXTS } from './texts/texts';
 @Component({
   selector: 'app-name-field',
   template: `
-    <label class="name">
-      <span>{{ texts.lobby.name }}</span>
+    <label class="field">
+      <span>{{ texts.name.label }}</span>
       <input
         type="text"
         autocomplete="nickname"
@@ -15,35 +15,16 @@ import { TEXTS } from './texts/texts';
         enterkeyhint="done"
         aria-describedby="name-missing"
         [attr.aria-invalid]="me.isNameMissing()"
-        [placeholder]="texts.lobby.namePlaceholder"
+        [placeholder]="texts.name.placeholder"
         [value]="me.name()"
         (input)="rename($event)"
       />
     </label>
-    <p id="name-missing" class="missing" role="alert">{{ me.isNameMissing() ? texts.lobby.nameMissing : '' }}</p>
+    <p id="name-missing" class="problem" role="alert">{{ me.isNameMissing() ? texts.name.missing : '' }}</p>
   `,
   styles: `
     :host {
       display: block;
-    }
-
-    .name {
-      display: grid;
-      gap: 6px;
-      font-weight: 600;
-    }
-
-    input[aria-invalid='true'] {
-      border-color: var(--gold);
-    }
-
-    .missing {
-      margin-top: 6px;
-      color: var(--gold);
-
-      &:empty {
-        display: none;
-      }
     }
   `,
 })

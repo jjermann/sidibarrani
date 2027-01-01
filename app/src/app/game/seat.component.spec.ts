@@ -62,7 +62,7 @@ describe('SeatComponent', () => {
   });
 
   it('should call the own seat by "Du" and say that it leads', async () => {
-    await show({ isMe: true, kind: 'Person', name: 'Anna', playsFirst: true });
+    await show({ isMe: true, isFree: false, name: 'Anna', playsFirst: true });
 
     expect(text()).toBe('Du spielst aus');
   });
@@ -82,15 +82,23 @@ describe('SeatComponent', () => {
   });
 
   it('should not tell somebody who reads it that they are away', async () => {
-    await show({ isMe: true, kind: 'Person', isPresent: false });
+    await show({ isMe: true, isFree: false, isPresent: false });
 
     expect(text()).toBe('Du');
+  });
+
+  it('should mark somebody new as playing from the next round on, and somebody away as played by an AI', async () => {
+    await show({ isFree: false, name: 'Dora', isNew: true, hasStandIn: true });
+    const somebodyNew: string = text();
+    await show({ isFree: false, name: 'Beat', isPresent: false, hasStandIn: true });
+
+    expect([somebodyNew, text()]).toEqual(['Dora ab nächster Runde', 'Beat KI ist weg']);
   });
 
   it('should offer an AI for somebody who is away', async () => {
     let wishes: number = 0;
     fixture.componentInstance.standIn.subscribe(() => wishes++);
-    await show({ kind: 'Person', name: 'Beat', isPresent: false, canStandIn: true });
+    await show({ isFree: false, name: 'Beat', isPresent: false, canStandIn: true });
 
     await press(page.getByRole('button', { name: 'KI einspringen lassen' }));
 

@@ -30,18 +30,17 @@ export function valueText(key: RuleKey, value: RuleSet[RuleKey], rules: RuleSet)
 export function ruleNews(room: Signal<RoomScreen>): Signal<string> {
   const known: Signal<RuleSet> = linkedSignal<RoomScreen, RuleSet>({
     source: room,
-    computation: ({ isReady, rules, rulesChangedBy }, previous) =>
-      isReady || rulesChangedBy === null ? rules : (previous?.value ?? rules),
+    computation: ({ isReady, rules, rulesBy }, previous) => (isReady || rulesBy === null ? rules : (previous?.value ?? rules)),
   });
 
   // Also while nobody reads the news: what was known before a change would otherwise be lost.
   effect(() => void known());
 
   return computed(() => {
-    const { preset, rules, rulesChangedBy }: RoomScreen = room();
+    const { preset, rules, rulesBy }: RoomScreen = room();
     const changes: string[] = changesOf(known(), rules);
 
-    if (rulesChangedBy === null || changes.length === 0) {
+    if (rulesBy === null || changes.length === 0) {
       return '';
     }
 
@@ -52,7 +51,7 @@ export function ruleNews(room: Signal<RoomScreen>): Signal<string> {
           ? fill(TEXTS.setup.manyChanges, { count: changes.length })
           : changes.join(', ');
 
-    return fill(TEXTS.setup.changedBy, { name: rulesChangedBy, changes: text });
+    return fill(TEXTS.setup.changedBy, { name: rulesBy, changes: text });
   });
 }
 

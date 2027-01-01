@@ -1,5 +1,8 @@
 <button type="button" class="open quiet" popovertarget="table-menu" [attr.aria-label]="texts.table.menu">☰</button>
 <div id="table-menu" class="menu" popover (toggle)="tellCover($event)">
+  @if (room().canInvite) {
+    <app-invite [code]="room().code" [isListed]="room().isListed" />
+  }
   <app-pace-editor [code]="room().code" [pace]="room().pace" />
   <label class="option">
     <span>{{ texts.table.sounds }}</span>
@@ -8,5 +11,6 @@
   <app-deck-select />
   <app-rule-help [rules]="room().rules" />
   <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="false" />
-  <button type="button" class="danger" (click)="leave.emit()">{{ texts.table.leave }}</button>
+  <button type="button" (click)="home.emit()">{{ texts.common.toStart }}</button>
+  <button type="button" class="danger" (click)="leave.emit()">{{ room().isShared ? texts.table.leave : texts.table.end }}</button>
 </div>

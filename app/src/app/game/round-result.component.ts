@@ -40,14 +40,18 @@ export class RoundResultComponent {
   public readonly by: InputSignal<string> = input.required<string>();
   public readonly score: InputSignal<UsAndThem> = input.required<UsAndThem>();
   public readonly target: InputSignal<number> = input.required<number>();
+  /** Whether others can come to this table. */
+  public readonly isShared: InputSignal<boolean> = input.required<boolean>();
   public readonly isReady: InputSignal<boolean> = input.required<boolean>();
   public readonly waitingFor: InputSignal<string[]> = input.required<string[]>();
-  /** What somebody has changed about the rules for the next game, in words, or empty. */
+  /** Whether another game would have other rules. */
+  public readonly hasNewRules: InputSignal<boolean> = input.required<boolean>();
+  /** What somebody else has changed about them, in words, or empty. */
   public readonly ruleNews: InputSignal<string> = input.required<string>();
   public readonly goOn: OutputEmitterRef<void> = output();
   /** After a game: other rules or seats, or enough for today. */
   public readonly toSetup: OutputEmitterRef<void> = output();
-  public readonly toLobby: OutputEmitterRef<void> = output();
+  public readonly leave: OutputEmitterRef<void> = output();
 
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly isOver: Signal<boolean> = computed(() => this.result().hasWon !== null);

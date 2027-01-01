@@ -15,20 +15,6 @@ public enum Place
     Left,
 }
 
-public enum RulePreset
-{
-    House,
-    Published,
-    Custom,
-}
-
-public enum HolderKind
-{
-    Nobody,
-    Person,
-    Ai,
-}
-
 /// <summary>
 /// What the app shows of a room: everything decided and seen from one's own place, so that the app only draws.
 /// </summary>
@@ -36,15 +22,21 @@ public sealed record RoomScreen
 {
     public required string Code { get; init; }
 
-    /// <summary>Whether the lobby shows this table to everybody.</summary>
+    /// <summary>Whether others can come; otherwise it is a table for one person and three AIs.</summary>
+    public required bool IsShared { get; init; }
+
+    /// <summary>Whether the start page shows this table to everybody.</summary>
     public required bool IsListed { get; init; }
 
     public required RuleSet Rules { get; init; }
 
     public required RulePreset Preset { get; init; }
 
-    /// <summary>The name of the other person who has changed the rules last, or null: nobody has, or this person themselves.</summary>
-    public required string? RulesChangedBy { get; init; }
+    /// <summary>The name of whoever has chosen the rules, or null if this person did.</summary>
+    public required string? RulesBy { get; init; }
+
+    /// <summary>Another game would have other rules than the one that was played here.</summary>
+    public required bool HasNewRules { get; init; }
 
     public required Pace Pace { get; init; }
 
@@ -55,11 +47,12 @@ public sealed record RoomScreen
 
     public required bool IsReady { get; init; }
 
-    public required bool CanChangeRules { get; init; }
+    /// <summary>Whether this person may change the rules and how well the AIs play.</summary>
+    public required bool CanSetUp { get; init; }
 
     public required bool CanGetReady { get; init; }
 
-    public required bool HasFreeSeat { get; init; }
+    public required bool CanInvite { get; init; }
 
     /// <summary>The names of the others who still have to say that they are ready.</summary>
     public required IReadOnlyList<string> WaitingFor { get; init; }
@@ -78,9 +71,11 @@ public sealed record SeatScreen
 
     public required Place Place { get; init; }
 
-    public required HolderKind Kind { get; init; }
+    /// <summary>No person holds the seat: an AI plays there until somebody comes.</summary>
+    public required bool IsFree { get; init; }
 
-    public required string? Name { get; init; }
+    /// <summary>What the person is called, or the AI of a free seat.</summary>
+    public required string Name { get; init; }
 
     public required bool IsMe { get; init; }
 
@@ -91,9 +86,13 @@ public sealed record SeatScreen
     /// <summary>An AI answers for the person who holds the seat.</summary>
     public required bool HasStandIn { get; init; }
 
+    /// <summary>The person has come during this round, which an AI plays to its end, and gets the next cards.</summary>
+    public required bool IsNew { get; init; }
+
     public required bool IsAsked { get; init; }
 
-    public required AiLevel? Level { get; init; }
+    /// <summary>How well the AI of this seat plays.</summary>
+    public required AiLevel Level { get; init; }
 
     /// <summary>What this seat said last in the present bidding.</summary>
     public required CallScreen? LastCall { get; init; }
@@ -108,8 +107,6 @@ public sealed record SeatScreen
 
     /// <summary>This person had the seat in the running game and has left it: its cards are still theirs.</summary>
     public required bool IsLeftByMe { get; init; }
-
-    public required bool CanPutAi { get; init; }
 
     public required bool CanClear { get; init; }
 

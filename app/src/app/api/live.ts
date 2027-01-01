@@ -8,7 +8,8 @@ const NETWORK_CHANGES: string[] = ['online', 'offline'];
 export interface Live<T> {
   /** The newest value, or null as long as there is none. */
   readonly value: Signal<T | null>;
-  readonly isConnected: Signal<boolean>;
+  /** Whether the line stands; null as long as it is being opened and nobody knows. */
+  readonly isConnected: Signal<boolean | null>;
   /** The server does not know the address: trying again would not help. */
   readonly isGone: Signal<boolean>;
   /** Opens the stream anew, which also tells the server that somebody is there. */
@@ -22,7 +23,7 @@ export interface Live<T> {
  */
 export function live<T>(url: () => string | null): Live<T> {
   const value: WritableSignal<T | null> = signal<T | null>(null);
-  const isConnected: WritableSignal<boolean> = signal(false);
+  const isConnected: WritableSignal<boolean | null> = signal<boolean | null>(null);
   const isGone: WritableSignal<boolean> = signal(false);
   let source: EventSource | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -34,7 +35,8 @@ export function live<T>(url: () => string | null): Live<T> {
     clearTimeout(silence);
     source?.close();
     source = null;
-    isConnected.set(false);
+    // A line that could not be opened stays broken until one is there: nobody should see every try.
+    isConnected.update((was: boolean | null) => (was === false ? was : null));
   };
 
   const open: (address: string) => void = (address: string) => {
@@ -58,10 +60,12 @@ export function live<T>(url: () => string | null): Live<T> {
       value.set(JSON.parse(event.data) as T);
     };
     opened.onerror = (): void => {
+      // At the first failure the server is asked at once: perhaps there is nothing at this address, and then nobody has to hope.
+      const pause: number = isConnected() === false ? RETRY_AFTER_MS : 0;
       isConnected.set(false);
 
       if (opened.readyState === EventSource.CLOSED) {
-        retry = setTimeout(() => void openAgain(address), RETRY_AFTER_MS);
+        retry = setTimeout(() => void openAgain(address), pause);
       }
     };
   };
@@ -85,6 +89,7 @@ export function live<T>(url: () => string | null): Live<T> {
     const address: string | null = untracked(url);
 
     if (address !== null) {
+      isConnected.set(null);
       open(address);
     }
   };
@@ -99,6 +104,7 @@ export function live<T>(url: () => string | null): Live<T> {
   effect(() => {
     const address: string | null = url();
     value.set(null);
+    isConnected.set(null);
     isGone.set(false);
 
     if (address === null) {

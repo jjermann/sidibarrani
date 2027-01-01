@@ -1,8 +1,9 @@
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
-import { RoomApi } from './api/room-api';
-import { Pace, Speed } from './api/types';
-import { Me } from './shared/me';
-import { TEXTS } from './texts/texts';
+import { RoomApi } from '../api/room-api';
+import { Pace, Speed } from '../api/types';
+import { chosenIn } from '../shared/chosen';
+import { Me } from '../shared/me';
+import { TEXTS } from '../texts/texts';
 
 interface SpeedOption {
   readonly value: Speed;
@@ -51,7 +52,7 @@ export class PaceEditorComponent {
   protected readonly chosen: Signal<Speed> = computed(() => this.pace().speed);
 
   protected async chooseSpeed(event: Event): Promise<void> {
-    await this.change({ speed: (event.target as HTMLSelectElement).value as Speed });
+    await this.change({ speed: chosenIn(event, this.chosen()) as Speed });
   }
 
   protected async toggleClearByHand(): Promise<void> {

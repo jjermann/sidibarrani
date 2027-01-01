@@ -9,7 +9,7 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { announcementOf, sentencesOf, soundsOf } from './news';
+import { announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
 
 const OTHERS_TURN: Partial<TableScreen> = { isMyTurn: false };
 
@@ -42,6 +42,52 @@ describe('announcementOf', () => {
     const doubled: TableScreen = createExamplePlay({ contract: createExampleContract({ doubled: 'Sidi', doubledBy: 'Left' }) });
 
     expect(announcementOf(doubled, { ...doubled, moment: 2 })).toBeNull();
+  });
+});
+
+describe('visitsOf', () => {
+  const WITH_BEAT: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' }, { isPlaying: true });
+  const WITHOUT: RoomScreen = createExampleRoom({ isPlaying: true });
+
+  it.each([
+    { what: 'somebody who sits down', before: WITHOUT, after: WITH_BEAT, words: ['Beat kommt dazu'] },
+    { what: 'somebody who goes', before: WITH_BEAT, after: WITHOUT, words: ['Beat ist gegangen, eine KI spielt weiter'] },
+    { what: 'somebody who goes after the game', before: WITH_BEAT, after: { ...WITHOUT, isPlaying: false }, words: ['Beat ist gegangen'] },
+    {
+      what: 'one person in the place of another',
+      before: WITH_BEAT,
+      after: createExampleRoomWith('Left', { isFree: false, name: 'Dora' }, { isPlaying: true }),
+      words: ['Beat ist gegangen, eine KI spielt weiter', 'Dora kommt dazu'],
+    },
+    {
+      what: 'a second person of the same name',
+      before: WITH_BEAT,
+      after: {
+        ...WITH_BEAT,
+        seats: WITH_BEAT.seats.map((seat) => (seat.place === 'Right' ? { ...seat, isFree: false, name: 'Beat' } : seat)),
+      },
+      words: ['Beat kommt dazu'],
+    },
+    {
+      what: 'nobody who only changes the seat',
+      before: { ...WITH_BEAT, isPlaying: false },
+      after: createExampleRoomWith('Right', { isFree: false, name: 'Beat' }),
+      words: [],
+    },
+    {
+      what: 'nobody',
+      before: WITH_BEAT,
+      after: createExampleRoomWith('Left', { isFree: false, name: 'Beat', isPresent: false }),
+      words: [],
+    },
+  ])('should name $what', ({ before, after, words }) => {
+    expect(visitsOf(before, after)).toEqual(words);
+  });
+
+  it('should not tell somebody that they have come themselves', () => {
+    const before: RoomScreen = createExampleRoomWith('Me', { isFree: true, name: 'Fritz' });
+
+    expect(visitsOf(before, createExampleRoom())).toEqual([]);
   });
 });
 

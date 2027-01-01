@@ -5,12 +5,18 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
+using SidiBarrani.Game.Rules;
+using SidiBarrani.Players;
 using SidiBarrani.Server.Http;
+using SidiBarrani.Server.Rooms;
+using SidiBarrani.Server.Screens;
 
 namespace SidiBarrani.Tests;
 
@@ -22,6 +28,18 @@ public sealed class ServerTests
         .UseSetting("Rooms:AiPause", "00:00:00")
         .UseSetting("Rooms:TrickPause", "00:00:00")
         .UseSetting("Rooms:SidiPause", "00:00:00.010"));
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>One person who plays at once, by the usual rules and with three strong AIs.</summary>
+    private static readonly OpenRoomRequest ForOne = new(
+        "",
+        IsShared: false,
+        IsReady: true,
+        RulePreset.House,
+        Rules: null,
+        Levels: [AiLevel.Strong, AiLevel.Strong, AiLevel.Strong, AiLevel.Strong],
+        Pace: null);
 
     private static readonly DirectoryInfo AppFiles = Directory.CreateTempSubdirectory("sidibarrani");
 
@@ -85,7 +103,7 @@ public sealed class ServerTests
     [DataRow("PUT", "me", """{ "name": "Anna", "seat": 7 }""", HttpStatusCode.BadRequest, "there is no seat 7")]
     [DataRow("PUT", "me", """{ "seat": 1 }""", HttpStatusCode.BadRequest, "the name is missing")]
     [DataRow("PUT", "rules", """{ "doubling": 17 }""", HttpStatusCode.BadRequest, "17 is no choice")]
-    [DataRow("PUT", "seats/2/ai", """{ "level": "Genius" }""", HttpStatusCode.BadRequest, "there is no such level")]
+    [DataRow("PUT", "levels", """{ "levels": ["Genius"] }""", HttpStatusCode.BadRequest, "there is no such level")]
     [DataRow(
         "POST",
         "me/answers",
@@ -102,9 +120,7 @@ public sealed class ServerTests
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
-        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" });
-        string code = (await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code;
-        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/rooms/{code}/{path}")
+        using HttpRequestMessage request = new(new HttpMethod(method), $"{await PlayAlone(client)}/{path}")
         { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
         // Act
@@ -120,9 +136,7 @@ public sealed class ServerTests
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
-        JsonNode opened = (await (await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" })).Content
-            .ReadFromJsonAsync<JsonNode>())!;
-        string room = $"/api/rooms/{opened["code"]}";
+        string room = await PlayAlone(client);
         using StreamReader stream = new(await client.GetStreamAsync(new Uri($"{room}/stream", UriKind.Relative)));
 
         // Act
@@ -152,6 +166,32 @@ public sealed class ServerTests
 
         // Assert
         result.ShouldNotBeNull();
+    }
+
+    [TestMethod]
+    public async Task Table_ShouldStartWithWhatItsPersonChoseLast()
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+        AiLevel[] levels = [AiLevel.Strong, AiLevel.Good, AiLevel.Good, AiLevel.Beginner];
+        Pace fast = new() { Speed = Speed.Fast, ClearByHand = false };
+
+        // Act
+        JsonNode byName = await ScreenOfNew(client, With(RulePreset.Published) with { Levels = levels, Pace = fast });
+        JsonNode own = await ScreenOfNew(client, With(RulePreset.Custom, new RuleSet { Target = 500 }));
+        HttpResponseMessage none = await client.PostAsJsonAsync("/api/rooms", With(RulePreset.Custom), Json);
+
+        // Assert
+        byName["preset"]!.ToString().ShouldBe("Published");
+        byName["rules"]!["counting"]!.ToString().ShouldBe("Points");
+        byName["seats"]!.AsArray().Select(seat => seat!["level"]!.ToString()).ShouldBe(levels.Select(level => $"{level}"));
+        byName["pace"]!["speed"]!.ToString().ShouldBe("Fast");
+        ((bool)byName["isPlaying"]!).ShouldBeFalse("friends are still to come");
+        (own["preset"]!.ToString(), (int)own["rules"]!["target"]!).ShouldBe(("Custom", 500));
+        none.StatusCode.ShouldBe(HttpStatusCode.Conflict, "own rules have to be told");
+
+        static OpenRoomRequest With(RulePreset preset, RuleSet? rules = null) =>
+            ForOne with { Name = "Anna", IsShared = true, IsReady = false, Preset = preset, Rules = rules };
     }
 
     [TestMethod]
@@ -192,5 +232,18 @@ public sealed class ServerTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await response.Content.ReadFromJsonAsync<JsonNode>())!["refusal"]!.GetValue<string>().ShouldBe("RoomNotFound");
+    }
+
+    private static Task<string> PlayAlone(HttpClient client) => Open(client, ForOne);
+
+    private static async Task<JsonNode> ScreenOfNew(HttpClient client, OpenRoomRequest request) =>
+        (await client.GetFromJsonAsync<JsonNode>(await Open(client, request)))!;
+
+    // The address of the new table.
+    private static async Task<string> Open(HttpClient client, OpenRoomRequest request)
+    {
+        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms", request, Json);
+
+        return $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
     }
 }

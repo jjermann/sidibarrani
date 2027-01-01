@@ -3,10 +3,12 @@ import { Bid } from '../api/types';
 import { BidChipComponent } from './bid-chip.component';
 
 export interface AnnouncementText {
+  /** Whom it is about, or a whole sentence. */
   readonly who: string;
-  /** What was called, large as a stamp; otherwise the bid that is played. */
-  readonly call: string | null;
-  readonly bid: Bid;
+  /** What was called, large as a stamp. */
+  readonly call?: string;
+  /** What is played. */
+  readonly bid?: Bid;
 }
 
 /** For a moment large in the middle of the table, so that nobody misses it. What it says stays visible above, small. */
@@ -17,15 +19,13 @@ export interface AnnouncementText {
     <span class="who">{{ text().who }}</span>
     @if (text().call; as call) {
       <span class="stamp">{{ call }}</span>
-    } @else {
-      <app-bid-chip [bid]="text().bid" />
+    }
+    @if (text().bid; as bid) {
+      <app-bid-chip [bid]="bid" />
     }
   `,
   styles: `
     :host {
-      position: absolute;
-      z-index: 5;
-      inset: 0;
       display: grid;
       gap: 6px;
       place-content: center;
@@ -34,11 +34,16 @@ export interface AnnouncementText {
       animation: strike 0.35s cubic-bezier(0.3, 1.5, 0.6, 1);
     }
 
+    // So narrow that it leaves the names at both sides free.
     .who {
-      padding: 4px 14px;
-      border-radius: 999px;
-      background: rgb(0 0 0 / 60%);
+      max-width: 190px;
+      padding: 6px 16px;
+      border-radius: 1.2em;
+      background: rgb(0 0 0 / 75%);
       font-weight: 600;
+      text-align: center;
+      text-wrap: balance;
+      white-space: pre-line;
     }
 
     .stamp {

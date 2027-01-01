@@ -2,7 +2,10 @@ import { expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
 import { TablePage } from './table.page';
 
-/** Who sits where, before a game. */
+/** The button that begins: `Spielen`, `Mit 2 KI starten` or `Bereit`. */
+const BEGIN: RegExp = new RegExp(`^(${TEXTS.setup.play}|${TEXTS.setup.startWithAi.replace('{count}', '\\d')}|${TEXTS.setup.ready})$`);
+
+/** The table before a game: who sits where, and by which rules. */
 export class SetupPage {
   private constructor(private readonly page: Page) {}
 
@@ -16,30 +19,40 @@ export class SetupPage {
     return this.page.url();
   }
 
+  public get code(): string {
+    return this.link.split('/').at(-1) ?? '';
+  }
+
   public seatOf(name: string): Locator {
     return this.page.getByRole('article').filter({ hasText: name });
   }
 
-  /** The first free seat; next to whoever opened the table, so an opponent. */
-  public async sit(): Promise<void> {
+  /** The first free seat; next to whoever opened the table, so an opponent. In a running game an AI plays the round to its end. */
+  public async sit(name: string): Promise<void> {
+    await this.page.getByLabel(TEXTS.name.label).fill(name);
     await this.page.getByRole('button', { name: TEXTS.setup.sitHere }).first().click();
+    await expect(this.page.getByRole('heading', { name: TEXTS.setup.friends })).toBeVisible();
   }
 
-  /** Joins a running game in the place of an AI, which plays the present round to its end. */
-  public async takeOver(): Promise<void> {
-    await this.page.getByRole('button', { name: TEXTS.setup.takeOver }).first().click();
-    await expect(this.page.getByRole('status').filter({ hasText: TEXTS.setup.fromNextRound })).toBeVisible();
+  /** The shortest game there is, against AIs that make it easy. */
+  public async chooseShortGame(): Promise<void> {
+    await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
+    await this.page.getByText(TEXTS.rules.adjust).click();
+    await this.page.getByRole('combobox', { name: TEXTS.rules.names.target }).selectOption('500');
   }
 
-  public async fillWithAi(): Promise<void> {
-    await this.page.getByRole('button', { name: TEXTS.setup.fillWithAi }).click();
+  /** Lets everybody who opens the app find the table. */
+  public async showOnStartPage(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXTS.setup.invite }).click();
+    await this.page.getByRole('switch', { name: TEXTS.setup.listed }).click();
+    await this.page.getByRole('button', { name: TEXTS.common.close }).click();
   }
 
-  public async getReady(): Promise<void> {
-    await this.page.getByRole('button', { name: TEXTS.setup.ready, exact: true }).click();
+  /** Wants to begin. Once everybody does, the cards are dealt. */
+  public async begin(): Promise<void> {
+    await this.page.getByRole('button', { name: BEGIN }).click();
   }
 
-  /** Once everybody is ready, the cards are dealt. */
   public async start(): Promise<TablePage> {
     return TablePage.of(this.page);
   }

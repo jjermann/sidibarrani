@@ -11,9 +11,10 @@ using SidiBarrani.Players;
 namespace SidiBarrani.Server.Rooms;
 
 /// <summary>
-/// A table with its four seats, the agreed settings and the running game. Pure like the game: every command gives a new room or is
-/// refused. What stands against a command is asked here alone, by the command itself and by the screen that offers it. Time, connections
-/// and the AI's answers are the business of <see cref="RoomHost"/>.
+/// A table with its four seats, the agreed settings and the running game. A seat belongs to a person or is free, and on a free one an AI
+/// plays until somebody comes. Pure like the game: every command gives a new room or is refused. What stands against a command is asked
+/// here alone, by the command itself and by the screen that offers it. Time, connections and the AI's answers are the business of
+/// <see cref="RoomHost"/>.
 /// </summary>
 public sealed record Room
 {
@@ -24,24 +25,33 @@ public sealed record Room
     private static readonly string[] AiNames =
         ["Vreni", "Köbi", "Trudi", "Ueli", "Heidi", "Ruedi", "Rösli", "Sepp", "Annegret", "Hansruedi", "Margrit", "Fritz"];
 
-    private Room(string code, bool isListed)
+    private Room(string code, Holder opener, bool isShared)
     {
         Code = code;
-        IsListed = isListed;
+        IsShared = isShared;
+        RulesBy = opener;
+        Holders = [opener, null, null, null];
     }
 
     public string Code { get; }
+
+    /// <summary>Whether others can come. A table that is not shared is for one person and three AIs.</summary>
+    public bool IsShared { get; }
 
     public bool IsListed { get; private init; }
 
     public RuleSet Rules { get; private init; } = RuleSet.House;
 
-    /// <summary>Who has changed the rules last, also if they have left since; null if nobody has.</summary>
-    public PersonHolder? RulesBy { get; private init; }
+    /// <summary>Who has chosen the rules, also if they have left since.</summary>
+    public Holder RulesBy { get; private init; }
+
+    /// <summary>For every seat how well its AI plays.</summary>
+    public ImmutableArray<AiLevel> Levels { get; private init; } = [AiLevel.Strong, AiLevel.Strong, AiLevel.Strong, AiLevel.Strong];
 
     public Pace Pace { get; private init; } = new();
 
-    public ImmutableArray<Holder?> Holders { get; private init; } = [null, null, null, null];
+    /// <summary>For every seat the person who holds it, or null: it is free.</summary>
+    public ImmutableArray<Holder?> Holders { get; private init; }
 
     /// <summary>
     /// Who wants to go on by the rules as they are. Other rules take that back, and if they are set back it counts again.
@@ -52,32 +62,35 @@ public sealed record Room
 
     public bool IsPlaying => Game is { Winner: null };
 
-    /// <summary>All seats are held, somebody wants to go on and nobody who is there does not: the server deals.</summary>
-    public bool NeedsDeal => IsFull && (!IsPlaying || Game!.NeedsDeal) && Ready.Count > 0 && !NotReady.Any();
+    /// <summary>Somebody wants to go on and nobody who is there does not: the server deals.</summary>
+    public bool NeedsDeal => (!IsPlaying || Game!.NeedsDeal) && Ready.Count > 0 && !NotReady.Any();
 
     /// <summary>
     /// The people who have not agreed yet to the next cards. A game does not begin without somebody who has only gone for a moment; once it
     /// runs, nobody waits for somebody who is away, or who has only come during the round.
     /// </summary>
     public IEnumerable<Seat> NotReady =>
-        Seat.All.Where(seat => HolderOf(seat) is PersonHolder
+        Seat.All.Where(seat => HolderOf(seat) is not null
             && (IsPlaying ? !IsReady(seat) && IsThere(seat) && HasCards(seat) : !IsReady(seat) || !IsThere(seat)));
 
     /// <summary>
-    /// The people who are there and keep others waiting: whoever is asked, or is not ready although somebody else is and the table is full.
-    /// Whoever plays alone against AIs has all the time in the world.
+    /// The people who are there and keep others waiting: whoever is asked, or is not ready although somebody else is. Whoever plays alone
+    /// against AIs has all the time in the world.
     /// </summary>
     public IReadOnlyList<Seat> KeepWaiting
     {
         get
         {
             List<Seat> wanted = Game is { Round.IsOver: false } ? AiOf(Game.Round.Asked) is null ? [Game.Round.Asked] : []
-                : Ready.Count == 0 || !IsFull ? []
-                : [.. NotReady];
+                : Ready.Count > 0 ? [.. NotReady]
+                : [];
 
             return Seat.All.Any(seat => IsThere(seat) && !wanted.Contains(seat)) ? [.. wanted.Where(IsThere)] : [];
         }
     }
+
+    /// <summary>The one person this table was for has left it: nobody will come any more.</summary>
+    public bool IsDeserted => !IsShared && Holders.All(holder => holder is null);
 
     /// <summary>A full trick lies on the table until it is put away or the next card is played.</summary>
     public bool HasFullTrick => Game is { Round.IsTrickFull: true } && !IsCleared;
@@ -88,8 +101,6 @@ public sealed record Room
     /// <summary>Somebody is there who sees the cards.</summary>
     public bool HasPlayers => Seat.All.Any(seat => IsThere(seat) && HasCards(seat));
 
-    private bool IsFull => Holders.All(holder => holder is not null);
-
     private bool IsCleared { get; init; }
 
     // For every seat the rules by which somebody there wants to play.
@@ -98,16 +109,20 @@ public sealed record Room
     // Who got the cards at the last deal, seat by seat. Only they ever see them.
     private ImmutableArray<Guid?> DealtTo { get; init; } = [null, null, null, null];
 
-    public static Room Open(string code, bool isListed) => new(code, isListed);
+    /// <summary>A new table. Whoever opens it has the first seat; alone they need no name, because nobody else reads it.</summary>
+    public static Room Open(string code, Guid person, string name, bool isShared, bool isListed) =>
+        new(code, new Holder(person, isShared ? NameOrRefuse(name) : ""), isShared) { IsListed = isShared && isListed };
 
     public Holder? HolderOf(Seat seat) => Holders[seat.Number];
 
-    public Seat? SeatOf(Guid person) =>
-        Seat.All.Cast<Seat?>().FirstOrDefault(seat => HolderOf(seat!.Value) is PersonHolder holder && holder.Id == person);
+    public Seat? SeatOf(Guid person) => Seat.All.Cast<Seat?>().FirstOrDefault(seat => HolderOf(seat!.Value)?.Id == person);
 
     /// <summary>The seat whose cards somebody was dealt before they left the running game: there they can simply go on.</summary>
     public Seat? LeftBy(Guid person) =>
         IsPlaying && SeatOf(person) is null ? Seat.All.Cast<Seat?>().FirstOrDefault(seat => DealtTo[seat!.Value.Number] == person) : null;
+
+    /// <summary>What the AI of a seat is called. The code says where the list begins, so that not every table has the same AIs.</summary>
+    public string AiNameOf(Seat seat) => AiNames[(Code.Sum(letter => letter) + seat.Number) % AiNames.Length];
 
     public bool IsReady(Seat seat) => Agreed[seat.Number] == Rules;
 
@@ -119,83 +134,67 @@ public sealed record Room
         Game is { } game && SeatOf(person) is { } seat && DealtTo[seat.Number] == person ? GameView.Of(game, seat) : null;
 
     /// <summary>
-    /// What stands against taking a seat. Before a game it has to be free, in a running one somebody new can take over from an AI.
+    /// What stands against taking a seat: a person holds it, before a game as in a running one. Whoever plays stays where they are, and a
+    /// table that is not shared is nobody else's business.
     /// </summary>
     public Refusal? AgainstSitting(Guid person, Seat seat) =>
-        IsPlaying && SeatOf(person) is not null ? Refusal.GameIsRunning
-        : HolderOf(seat) is PersonHolder || (!IsPlaying && HolderOf(seat) is not null) ? Refusal.SeatTaken
+        !IsShared || HolderOf(seat) is not null ? Refusal.SeatTaken
+        : IsPlaying && SeatOf(person) is not null ? Refusal.GameIsRunning
         : null;
 
     /// <summary>
-    /// Takes a seat, or changes to another one. In a running game the AI plays the round to its end, and the next cards are theirs.
+    /// Takes a free seat, or changes to another one. In a running game its AI plays the round to its end, and the next cards are theirs.
     /// </summary>
     public Room Sit(Guid person, string name, Seat seat)
     {
-        string trimmed = name.Trim();
-        Refuse(trimmed.Length is 0 or > LongestName ? Refusal.NameMissing : AgainstSitting(person, seat));
+        Refuse(AgainstSitting(person, seat));
+        Holder holder = new(person, NameOrRefuse(name)) { HasStandIn = IsPlaying && DealtTo[seat.Number] != person };
         Room free = SeatOf(person) is { } old ? With(old, null) with { Agreed = Agreed.SetItem(old.Number, null) } : this;
-        PersonHolder holder = new(person, trimmed) { StandIn = DealtTo[seat.Number] == person ? null : AiOf(seat) };
 
         return free.With(seat, holder);
     }
 
-    /// <summary>Gives the seat back. In a running game an AI takes over, so that the others can finish.</summary>
-    public Room Leave(Guid person)
-    {
-        Seat seat = SeatOrRefuse(person);
-        AiSettings settings = PersonAt(seat)?.StandIn ?? AiSettings.Default;
-        Holder? successor = IsPlaying ? new Holder(new AiHolder(settings, FreeAiName())) : (Holder?)null;
+    /// <summary>Gives the seat back. In a running game its AI goes on, so that the others can finish.</summary>
+    public Room Leave(Guid person) => Freed(SeatOrRefuse(person));
 
-        return With(seat, successor) with { Agreed = Agreed.SetItem(seat.Number, null) };
-    }
-
-    public Refusal? AgainstAi(Guid person, Seat seat) =>
-        SeatOf(person) is null ? Refusal.NoSeat
-        : IsPlaying ? Refusal.GameIsRunning
-        : HolderOf(seat) is PersonHolder ? Refusal.SeatTaken
-        : null;
-
-    public Room PutAi(Guid person, Seat seat, AiSettings settings)
-    {
-        Refuse(AgainstAi(person, seat) ?? (settings.IsValid ? null : Refusal.SettingNotPossible));
-
-        // Changing the settings of an AI does not make it somebody else.
-        return With(seat, new AiHolder(settings, HolderOf(seat) is AiHolder ai ? ai.Name : FreeAiName()));
-    }
-
-    public Room FillWithAi(Guid person, AiSettings settings) =>
-        Seat.All.Where(seat => HolderOf(seat) is null).Aggregate(this, (room, seat) => room.PutAi(person, seat, settings));
-
-    /// <summary>What stands against freeing a seat. Somebody who lost the connection keeps theirs as long as the game runs.</summary>
+    /// <summary>What stands against taking somebody off. Who lost the connection keeps the seat as long as the game runs.</summary>
     public Refusal? AgainstClearing(Guid person, Seat seat) =>
         SeatOf(person) is null ? Refusal.NoSeat
         : IsPlaying ? Refusal.GameIsRunning
-        : HolderOf(seat) is null || SeatOf(person) == seat ? Refusal.NotAllowedNow
-        : IsThere(seat) ? Refusal.SeatTaken
-        : null;
+        : SeatOf(person) != seat && HolderOf(seat) is { IsPresent: false } ? null
+        : Refusal.NotAllowedNow;
 
-    /// <summary>Frees a seat that an AI holds, or a person who is no longer there.</summary>
+    /// <summary>Frees the seat of somebody who is no longer there.</summary>
     public Room Clear(Guid person, Seat seat)
     {
         Refuse(AgainstClearing(person, seat));
 
-        return With(seat, null) with { Agreed = Agreed.SetItem(seat.Number, null) };
+        return Freed(seat);
     }
 
-    public Refusal? AgainstChangingRules(Guid person) =>
+    /// <summary>What stands against changing the rules and the AIs: they are settled between two games.</summary>
+    public Refusal? AgainstSettingUp(Guid person) =>
         SeatOf(person) is null ? Refusal.NoSeat : IsPlaying ? Refusal.GameIsRunning : null;
 
     /// <summary>Changes the settings between two games. Everybody has to agree to them, also whoever changes them.</summary>
     public Room Agree(Guid person, RuleSet rules)
     {
         RuleSet changed = rules.ChangedFrom(Rules);
-        Refuse(AgainstChangingRules(person) ?? (changed.FirstProblem() is null ? null : Refusal.SettingNotPossible));
+        Refuse(AgainstSettingUp(person) ?? (changed.FirstProblem() is null ? null : Refusal.SettingNotPossible));
 
         Seat seat = SeatOrRefuse(person);
 
         return changed == Rules
             ? this
-            : this with { Rules = changed, RulesBy = PersonAt(seat), Agreed = Agreed.SetItem(seat.Number, null) };
+            : this with { Rules = changed, RulesBy = HolderOf(seat)!, Agreed = Agreed.SetItem(seat.Number, null) };
+    }
+
+    /// <summary>Changes how well the AIs play, seat by seat. Nobody has to agree to that again: the rules stay what they are.</summary>
+    public Room ChangeLevels(Guid person, IReadOnlyList<AiLevel> levels)
+    {
+        Refuse(AgainstSettingUp(person) ?? (levels.Count == Seat.Count ? null : Refusal.SettingNotPossible));
+
+        return this with { Levels = [.. levels] };
     }
 
     public Room ChangePace(Guid person, Pace pace)
@@ -205,10 +204,13 @@ public sealed record Room
         return this with { Pace = pace };
     }
 
-    /// <summary>Whether the lobby shows the table to everybody, or only its link leads here.</summary>
+    public Refusal? AgainstInviting(Guid person) =>
+        SeatOf(person) is null ? Refusal.NoSeat : IsShared ? null : Refusal.NotAllowedNow;
+
+    /// <summary>Whether the start page shows the table to everybody, or only its link and its code lead here.</summary>
     public Room ChangeListing(Guid person, bool isListed)
     {
-        SeatOrRefuse(person);
+        Refuse(AgainstInviting(person));
 
         return this with { IsListed = isListed };
     }
@@ -228,11 +230,8 @@ public sealed record Room
     {
         Agreed = Nobody,
         IsCleared = false,
-        Holders =
-        [
-            .. Holders.Select(holder => holder is PersonHolder { IsPresent: true } person ? person with { StandIn = null } : holder)
-        ],
-        DealtTo = [.. Seat.All.Select(seat => PersonAt(seat)?.Id)],
+        Holders = [.. Holders.Select(holder => holder is { IsPresent: true } ? holder with { HasStandIn = false } : holder)],
+        DealtTo = [.. Holders.Select(holder => holder?.Id)],
         Game = IsPlaying ? Game!.NextRound(deal) : GameState.Start(Rules, deal, firstOpener),
     };
 
@@ -269,44 +268,38 @@ public sealed record Room
 
     /// <summary>Notes who is there and who is not. A stand-in ends by itself when its person is back.</summary>
     public Room SetPresence(Guid person, bool isPresent) =>
-        SeatOf(person) is { } seat && HolderOf(seat) is PersonHolder holder
-            ? With(seat, holder with { IsPresent = isPresent, StandIn = isPresent && HasCards(seat) ? null : holder.StandIn })
+        SeatOf(person) is { } seat && HolderOf(seat) is { } holder
+            ? With(seat, holder with { IsPresent = isPresent, HasStandIn = holder.HasStandIn && !(isPresent && HasCards(seat)) })
             : this;
 
-    /// <summary>Whoever keeps the others waiting for too long counts as away, although the connection may still look alive.</summary>
-    public Room GiveUpWaiting() =>
-        KeepWaiting.Aggregate(
-            this,
-            (room, seat) => HolderOf(seat) is PersonHolder person ? room.SetPresence(person.Id, isPresent: false) : room);
+    /// <summary>Whoever of these still keeps the others waiting counts as away, although the connection may still look alive.</summary>
+    public Room GiveUp(IReadOnlyList<Seat> waitedFor) =>
+        KeepWaiting.Intersect(waitedFor).Aggregate(this, (room, seat) => room.SetPresence(HolderOf(seat)!.Id, isPresent: false));
 
     public Refusal? AgainstStandIn(Guid person, Seat seat) =>
         SeatOf(person) is null ? Refusal.NoSeat
-        : IsPlaying && SeatOf(person) != seat && HolderOf(seat) is PersonHolder { IsPresent: false } && AiOf(seat) is null ? null
+        : IsPlaying && SeatOf(person) != seat && HolderOf(seat) is { IsPresent: false, HasStandIn: false } ? null
         : Refusal.NotAllowedNow;
 
-    /// <summary>Lets an AI answer for a person who is away.</summary>
+    /// <summary>Lets the AI of the seat answer for a person who is away.</summary>
     public Room StandIn(Guid person, Seat seat)
     {
         Refuse(AgainstStandIn(person, seat));
 
-        return With(seat, PersonAt(seat)! with { StandIn = AiSettings.Default });
+        return With(seat, HolderOf(seat)! with { HasStandIn = true });
     }
 
-    /// <summary>The settings of the AI that answers for a seat, or null if a person does.</summary>
+    /// <summary>How the AI plays that answers for a seat, or null if a person does.</summary>
     public AiSettings? AiOf(Seat seat) =>
-        HolderOf(seat) switch
-        {
-            AiHolder ai => ai.Settings,
-            PersonHolder person when IsPlaying => person.StandIn,
-            _ => null,
-        };
+        HolderOf(seat) is not { } holder || (holder.HasStandIn && IsPlaying) ? Levels[seat.Number].Settings : null;
 
-    private PersonHolder? PersonAt(Seat seat) => HolderOf(seat) is PersonHolder person ? person : null;
+    /// <summary>Whether somebody has come during this round: the cards of their seat are not theirs, and the next ones will be.</summary>
+    public bool IsNew(Seat seat) => IsPlaying && HolderOf(seat) is not null && !HasCards(seat);
 
     // Whether whoever holds the seat was dealt its cards, and did not only come since.
-    private bool HasCards(Seat seat) => PersonAt(seat) is { } person && DealtTo[seat.Number] == person.Id;
+    private bool HasCards(Seat seat) => HolderOf(seat) is { } holder && DealtTo[seat.Number] == holder.Id;
 
-    private bool IsThere(Seat seat) => HolderOf(seat) is PersonHolder { IsPresent: true };
+    private bool IsThere(Seat seat) => HolderOf(seat) is { IsPresent: true };
 
     private static void Refuse(Refusal? refusal)
     {
@@ -316,13 +309,14 @@ public sealed record Room
         }
     }
 
-    // The code decides where the list begins, so that not every table has the same AIs.
-    private string FreeAiName() =>
-        Enumerable.Range(Code.Sum(letter => letter), AiNames.Length)
-            .Select(number => AiNames[number % AiNames.Length])
-            .First(name => !Holders.Any(holder => holder is AiHolder ai && ai.Name == name));
+    private static string NameOrRefuse(string name) =>
+        name.Trim() is { Length: > 0 and <= LongestName } trimmed ? trimmed : throw new RefusedException(Refusal.NameMissing);
 
     private Seat SeatOrRefuse(Guid person) => SeatOf(person) ?? throw new RefusedException(Refusal.NoSeat);
 
     private Room With(Seat seat, Holder? holder) => this with { Holders = Holders.SetItem(seat.Number, holder) };
+
+    // Before a game everybody who is ready wants to play with whoever was there. With one more AI they decide anew: otherwise cards would
+    // be dealt because somebody goes.
+    private Room Freed(Seat seat) => With(seat, null) with { Agreed = IsPlaying ? Agreed.SetItem(seat.Number, null) : Nobody };
 }

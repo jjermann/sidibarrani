@@ -1,43 +1,45 @@
-import { Component, computed, effect, inject, input, InputSignal, linkedSignal, Signal, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, InputSignal, linkedSignal, Signal, signal, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { live, Live } from '../api/live';
-import { RoomScreen, TableScreen } from '../api/types';
+import { RoomScreen, SeatScreen, TableScreen } from '../api/types';
 import { GameTableComponent } from '../game/game-table.component';
 import { HeldRoom, holdTrick } from '../game/hold-trick';
+import { leavingTables } from '../leave-table';
 import { Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
 import { RoomSetupComponent } from './room-setup.component';
 
-/** One room: its setup before a game, the table while cards are dealt. */
+/** One table: its setup before a game, and the game while cards are dealt. */
 @Component({
   selector: 'app-room-page',
   imports: [RoomSetupComponent, GameTableComponent],
   template: `
-    @if (stream.isGone()) {
-      <main class="gone">
-        <p>{{ texts.refusals.RoomNotFound }}</p>
-        <button type="button" class="primary" (click)="goHome()">{{ texts.common.back }}</button>
+    @if (noWayIn(); as reason) {
+      <main class="closed">
+        <p>{{ reason }}</p>
+        <button type="button" class="primary" (click)="goHome()">{{ texts.common.toStart }}</button>
       </main>
     } @else if (room(); as current) {
       @if (table(); as running) {
         <app-game-table
           [room]="current"
           [table]="running"
-          (left)="leaveForGood()"
+          (leave)="leave(current)"
+          (home)="goHome()"
           (cleared)="held.release()"
           (back)="stream.reopen()"
           (toSetup)="isAtSetup.set(true)"
         />
       } @else {
-        <app-room-setup [room]="current" (left)="leaveForGood()" (back)="stream.reopen()" />
+        <app-room-setup [room]="current" (leave)="leave(current)" (home)="goHome()" (back)="stream.reopen()" />
       }
     }
-    @if (room() !== null && !stream.isConnected()) {
-      <div class="offline" role="alert">{{ texts.table.reconnecting }}</div>
+    @if (isCutOff()) {
+      <div class="cutOff" role="alert">{{ texts.table.reconnecting }}</div>
     }
   `,
   styles: `
-    .gone {
+    .closed {
       display: grid;
       place-content: center;
       gap: 20px;
@@ -46,7 +48,7 @@ import { RoomSetupComponent } from './room-setup.component';
       text-align: center;
     }
 
-    .offline {
+    .cutOff {
       position: fixed;
       z-index: 15;
       inset: auto 0 0;
@@ -54,19 +56,44 @@ import { RoomSetupComponent } from './room-setup.component';
       background: var(--danger);
       text-align: center;
       font-weight: 600;
+      // Most interruptions are over before anybody has to know of them.
+      animation: appear 0.2s 0.4s backwards;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
     }
   `,
 })
 export class RoomPage {
   private readonly router: Router = inject(Router);
   private readonly me: Me = inject(Me);
+  private readonly leaveTable: (table: RoomScreen) => Promise<boolean> = leavingTables();
 
   public readonly code: InputSignal<string> = input.required<string>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly stream: Live<RoomScreen> = live<RoomScreen>(() => `/api/rooms/${this.code()}/stream`);
   protected readonly held: HeldRoom = holdTrick(this.stream.value);
-  protected readonly room: Signal<RoomScreen | null> = this.held.shown;
+  /** Whoever leaves does not need to see the table without them. */
+  private readonly isLeaving: WritableSignal<boolean> = signal(false);
+  protected readonly room: Signal<RoomScreen | null> = computed(() => (this.isLeaving() ? null : this.held.shown()));
+  /** Why somebody cannot come to this table, in words, or null. */
+  protected readonly noWayIn: Signal<string | null> = computed(() => {
+    const room: RoomScreen | null = this.room();
+
+    return this.stream.isGone()
+      ? TEXTS.refusals.RoomNotFound
+      : room !== null && !room.isSeated && !room.seats.some((seat: SeatScreen) => seat.canSit)
+        ? TEXTS.setup.allSeatsTaken
+        : null;
+  });
+  /** With a table on the page every doubt about the line counts, without one only a failure: it is just being opened. */
+  protected readonly isCutOff: Signal<boolean> = computed(
+    () => !this.stream.isGone() && (this.room() === null ? this.stream.isConnected() === false : this.stream.isConnected() !== true),
+  );
   private readonly isGameOver: Signal<boolean> = computed(() => (this.room()?.table?.result?.hasWon ?? null) !== null);
   /** After a game its result stays until this person wants other rules or seats; the next game leads back to the table. */
   protected readonly isAtSetup: WritableSignal<boolean> = linkedSignal<boolean, boolean>({
@@ -77,19 +104,31 @@ export class RoomPage {
 
   public constructor() {
     effect(() => {
-      if (this.room()?.isSeated === true) {
-        this.me.table.set(this.code());
+      const room: RoomScreen | null = this.room();
+
+      if (room?.isSeated === true) {
+        this.me.tableOf(room.isShared).set(room.code);
+      }
+
+      // From the screen and not from what was touched: the server may have changed something else along with it.
+      if (room?.canSetUp === true && room.rulesBy === null) {
+        this.me.rules.set({ preset: room.preset, rules: room.preset === 'Custom' ? room.rules : null });
       }
     });
   }
 
-  /** Somebody has given their seat back, or was only looking: then a seat at another table still waits for them. */
-  protected leaveForGood(): void {
-    if (this.me.table() === this.code()) {
-      this.me.table.set('');
-    }
+  /**
+   * Gives the seat back. It is done here and not by what lies on the page: the next screen may come before the answer, and then that is no
+   * longer there.
+   */
+  protected async leave(table: RoomScreen): Promise<void> {
+    this.isLeaving.set(true);
 
-    this.goHome();
+    if (await this.leaveTable(table)) {
+      this.goHome();
+    } else {
+      this.isLeaving.set(false);
+    }
   }
 
   protected goHome(): void {

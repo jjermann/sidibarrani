@@ -152,9 +152,15 @@ app-trick {
   }
 }
 
-.announcement--leaving {
-  opacity: 0;
-  transition: opacity 0.3s;
+// In the middle of the table, and above everything that may lie on it: people also come and go while a result is read.
+.announcement {
+  z-index: 12;
+  grid-area: felt;
+
+  &--leaving {
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
 }
 
 .prompt {

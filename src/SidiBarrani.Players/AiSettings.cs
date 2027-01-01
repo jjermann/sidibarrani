@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace SidiBarrani.Players;
 
 /// <summary>
@@ -21,7 +19,4 @@ public sealed record AiSettings
     /// would be the difference between winning and losing a round.
     /// </summary>
     public double Carelessness { get; init; }
-
-    [JsonIgnore]
-    public bool IsValid => Guesses is >= 0 and <= 1000 && Carelessness is >= 0 and <= 1;
 }

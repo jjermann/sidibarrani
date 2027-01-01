@@ -77,8 +77,7 @@ today, behind **Caddy,** a small web server that gets its HTTPS certificate by i
 Trial code: `artifacts/reviews/server.diff`. A login later brings the same seat on a second device and results over the years, no protection
 against cheating: everybody only gets their own cards anyway. It would plug in at `Person` alone; nothing has to be prepared.
 
-Found on the way: when a table is gone, "Verbindung wird wiederhergestellt …" stays on the page; an AppHost that was not stopped with Ctrl+C can
-stay behind and block the ports of the next start.
+Found on the way: an AppHost that was not stopped with Ctrl+C can stay behind and block the ports of the next start.
 
 ## Settings in their places
 

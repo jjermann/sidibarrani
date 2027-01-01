@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SidiBarrani.Players;
 
@@ -23,11 +22,5 @@ public static class AiLevels
     extension(AiLevel level)
     {
         public AiSettings Settings => All[level];
-    }
-
-    extension(AiSettings settings)
-    {
-        /// <summary>The level with exactly these settings, or null for a combination of one's own.</summary>
-        public AiLevel? Level => All.Where(level => level.Value == settings).Select(level => (AiLevel?)level.Key).FirstOrDefault();
     }
 }

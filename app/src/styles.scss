@@ -155,6 +155,26 @@ summary {
   }
 }
 
+// Something to type: what it is above, what is wrong with it below.
+.field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+
+  input[aria-invalid='true'] {
+    border-color: var(--gold);
+  }
+}
+
+.problem {
+  margin-top: 6px;
+  color: var(--gold);
+
+  &:empty {
+    display: none;
+  }
+}
+
 // A called Sidi or Barrani looks like nothing else: whoever sees it knows that the round is doubled.
 .stamp {
   display: inline-block;

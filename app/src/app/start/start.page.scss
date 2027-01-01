@@ -1,0 +1,136 @@
+.start {
+  display: grid;
+  gap: 24px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+h1 {
+  font-size: 2.3rem;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1rem;
+  color: var(--on-felt-soft);
+}
+
+.claim {
+  color: var(--on-felt-soft);
+}
+
+.way {
+  display: grid;
+  gap: 4px;
+
+  &__name {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  // Its height is always there: a link may only come when the server has said what became of a table.
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    min-height: 48px;
+
+    // Hidden and not gone, so that nothing moves, and what was typed is still there when the line is back.
+    &--off {
+      visibility: hidden;
+    }
+  }
+}
+
+.card {
+  display: grid;
+  gap: 2px;
+  padding: 16px 20px;
+  text-align: left;
+
+  &__title {
+    font-size: 1.15rem;
+  }
+
+  &__hint {
+    min-height: 1.4em;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+
+  // Nothing to be had here at the moment.
+  &--off {
+    border-style: dashed;
+    background: transparent;
+    color: var(--on-felt-soft);
+  }
+}
+
+// A quiet way to something else.
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  font-weight: 600;
+
+  // An arrow onwards, drawn: a character would be read out.
+  &::after {
+    content: '';
+    width: 0.4em;
+    height: 0.4em;
+    margin-left: 0.6em;
+    border: solid;
+    border-width: 2px 2px 0 0;
+    rotate: 45deg;
+  }
+}
+
+details {
+  flex: 1;
+
+  &[open] {
+    flex-basis: 100%;
+
+    .link::after {
+      rotate: 135deg;
+    }
+  }
+}
+
+app-code-field {
+  display: block;
+  padding-bottom: 12px;
+}
+
+.settings {
+  display: grid;
+  gap: 12px;
+}
+
+.tables {
+  display: grid;
+  gap: 12px;
+}
+
+.tableRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  &__names {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__state {
+    flex: none;
+    font-weight: 400;
+    color: var(--on-felt-soft);
+  }
+}

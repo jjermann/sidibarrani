@@ -7,26 +7,40 @@ import { TablePage } from './pages/table.page';
 
 const DOUBLED: RegExp = new RegExp(`${TEXTS.calls.doubled.Sidi}|${TEXTS.calls.doubled.SidiAndBarrani}`);
 
-/** Anna opens a table, Beat follows her link and sits next to her, two AIs fill it up: Anna and Beat are opponents. */
+/** Anna opens a table, Beat follows her link and sits next to her, two AIs play with them: Anna and Beat are opponents. */
 async function meet(anna: Person, beat: Person): Promise<[TablePage, TablePage]> {
-  const setup: SetupPage = await anna.lobby.openRoom();
-  const invited: SetupPage = await beat.lobby.follow(setup.link);
-  await invited.sit();
-  await expect(setup.seatOf('Beat')).toBeVisible();
-  await setup.fillWithAi();
-  await setup.getReady();
-  await invited.getReady();
+  const setup: SetupPage = await anna.start.openTable(anna.name);
+  const invited: SetupPage = await beat.start.follow(setup.link);
+  await invited.sit(beat.name);
+  await expect(setup.seatOf(beat.name)).toBeVisible();
+  await setup.begin();
+  await invited.begin();
 
   return Promise.all([setup.start(), invited.start()]);
 }
 
 test('one person plays a round against three AIs', async ({ anna }) => {
-  const table: TablePage = await anna.lobby.playAlone();
+  const table: TablePage = await anna.start.playAlone();
 
   await table.playRound();
 
   await expect(table.result).toContainText(new RegExp(`${TEXTS.result.roundWon}|${TEXTS.result.roundLost}|${TEXTS.result.nobodyBid}`));
   await expect(table.clearTrick).toBeHidden();
+});
+
+test('a whole game can be played again, and its rules are still there the next time', async ({ anna }) => {
+  test.slow();
+  const setup: SetupPage = await anna.start.setUpAlone();
+  await setup.chooseShortGame();
+  await setup.begin();
+  const table: TablePage = await setup.start();
+
+  await table.playUntil(table.again);
+  await table.again.click();
+  await expect(table.hand.getByRole('button')).toHaveCount(9);
+  await table.leave();
+
+  await expect(anna.page.getByText(fill(TEXTS.start.choice.Beginner, { rules: TEXTS.start.rules.Custom }))).toBeVisible();
 });
 
 test('a Sidi is seen by everybody and stays until the round is written down', async ({ anna, beat }) => {
@@ -42,23 +56,64 @@ test('a Sidi is seen by everybody and stays until the round is written down', as
   await expect(beats.doubled).toBeVisible();
 });
 
-test('somebody who comes later finds the way back and plays from the next deal on', async ({ anna, beat }) => {
-  const annas: TablePage = await anna.lobby.playAlone();
-  const link: string = anna.page.url();
-  const invited: SetupPage = await beat.lobby.follow(link);
-  await expect(beat.page.getByRole('heading', { name: fill(TEXTS.setup.invitation, { names: 'Anna' }) })).toBeVisible();
+test('somebody who comes later with the code is announced, and plays from the next deal on', async ({ anna, beat }) => {
+  test.slow();
+  const setup: SetupPage = await anna.start.openTable(anna.name);
+  await setup.begin();
+  const annas: TablePage = await setup.start();
 
-  await invited.takeOver();
-  await beat.lobby.goOn();
-  await expect(beat.page).toHaveURL(link);
+  const invited: SetupPage = await beat.start.enterCode(setup.code.toLowerCase());
+  await expect(beat.page.getByRole('heading', { name: fill(TEXTS.setup.invitation, { names: anna.name }) })).toBeVisible();
+  await invited.sit(beat.name);
+  await expect(annas.announced(fill(TEXTS.table.comes, { name: beat.name }))).toBeVisible();
   await annas.playRound();
   await annas.goOn();
 
   await Promise.all([invited.start(), expect(annas.hand.getByRole('button')).toHaveCount(9)]);
 });
 
+test('whoever leaves lands on the start page, and the others see that an AI goes on', async ({ anna, beat }) => {
+  const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
+
+  await beats.leave();
+
+  await expect(beat.page).toHaveURL('/');
+  await expect(beat.start.openTableOf(TEXTS.start.friends)).toBeVisible();
+  await expect(annas.announced(fill(TEXTS.table.goes, { name: beat.name }))).toBeVisible();
+});
+
+test('the start page leads back to both games, the one alone and the one with friends', async ({ anna }) => {
+  const alone: TablePage = await anna.start.playAlone();
+  const addressOfTheFirst: string = anna.page.url();
+  await alone.goHome();
+  const setup: SetupPage = await anna.start.openTable(anna.name);
+  await setup.begin();
+  await (await setup.start()).goHome();
+
+  await anna.start.open();
+  await expect(anna.start.friendsAgain).toBeVisible();
+  await expect(anna.start.aloneAgain).toContainText(fill(TEXTS.start.score, { us: 0, them: 0 }));
+  await anna.start.aloneAgain.click();
+
+  await expect(anna.page).toHaveURL(addressOfTheFirst);
+  await TablePage.of(anna.page);
+});
+
+test('a table is on the start page of the others once somebody wants that', async ({ anna, beat }, { project }) => {
+  // The other devices play on the same server at the same time.
+  const name: string = `Anna ${project.name}`;
+  const setup: SetupPage = await anna.start.openTable(name);
+  await expect(beat.start.openTableOf(name)).toBeHidden();
+
+  await setup.showOnStartPage();
+  await beat.start.openTableOf(name).click();
+
+  await (await SetupPage.of(beat.page)).sit(beat.name);
+  await expect(setup.seatOf(beat.name)).toBeVisible();
+});
+
 test('the last trick can be looked at while the next one is played', async ({ anna }) => {
-  const table: TablePage = await anna.lobby.playAlone();
+  const table: TablePage = await anna.start.playAlone();
   await table.playUntil(table.lastTrick, 'bid');
 
   const lastTrick: Locator = await table.lookAtLastTrick();

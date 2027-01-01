@@ -28,8 +28,10 @@ describe('RoundResultComponent', () => {
     fixture.componentRef.setInput('by', 'Trudi');
     fixture.componentRef.setInput('score', { us: 24, them: 42 });
     fixture.componentRef.setInput('target', 200);
+    fixture.componentRef.setInput('isShared', true);
     fixture.componentRef.setInput('isReady', false);
     fixture.componentRef.setInput('waitingFor', []);
+    fixture.componentRef.setInput('hasNewRules', false);
     fixture.componentRef.setInput('ruleNews', '');
   });
 
@@ -98,14 +100,40 @@ describe('RoundResultComponent', () => {
 
     await expect.element(page.getByRole('heading')).toMatchTextContent(title);
     await expect.element(page.getByRole('dialog')).toMatchTextContent(/Wir\s*24\s*42\s*Gegner\s*Ziel 200 erreicht\s*Die letzte Runde/);
-    await expect.element(page.getByRole('button', { name: 'Noch ein Spiel' })).toBeEnabled();
     expect(rows().at(-1)).toBe('Geschrieben | 7 | 18');
   });
 
-  it('should say above the button that the next game has other rules', async () => {
+  it('should have one thing that is wanted most at the end of a game, and say what it does', async () => {
+    const wishes: string[] = [];
+    const { goOn, leave, toSetup } = fixture.componentInstance;
+    goOn.subscribe(() => wishes.push('again'));
+    leave.subscribe(() => wishes.push('leave'));
+    toSetup.subscribe(() => wishes.push('setup'));
+    await show(createExampleResult({ hasWon: true }));
+
+    await press(page.getByRole('button', { name: 'Nochmals spielen Gleicher Tisch, gleiche Regeln' }));
+    await press(page.getByRole('button', { name: 'Zur Startseite Dein Platz wird frei' }));
+    await press(page.getByRole('button', { name: 'Regeln und Plätze ändern' }));
+
+    expect(wishes).toEqual(['again', 'leave', 'setup']);
+    expect([...document.querySelectorAll('.primary')].length).toBe(1);
+    await expect.element(page.getByRole('button', { name: 'Letzter Stich' })).toBeVisible();
+  });
+
+  it('should not speak of seats to somebody who plays alone', async () => {
+    fixture.componentRef.setInput('isShared', false);
+    await show(createExampleResult({ hasWon: true }));
+
+    await expect.element(page.getByRole('button', { name: 'Regeln und Stärke ändern' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Zur Startseite', exact: true })).toBeVisible();
+  });
+
+  it('should say that the next game has other rules, and above the button who has changed them', async () => {
+    fixture.componentRef.setInput('hasNewRules', true);
     fixture.componentRef.setInput('ruleNews', 'Beat hat die Regeln geändert: Offiziell. Bereit?');
     await show(createExampleResult({ hasWon: true }));
 
+    await expect.element(page.getByRole('button', { name: 'Nochmals spielen Gleicher Tisch, neue Regeln' })).toBeVisible();
     await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Offiziell. Bereit?');
   });
 
@@ -133,5 +161,14 @@ describe('RoundResultComponent', () => {
 
     await expect.element(page.getByRole('button', { name: 'Warten auf Beat, Carla …' })).toBeDisabled();
     expect(wishes).toEqual(['go on']);
+  });
+
+  it('should also name whom another game waits for', async () => {
+    fixture.componentRef.setInput('isReady', true);
+    fixture.componentRef.setInput('waitingFor', ['Beat']);
+
+    await show(createExampleResult({ hasWon: false }));
+
+    await expect.element(page.getByRole('button', { name: 'Warten auf Beat …' })).toBeDisabled();
   });
 });

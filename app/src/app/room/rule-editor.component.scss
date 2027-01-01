@@ -14,7 +14,17 @@ h2 {
 
   button {
     flex: 1;
+
+    // Chosen, but not what should be touched next: that is yellow.
+    &[aria-pressed='true'] {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
   }
+}
+
+.meaning {
+  color: var(--on-felt-soft);
 }
 
 fieldset {

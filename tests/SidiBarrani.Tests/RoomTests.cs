@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Rounds;
@@ -42,7 +43,7 @@ public sealed class RoomTests
 
     [TestMethod]
     public void Seat_OfSomebodyWhoIsThere_ShouldNotBeCleared() =>
-        Should.Throw<RefusedException>(() => Table().Clear(Me, Beat)).Refusal.ShouldBe(Refusal.SeatTaken);
+        Should.Throw<RefusedException>(() => Table().Clear(Me, Beat)).Refusal.ShouldBe(Refusal.NotAllowedNow);
 
     [TestMethod]
     public void Ready_ForRulesThatHaveJustChanged_ShouldBeRefused()
@@ -82,15 +83,72 @@ public sealed class RoomTests
     }
 
     [TestMethod]
-    public void Seat_LeftInARunningGame_ShouldBeTakenOverByAnAi()
+    public void Seat_LeftInARunningGame_ShouldBeFreeWhileAnAiGoesOn()
     {
         // Act
         Room room = Running().Leave(Friend);
 
         // Assert
+        room.HolderOf(Beat).ShouldBeNull();
         room.AiOf(Beat).ShouldNotBeNull();
         room.IsPlaying.ShouldBeTrue();
-        Table().Leave(Friend).HolderOf(Beat).ShouldBeNull("before a game it is free again");
+    }
+
+    [TestMethod]
+    public void Table_ThatIsNotShared_ShouldBeNobodyElsesBusiness()
+    {
+        // Arrange
+        Guid eva = Guid.NewGuid();
+        Room[] rooms = [Alone(), Alone().Ready(Me).Deal(SomeDeal(), Anna), Alone().Leave(Me)];
+
+        // Assert
+        rooms.ShouldAllBe(room => Seat.All.All(seat => room.AgainstSitting(eva, seat) == Refusal.SeatTaken));
+        Should.Throw<RefusedException>(() => Alone().ChangeListing(Me, isListed: true)).Refusal.ShouldBe(Refusal.NotAllowedNow);
+        Room.Open("ABC234", Me, "", isShared: false, isListed: true).IsListed.ShouldBeFalse("whatever the server does with new tables");
+        Alone().Ready(Me).NeedsDeal.ShouldBeTrue("nobody is missing");
+    }
+
+    [TestMethod]
+    [DataRow(" ")]
+    [DataRow("Annegret von und zu Jass")]
+    public void Name_ThatIsNone_ShouldOnlyDoAlone(string name)
+    {
+        // Assert
+        Should.Throw<RefusedException>(() => Room.Open("ABC234", Me, name, isShared: true, isListed: false))
+            .Refusal.ShouldBe(Refusal.NameMissing);
+        Should.Throw<RefusedException>(() => Table().Sit(Guid.NewGuid(), name, Carla)).Refusal.ShouldBe(Refusal.NameMissing);
+        Room.Open("ABC234", Me, name, isShared: false, isListed: false).HolderOf(Anna)!.Name.ShouldBeEmpty("nobody reads it");
+        Table().Sit(Guid.NewGuid(), " Eva ", Carla).HolderOf(Carla)!.Name.ShouldBe("Eva");
+    }
+
+    [TestMethod]
+    public void Ais_OfATable_ShouldAllHaveNamesOfTheirOwn() => Seat.All.Select(Table().AiNameOf).ShouldBeUnique();
+
+    [TestMethod]
+    public void Levels_ShouldCountForWhateverAnAiPlaysOnTheSeat()
+    {
+        // Arrange
+        Room room = Table().Ready(Me).ChangeLevels(Friend, [AiLevel.Strong, AiLevel.Beginner, AiLevel.Good, AiLevel.Strong]);
+
+        // Act
+        Room running = room.Ready(Friend).Deal(SomeDeal(), Anna);
+
+        // Assert
+        room.Ready.ShouldBe([Anna], "the rules are what one agrees to");
+        running.AiOf(Carla).ShouldBe(AiLevel.Good.Settings);
+        running.AiOf(Beat).ShouldBeNull("he plays himself");
+        running.Leave(Friend).AiOf(Beat).ShouldBe(AiLevel.Beginner.Settings);
+        running.SetPresence(Friend, isPresent: false).StandIn(Me, Beat).AiOf(Beat).ShouldBe(AiLevel.Beginner.Settings);
+    }
+
+    [TestMethod]
+    public void Levels_ShouldBeRefusedWhereTheyMakeNoSense()
+    {
+        AiLevel[] weak = [AiLevel.Beginner, AiLevel.Beginner, AiLevel.Beginner, AiLevel.Beginner];
+
+        Should.Throw<RefusedException>(() => Table().ChangeLevels(Me, weak[1..])).Refusal.ShouldBe(Refusal.SettingNotPossible);
+        Should.Throw<RefusedException>(() => Table().ChangeLevels(Guid.NewGuid(), weak)).Refusal.ShouldBe(Refusal.NoSeat);
+        Should.Throw<RefusedException>(() => Running().ChangeLevels(Me, weak)).Refusal.ShouldBe(Refusal.GameIsRunning);
     }
 
     [TestMethod]
@@ -129,10 +187,26 @@ public sealed class RoomTests
         Room ready = Table().Ready(Me).Ready(Friend);
 
         // Assert
-        ready.Clear(Me, Dario).Sit(eva, "Eva", Dario).Ready.ShouldBe([Anna, Beat], "somebody new does not take it back");
-        ready.Leave(Friend).Sit(eva, "Eva", Beat).Ready.ShouldBe([Anna], "Beat has left");
-        ready.SetPresence(Friend, isPresent: false).Clear(Me, Beat).Sit(eva, "Eva", Beat).Ready.ShouldBe([Anna], "he was put off");
-        ready.Clear(Me, Dario).Sit(Friend, "Beat", Dario).Sit(eva, "Eva", Beat).Ready.ShouldBe([Anna], "he sits elsewhere");
+        ready.Sit(eva, "Eva", Dario).Ready.ShouldBe([Anna, Beat], "somebody new does not take it back");
+        ready.Sit(Friend, "Beat", Dario).Sit(eva, "Eva", Beat).Ready.ShouldBe([Anna], "he sits elsewhere");
+        Running().AfterBidding().AfterCards(36).Ready(Friend).Leave(Friend).Sit(eva, "Eva", Beat).Ready.ShouldBeEmpty("Beat has left");
+    }
+
+    [TestMethod]
+    public void Cards_ShouldNotBeDealtBecauseSomebodyGoes()
+    {
+        // Arrange: Anna wants to start with two AIs, and waits for Beat
+        Room waiting = Table().Ready(Me);
+
+        // Act
+        Room left = waiting.Leave(Friend);
+        Room takenOff = waiting.SetPresence(Friend, isPresent: false).Clear(Me, Beat);
+
+        // Assert
+        left.NeedsDeal.ShouldBeFalse("with three AIs she has not agreed");
+        takenOff.NeedsDeal.ShouldBeFalse();
+        takenOff.Ready(Me).NeedsDeal.ShouldBeTrue();
+        Running().AfterBidding().AfterCards(36).Ready(Me).Leave(Friend).NeedsDeal.ShouldBeTrue("a running game goes on");
     }
 
     [TestMethod]
@@ -166,7 +240,7 @@ public sealed class RoomTests
     }
 
     [TestMethod]
-    public void Seat_OfAnAiInARunningGame_ShouldGoToSomebodyNewButItsCardsOnlyWithTheNextDeal()
+    public void FreeSeat_InARunningGame_ShouldGoToSomebodyNewButItsCardsOnlyWithTheNextDeal()
     {
         // Arrange
         Guid eva = Guid.NewGuid();
@@ -180,25 +254,26 @@ public sealed class RoomTests
         joined.SeatOf(eva).ShouldBe(Carla);
         joined.ViewFor(eva).ShouldBeNull("otherwise one could look at the cards of every AI, one after the other");
         joined.AiOf(Carla).ShouldNotBeNull("the AI plays the round to its end");
+        joined.IsNew(Carla).ShouldBeTrue();
         joined.Game.ShouldBe(room.Game);
         dealt.ViewFor(eva)!.Hand.Count.ShouldBe(9);
         dealt.AiOf(Carla).ShouldBeNull();
+        dealt.IsNew(Carla).ShouldBeFalse();
         ReasonAgainst(room, eva, Beat).ShouldBe(Refusal.SeatTaken, "somebody sits there");
         ReasonAgainst(room, Friend, Carla).ShouldBe(Refusal.GameIsRunning, "whoever has a seat stays there");
     }
 
     [TestMethod]
-    public void Seat_TakenOverFromAnAi_ShouldBePlayedJustAsWellUntilTheNextDeal()
+    public void Seat_OfSomebodyNew_ShouldStayWithItsAiUntilTheNextDealAlsoWhenTheyAreThere()
     {
         // Arrange
-        AiSettings weak = AiLevel.Beginner.Settings;
         Guid eva = Guid.NewGuid();
-        Room joined = Table().PutAi(Me, Carla, weak).Ready(Me).Ready(Friend).Deal(SomeDeal(), Anna).Sit(eva, "Eva", Carla);
+        Room joined = Running().Sit(eva, "Eva", Carla);
 
         // Assert
-        joined.AiOf(Carla).ShouldBe(weak);
-        joined.SetPresence(eva, isPresent: true).AiOf(Carla).ShouldBe(weak, "she is there, but the cards are not hers");
-        joined.Leave(eva).AiOf(Carla).ShouldBe(weak, "nobody has become stronger by that");
+        joined.SetPresence(eva, isPresent: true).AiOf(Carla).ShouldNotBeNull("she is there, but the cards are not hers");
+        joined.SetPresence(eva, isPresent: false).IsNew(Carla).ShouldBeTrue();
+        joined.Leave(eva).IsNew(Carla).ShouldBeFalse();
     }
 
     [TestMethod]
@@ -278,11 +353,12 @@ public sealed class RoomTests
         Room over = Table().Agree(Me, RuleSet.House with { Target = 100 }).Deal(SomeDeal(), Anna).AfterBidding().AfterCards(36);
 
         // Act
-        Room joined = over.Clear(Me, Carla).Sit(eva, "Eva", Carla);
+        Room joined = over.Sit(eva, "Eva", Carla);
 
         // Assert
         joined.ViewFor(Me).ShouldNotBeNull();
         joined.ViewFor(eva).ShouldBeNull();
+        joined.IsNew(Carla).ShouldBeFalse("there is no round for her to wait for");
     }
 
     [TestMethod]
@@ -365,7 +441,6 @@ public sealed class RoomTests
         // Assert
         Table().KeepWaiting.ShouldBeEmpty("nobody is ready yet");
         Table().Ready(Me).KeepWaiting.ShouldBe([Beat]);
-        Table().Clear(Me, Dario).Ready(Me).KeepWaiting.ShouldBeEmpty("as long as a seat is free nobody waits for Beat");
         asked.KeepWaiting.ShouldBe([Anna]);
         asked.SetPresence(Friend, isPresent: false).KeepWaiting.ShouldBeEmpty("there is nobody who waits for Anna");
         asked.After(Answer.Pass, Answer.Pass).KeepWaiting.ShouldBeEmpty("Carla is an AI");
@@ -374,12 +449,12 @@ public sealed class RoomTests
     }
 
     [TestMethod]
-    public void GiveUpWaiting_ShouldLetTheOthersGoOnUntilTheSilentOneIsBack()
+    public void GiveUp_ShouldLetTheOthersGoOnUntilTheSilentOneIsBack()
     {
         // Act
-        Room before = Table().Ready(Me).GiveUpWaiting();
-        Room asked = Running().GiveUpWaiting();
-        Room over = Running().AfterBidding().AfterCards(36).Ready(Me).GiveUpWaiting();
+        Room before = Table().Ready(Me).GiveUp(Seat.All);
+        Room asked = Running().GiveUp(Seat.All);
+        Room over = Running().AfterBidding().AfterCards(36).Ready(Me).GiveUp(Seat.All);
 
         // Assert
         before.Clear(Me, Beat).HolderOf(Beat).ShouldBeNull("before a game somebody else can have the seat");
@@ -389,9 +464,9 @@ public sealed class RoomTests
     }
 
     [TestMethod]
-    public void OwnSeat_OfSomebodyWhoWasGivenUp_ShouldNeitherBeClearedNorGivenToAnAiByThemselves()
+    public void OwnSeat_OfSomebodyWhoWasGivenUp_ShouldNeitherBeClearedNorPlayedByAnAiThroughThemselves()
     {
-        Should.Throw<RefusedException>(() => Running().GiveUpWaiting().StandIn(Me, Anna)).Refusal.ShouldBe(Refusal.NotAllowedNow);
+        Should.Throw<RefusedException>(() => Running().GiveUp(Seat.All).StandIn(Me, Anna)).Refusal.ShouldBe(Refusal.NotAllowedNow);
         Should.Throw<RefusedException>(() => Table().SetPresence(Me, isPresent: false).Clear(Me, Anna))
             .Refusal.ShouldBe(Refusal.NotAllowedNow);
     }

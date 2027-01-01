@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
+import { Me } from '../shared/me';
+import { press } from '../testing/page';
+import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { PaceEditorComponent } from './pace-editor.component';
-import { Me } from './shared/me';
-import { press } from './testing/page';
-import { createRoomApiStub, RoomApiStub } from './testing/room-api.stub';
 
 describe('PaceEditorComponent', () => {
   let api: RoomApiStub;

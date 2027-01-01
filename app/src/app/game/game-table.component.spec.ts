@@ -14,7 +14,7 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { press } from '../testing/page';
+import { press, useScreen } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { GameTableComponent } from './game-table.component';
 
@@ -37,6 +37,11 @@ describe('GameTableComponent', () => {
 
   function trick(): HTMLElement {
     return (fixture.nativeElement as HTMLElement).querySelector('main > app-trick')!;
+  }
+
+  /** What stands large in the middle for a moment, or nothing. */
+  function announced(): string {
+    return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('app-announcement')?.innerText ?? '';
   }
 
   function opacityOfTheBidAtTheTable(): string {
@@ -133,7 +138,7 @@ describe('GameTableComponent', () => {
 
       await show(DOUBLED);
 
-      await expect.element(page.getByRole('main')).toMatchTextContent(/Heidi\s*Sidi!/);
+      await expect.poll(announced).toMatch(/Heidi\s*Sidi!/);
       await expect.element(page.getByRole('banner')).toMatchTextContent('Sidi ×2');
     });
 
@@ -142,9 +147,9 @@ describe('GameTableComponent', () => {
       await show(createExampleTable({ isMyTurn: false, contract: createExampleContract() }), quick);
 
       await show(DOUBLED, quick);
-      await expect.element(page.getByRole('main')).toMatchTextContent('Sidi!');
+      await expect.poll(announced).toContain('Sidi!');
 
-      await expect.poll(() => page.getByRole('main').element().textContent, { timeout: 1200 }).not.toContain('Sidi!');
+      await expect.poll(announced, { timeout: 1200 }).toBe('');
     });
 
     it('should ask the bidder about a Barrani with the name of the caller', async () => {
@@ -158,14 +163,14 @@ describe('GameTableComponent', () => {
 
       await show(createExamplePlay({ contract: createExampleContract({ doubled: 'SidiAndBarrani', doubledBy: 'Right' }) }));
 
-      await expect.element(page.getByRole('main')).toMatchTextContent(/Trudi\s*Barrani!/);
+      await expect.poll(announced).toMatch(/Trudi\s*Barrani!/);
     });
 
     it('should not announce it again to somebody who opens the page', async () => {
       await show(DOUBLED);
 
       await expect.element(page.getByRole('banner')).toMatchTextContent('Sidi ×2');
-      await expect.element(page.getByRole('main')).not.toMatchTextContent('Sidi!');
+      expect(announced()).toBe('');
     });
   });
 
@@ -256,7 +261,7 @@ describe('GameTableComponent', () => {
     const over: TableScreen = createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) });
     await show(over);
 
-    await show(over, createExampleRoom({ rules: createExampleRules({ target: 500 }), preset: 'Custom', rulesChangedBy: 'Beat' }));
+    await show(over, createExampleRoom({ rules: createExampleRules({ target: 500 }), preset: 'Custom', rulesBy: 'Beat' }));
 
     await expect
       .element(page.getByRole('dialog'))
@@ -328,52 +333,72 @@ describe('GameTableComponent', () => {
     await expect.element(page.getByText('in Zehnern, gerundet')).toBeVisible();
   });
 
+  describe('when somebody comes or goes', () => {
+    const WITH_DORA: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Dora', isNew: true }, { isPlaying: true });
+
+    it('should say so in the middle, and to somebody who only hears it', async () => {
+      await show(createExamplePlay());
+
+      await show(createExamplePlay(), WITH_DORA);
+
+      await expect.poll(announced).toBe('Dora kommt dazu');
+      await expect.element(page.getByText('ab nächster Runde')).toBeVisible();
+      expect(page.getByText('Dora kommt dazu').elements().length).toBe(2);
+    });
+
+    it('should also be seen by somebody who is reading the result', async () => {
+      const over: TableScreen = createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) });
+      const layer = (selector: string): number => Number(getComputedStyle(document.querySelector(selector)!).zIndex);
+      await show(over, WITH_DORA);
+
+      await show(over, createExampleRoom());
+
+      await expect.poll(announced).toBe('Dora ist gegangen');
+      expect(layer('app-announcement')).toBeGreaterThan(layer('app-round-result'));
+    });
+
+    it('should leave the names at both sides free on a phone', async () => {
+      const box = (text: string): DOMRect => page.getByText(text).first().element().getBoundingClientRect();
+      await show(createExampleTable(), WITH_DORA);
+      await useScreen(390, 844);
+
+      await show(createExampleTable(), createExampleRoom({ isPlaying: true }));
+      await expect.poll(announced).toBe('Dora ist gegangen, eine KI spielt weiter');
+      await Promise.all(document.getAnimations().map((animation: Animation) => animation.finished));
+
+      const sentence: DOMRect = document.querySelector('app-announcement .who')!.getBoundingClientRect();
+      expect(sentence.left).toBeGreaterThan(box('Heidi').right);
+      expect(sentence.right).toBeLessThan(box('Trudi').left);
+    });
+
+    it('should not stand in the way of a Sidi', async () => {
+      const contract = createExampleContract();
+      await show(createExampleTable({ contract }));
+
+      await show(createExampleTable({ contract: { ...contract, doubled: 'Sidi', doubledBy: 'Left' } }), WITH_DORA);
+
+      await expect.poll(announced).toMatch(/Dora\s*Sidi!/);
+    });
+  });
+
+  it('should have friends invited from the menu, but not to a table alone', async () => {
+    await show(createExamplePlay());
+    await press(page.getByRole('button', { name: 'Menü' }));
+    const withFriends: number = page.getByRole('button', { name: 'Freunde einladen' }).elements().length;
+
+    await show(createExamplePlay(), createExampleRoom({ isShared: false, canInvite: false }));
+
+    expect(withFriends).toBe(1);
+    await expect.element(page.getByRole('button', { name: 'Spiel beenden' })).toBeVisible();
+    expect(page.getByRole('button', { name: 'Freunde einladen' }).elements()).toEqual([]);
+  });
+
   it('should let the AI stand in for the person whose button it is', async () => {
-    await show(createExamplePlay(), createExampleRoomWith('Left', { kind: 'Person', isPresent: false, canStandIn: true }));
+    await show(createExamplePlay(), createExampleRoomWith('Left', { isFree: false, isPresent: false, canStandIn: true }));
 
     await press(page.getByRole('button', { name: 'KI einspringen lassen' }));
 
     expect(api.calls).toEqual([['standIn', 'ABC234', 3]]);
-  });
-
-  it('should lead back to the lobby after a game without a question', async () => {
-    let left: number = 0;
-    fixture.componentInstance.left.subscribe(() => left++);
-    await show(createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: false }) }));
-
-    await press(page.getByRole('button', { name: 'Zurück zur Lobby' }));
-
-    expect(api.calls).toEqual([['leave', 'ABC234']]);
-    expect(left).toBe(1);
-  });
-
-  it('should stay at the table when the seat could not be given back', async () => {
-    let left: number = 0;
-    fixture.componentInstance.left.subscribe(() => left++);
-    api.refused.add('leave');
-    await show(createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) }));
-
-    await press(page.getByRole('button', { name: 'Zurück zur Lobby' }));
-
-    expect(api.calls).toEqual([['leave', 'ABC234']]);
-    expect(left).toBe(0);
-  });
-
-  it('should only leave the game when that is really meant', async () => {
-    let left: number = 0;
-    fixture.componentInstance.left.subscribe(() => left++);
-    const question = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    await show(createExamplePlay());
-    await press(page.getByRole('button', { name: 'Menü' }));
-
-    await press(page.getByRole('button', { name: 'Spiel verlassen' }));
-    const afterNo: unknown[] = [...api.calls];
-    await press(page.getByRole('button', { name: 'Spiel verlassen' }));
-
-    expect(question).toHaveBeenCalledTimes(2);
-    expect(afterNo).toEqual([]);
-    expect(api.calls).toEqual([['leave', 'ABC234']]);
-    expect(left).toBe(1);
   });
 
   it("should call the own bid one's own in the result, and go on from there", async () => {

@@ -49,13 +49,27 @@
     @if (ruleNews()) {
       <p class="news" role="status">{{ ruleNews() }}</p>
     }
-    <button type="button" class="primary" [disabled]="isReady()" (click)="goOn.emit()">{{ button() }}</button>
-    @if (rows().length > 0) {
-      <button type="button" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
-    }
+    <button type="button" class="wish primary" [disabled]="isReady()" (click)="goOn.emit()">
+      {{ button() }}
+      @if (isOver() && !isReady()) {
+        <span class="wish__hint">{{ hasNewRules() ? texts.result.newRules : texts.result.sameRules }}</span>
+      }
+    </button>
     @if (isOver()) {
-      <button type="button" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
-      <button type="button" (click)="toLobby.emit()">{{ texts.result.lobby }}</button>
+      <button type="button" class="wish" (click)="leave.emit()">
+        {{ texts.common.toStart }}
+        @if (isShared()) {
+          <span class="wish__hint">{{ texts.result.seatGoes }}</span>
+        }
+      </button>
+      <div class="links">
+        <button type="button" class="link" (click)="toSetup.emit()">
+          {{ isShared() ? texts.result.setup : texts.result.setupAlone }}
+        </button>
+        <button type="button" class="link" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
+      </div>
+    } @else if (rows().length > 0) {
+      <button type="button" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
     }
   </div>
 </section>

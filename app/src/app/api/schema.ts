@@ -68,22 +68,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms/alone": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PlayAlone"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/rooms/{code}": {
         parameters: {
             query?: never;
@@ -228,7 +212,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rooms/{code}/seats/{seat}/ai": {
+    "/api/rooms/{code}/levels": {
         parameters: {
             query?: never;
             header?: never;
@@ -236,24 +220,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["PutAi"];
+        put: operations["ChangeLevels"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rooms/{code}/seats/fill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FillWithAi"];
         delete?: never;
         options?: never;
         head?: never;
@@ -300,9 +268,6 @@ export interface components {
         AfterPassing: "MayBidAgain" | "OutForThisRound";
         /** @enum {unknown} */
         AiLevel: "Beginner" | "Good" | "Strong";
-        AiRequest: {
-            level: components["schemas"]["AiLevel"];
-        };
         /** @enum {unknown} */
         AnswerKind: "Card" | "Pass" | "Nothing" | "Sidi" | "Barrani" | "Bid";
         AnswerRequest: {
@@ -369,8 +334,9 @@ export interface components {
             /** Format: int32 */
             answer: null | number;
         };
-        /** @enum {unknown} */
-        HolderKind: "Nobody" | "Person" | "Ai";
+        LevelsRequest: {
+            levels: components["schemas"]["AiLevel"][];
+        };
         ListingRequest: {
             isListed: boolean;
         };
@@ -379,7 +345,13 @@ export interface components {
         /** @enum {unknown} */
         NobodyBids: "NextSeatOpens" | "SameSeatOpens";
         OpenRoomRequest: {
-            isListed: boolean;
+            name: string;
+            isShared: boolean;
+            isReady: boolean;
+            preset: components["schemas"]["RulePreset"];
+            rules: null | components["schemas"]["RuleSet"];
+            levels: components["schemas"]["AiLevel"][];
+            pace: null | components["schemas"]["Pace"];
         };
         Pace: {
             speed: components["schemas"]["Speed"];
@@ -387,9 +359,6 @@ export interface components {
         };
         /** @enum {unknown} */
         Place: "Me" | "Right" | "Partner" | "Left";
-        PlayAloneRequest: {
-            name: string;
-        };
         /** @enum {unknown} */
         Question: "None" | "Speak" | "SidiOrNothing" | "BarraniOrNothing" | "PlayCard";
         ReadyRequest: {
@@ -414,17 +383,19 @@ export interface components {
         };
         RoomScreen: {
             code: string;
+            isShared: boolean;
             isListed: boolean;
             rules: components["schemas"]["RuleSet"];
             preset: components["schemas"]["RulePreset"];
-            rulesChangedBy: null | string;
+            rulesBy: null | string;
+            hasNewRules: boolean;
             pace: components["schemas"]["Pace"];
             isPlaying: boolean;
             isSeated: boolean;
             isReady: boolean;
-            canChangeRules: boolean;
+            canSetUp: boolean;
             canGetReady: boolean;
-            hasFreeSeat: boolean;
+            canInvite: boolean;
             waitingFor: string[];
             seats: components["schemas"]["SeatScreen"][];
             table: null | components["schemas"]["TableScreen"];
@@ -481,20 +452,20 @@ export interface components {
         SeatScreen: {
             seat: components["schemas"]["Seat"];
             place: components["schemas"]["Place"];
-            kind: components["schemas"]["HolderKind"];
-            name: null | string;
+            isFree: boolean;
+            name: string;
             isMe: boolean;
             isPresent: boolean;
             isReady: boolean;
             hasStandIn: boolean;
+            isNew: boolean;
             isAsked: boolean;
-            level: null | components["schemas"]["AiLevel"];
+            level: components["schemas"]["AiLevel"];
             lastCall: null | components["schemas"]["CallScreen"];
             lastBid: null | components["schemas"]["Bid"];
             playsFirst: boolean;
             canSit: boolean;
             isLeftByMe: boolean;
-            canPutAi: boolean;
             canClear: boolean;
             canStandIn: boolean;
         };
@@ -641,6 +612,15 @@ export interface operations {
                     "application/json": components["schemas"]["RoomOpened"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
         };
     };
     WatchRooms: {
@@ -659,30 +639,6 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
-                };
-            };
-        };
-    };
-    PlayAlone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlayAloneRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoomOpened"];
                 };
             };
         };
@@ -1099,59 +1055,20 @@ export interface operations {
             };
         };
     };
-    PutAi: {
+    ChangeLevels: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 code: string;
-                seat: number;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AiRequest"];
+                "application/json": components["schemas"]["LevelsRequest"];
             };
         };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommandRefused"];
-                };
-            };
-        };
-    };
-    FillWithAi: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

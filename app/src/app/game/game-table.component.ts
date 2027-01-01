@@ -15,12 +15,12 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RoomApi } from '../api/room-api';
-import { Place, RoomScreen, SeatScreen, Speed, TableScreen, TrickCard } from '../api/types';
+import { Bid, Place, RoomScreen, SeatScreen, Speed, TableScreen, TrickCard } from '../api/types';
 import { cardName } from '../cards/card-names';
 import { Decks } from '../cards/decks';
 import { PlayingCardComponent } from '../cards/playing-card.component';
 import { ruleNews } from '../room/rule-texts';
-import { PLACE_CLASSES, seatName } from '../seats';
+import { PLACE_CLASSES } from '../seats';
 import { keepAwake } from '../shared/keep-awake';
 import { passing, Passing } from '../shared/passing';
 import { Sounds } from '../shared/sounds';
@@ -32,7 +32,7 @@ import { BiddingPanelComponent } from './bidding-panel.component';
 import { ContractComponent } from './contract.component';
 import { CountdownComponent } from './countdown.component';
 import { HandComponent } from './hand.component';
-import { Announcement, announcementOf, sentencesOf, soundsOf } from './news';
+import { Announcement, announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
 import { RoundResultComponent } from './round-result.component';
 import { SeatComponent } from './seat.component';
 import { TableMenuComponent } from './table-menu.component';
@@ -40,6 +40,8 @@ import { TrickComponent } from './trick.component';
 
 /** A quick table does not wait for an announcement: it must be gone before the first card. */
 const ANNOUNCED_FOR_MS: Record<Speed, number> = { Slow: 2200, Normal: 1500, Fast: 700 };
+/** Who comes or goes is a sentence to read, and nobody has to act on it. */
+const VISIT_FOR_MS: number = 2500;
 
 /** The table during a game. It draws what the server decided; a touch sends back the number that came with it. */
 @Component({
@@ -68,7 +70,10 @@ export class GameTableComponent {
 
   public readonly room: InputSignal<RoomScreen> = input.required<RoomScreen>();
   public readonly table: InputSignal<TableScreen> = input.required<TableScreen>();
-  public readonly left: OutputEmitterRef<void> = output();
+  /** This person wants to give their seat back. */
+  public readonly leave: OutputEmitterRef<void> = output();
+  /** To the start page; the seat stays. */
+  public readonly home: OutputEmitterRef<void> = output();
   public readonly toSetup: OutputEmitterRef<void> = output();
   /** This person has put the trick away. */
   public readonly cleared: OutputEmitterRef<void> = output();
@@ -216,18 +221,6 @@ export class GameTableComponent {
     await this.api.standIn(this.room().code, seat);
   }
 
-  protected async leave(): Promise<void> {
-    if (confirm(TEXTS.table.leaveQuestion)) {
-      await this.goHome();
-    }
-  }
-
-  protected async goHome(): Promise<void> {
-    if (await this.api.leave(this.room().code)) {
-      this.left.emit();
-    }
-  }
-
   /** Makes heard and seen what has just happened. */
   private tell(before: RoomScreen | null, now: RoomScreen): void {
     if (before?.table === null || before?.table === undefined || now.table === null) {
@@ -238,7 +231,8 @@ export class GameTableComponent {
       this.sounds.play(sound);
     });
 
-    const sentences: string[] = sentencesOf(before, now);
+    const visits: string[] = visitsOf(before, now);
+    const sentences: string[] = [...sentencesOf(before, now), ...visits];
     const news: Announcement | null = announcementOf(before.table, now.table);
 
     if (sentences.length > 0) {
@@ -247,20 +241,22 @@ export class GameTableComponent {
 
     if (news !== null && now.table.contract !== null) {
       this.announcement.show(this.textOf(news, now.table.contract.bid), ANNOUNCED_FOR_MS[now.pace.speed]);
+    } else if (visits.length > 0) {
+      this.announcement.show({ who: visits.join('\n') }, VISIT_FOR_MS);
     }
   }
 
-  private textOf({ by, call }: Announcement, bid: AnnouncementText['bid']): AnnouncementText {
+  private textOf({ by, call }: Announcement, bid: Bid): AnnouncementText {
     const name: string = this.nameAt(by);
 
     return call === null
-      ? { who: by === 'Me' ? TEXTS.table.youPlay : fill(TEXTS.table.plays, { name }), call: null, bid }
-      : { who: name, call: call === 'Sidi' ? TEXTS.calls.Sidi : TEXTS.calls.Barrani, bid };
+      ? { who: by === 'Me' ? TEXTS.table.youPlay : fill(TEXTS.table.plays, { name }), bid }
+      : { who: name, call: call === 'Sidi' ? TEXTS.calls.Sidi : TEXTS.calls.Barrani };
   }
 
   private nameAt(place: Place | null | undefined): string {
     const seat: SeatScreen | undefined = this.room().seats.find((other: SeatScreen) => other.place === place);
 
-    return seat === undefined ? '' : seat.isMe ? TEXTS.table.you : seatName(seat);
+    return seat === undefined ? '' : seat.isMe ? TEXTS.table.you : seat.name;
   }
 }

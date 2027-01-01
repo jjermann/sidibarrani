@@ -63,6 +63,12 @@ describe('RoomApi', () => {
     expect(TestBed.inject(Notices).current()).toBeNull();
   });
 
+  it('should not take a table for gone when the server cannot answer', async () => {
+    serverAnswers(() => new Response(null, { status: 502 }));
+
+    await expect(TestBed.inject(RoomApi).find('ABC234')).rejects.toThrow('502');
+  });
+
   it.each([
     {
       when: 'the server refuses',

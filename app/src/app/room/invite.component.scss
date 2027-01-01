@@ -1,5 +1,9 @@
+.open {
+  width: 100%;
+}
+
 .sheet {
-  gap: 14px;
+  gap: 12px;
   width: min(94vw, 400px);
   max-height: 94dvh;
   padding: 18px 20px;
@@ -29,12 +33,20 @@ p {
   font-size: 0.95rem;
 }
 
-.code {
-  width: min(100%, 230px);
+.picture {
+  width: min(100%, 210px);
   margin: 0 auto;
   border-radius: 10px;
   background: #fff;
   fill: #000;
+}
+
+.code {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-align: center;
+  user-select: all;
 }
 
 .link {

@@ -2,7 +2,7 @@ using System;
 
 namespace SidiBarrani.Server.Rooms;
 
-/// <summary>Everything that takes time, at normal speed: the game itself knows no clock. And whether finished rounds are kept.</summary>
+/// <summary>Everything that takes time, at normal speed: the game itself knows no clock. And what depends on the place it runs.</summary>
 public sealed class RoomOptions
 {
     /// <summary>How long an AI waits before it answers, however long it thought: its pace tells nothing.</summary>
@@ -22,6 +22,11 @@ public sealed class RoomOptions
 
     /// <summary>How long a room stays when nobody is there.</summary>
     public required TimeSpan EmptyRoomLife { get; init; }
+
+    /// <summary>
+    /// Whether the start page shows new tables from the beginning, for a server at home: whoever opens the app there is a friend.
+    /// </summary>
+    public bool ListsNewRooms { get; init; }
 
     /// <summary>The folder for finished rounds, so that one can look later at what the AIs did; null keeps none.</summary>
     public string? KeptRounds { get; init; }

@@ -9,18 +9,25 @@ phone and computer. It is a private project for a small circle, not a public pla
 
 ## What you can do
 
-1. **Play alone.** You and three AI players. On your own computer this works without internet.
-2. **Play together.** Someone opens a room and shares a link or QR code. Whoever opens it types a name and takes a seat.
-   No account, no password. A room is either listed in the lobby or reachable by its link only.
-3. **Mix.** Every seat is taken by a person or an AI. An AI can fill an empty seat and stand in for
-   someone who has lost the connection. Whoever comes during a game takes over from an AI with the next deal.
-4. **Agree on the rules.** The room starts with the house rules; every setting in `rules.md` can be changed. The game
-   starts once everyone has pressed "ready", which counts for exactly the rules they have seen.
-5. **Set the pace.** How fast the AIs play, and whether a trick stays until somebody puts it away. For the whole table, at
-   any time; the pace somebody chose also counts for the next table they open.
-6. **Set up each AI.** Pick a level, or adjust its settings yourself, for example how many possibilities it plays through
-   before a card. The app shows how strong the result is.
-7. **Pick your deck.** French cards first; other decks, such as Swiss ones, can be added.
+1. **Play alone.** One touch deals, for you and three AI players. Nobody asks for your name, and nobody else can come to this
+   table. On your own computer this works without internet.
+2. **Play with friends.** Someone opens a table and invites: with a link, a QR code, or a short code to read out. Whoever
+   comes types a name and takes a seat. No account, no password. Only whoever was invited finds the table, unless somebody
+   shows it on the start page: then whoever opens the app can join.
+3. **Mix.** A seat belongs to a person, or it is free and an AI plays there until somebody comes, before a game and in the
+   middle of one. Whoever comes during a round gets cards with the next deal. An AI can also stand in for someone who has
+   lost the connection.
+4. **Agree on the rules.** House rules or published ones with one touch, and every setting in `rules.md` can be changed. With
+   friends the game starts once everyone who is there wants to, which counts for exactly the rules they have seen.
+5. **Set up each AI.** Pick a level for all of them or for each seat, or adjust its settings yourself, for example how many
+   possibilities it plays through before a card. The app shows how strong the result is.
+6. **Set the pace.** How fast the AIs play, and whether a trick stays until somebody puts it away. For the whole table, at
+   any time during a game.
+7. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
+   until you leave for good, or until nobody has been at the table for half an hour.
+8. **Pick your deck.** French cards first; other decks, such as Swiss ones, can be added.
+
+Rules, strength and pace that somebody chose also count for the next table they open.
 
 ## What always holds
 

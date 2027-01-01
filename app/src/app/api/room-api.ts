@@ -3,15 +3,14 @@ import { Notices } from '../shared/notices';
 import { TEXTS } from '../texts/texts';
 import {
   AiLevel,
-  AiRequest,
   AnswerRequest,
   ClearTableRequest,
   CommandRefused,
   Deck,
+  LevelsRequest,
   ListingRequest,
   OpenRoomRequest,
   Pace,
-  PlayAloneRequest,
   ReadyRequest,
   Refusal,
   RoomOpened,
@@ -25,6 +24,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** Longer than any answer takes: then the line is dead, whatever the browser thinks. */
 const PATIENCE_MS: number = 8000;
+const NOT_FOUND: number = 404;
 // A new reason of the server does not build here before it has its words.
 const REASONS: Record<Refusal, string> = TEXTS.refusals;
 
@@ -36,24 +36,22 @@ const REASONS: Record<Refusal, string> = TEXTS.refusals;
 export class RoomApi {
   private readonly notices: Notices = inject(Notices);
 
-  public async openRoom(isListed: boolean): Promise<string | null> {
-    const opened: RoomOpened | null = await this.send('POST', '', { isListed } satisfies OpenRoomRequest);
+  /** Opens a table, where this person sits down, and gives its code. */
+  public async openRoom(table: OpenRoomRequest): Promise<string | null> {
+    const opened: RoomOpened | null = await this.send('POST', '', table);
 
     return opened?.code ?? null;
   }
 
-  /** Opens a table with three AIs and deals. */
-  public async playAlone(name: string): Promise<string | null> {
-    const opened: RoomOpened | null = await this.send('POST', '/alone', { name } satisfies PlayAloneRequest);
-
-    return opened?.code ?? null;
-  }
-
-  /** The table as this person sees it, or null if it is gone. Only a question: nobody is told that it failed. */
+  /** The table as this person sees it, or null if there is none. Fails if nobody could be asked: then nobody knows. */
   public async find(code: string): Promise<RoomScreen | null> {
-    const response: Response | null = await fetch(`/api/rooms/${code}`).catch(() => null);
+    const response: Response = await fetch(`/api/rooms/${code}`, { signal: AbortSignal.timeout(PATIENCE_MS) });
 
-    return response?.ok === true ? ((await response.json()) as RoomScreen) : null;
+    if (!response.ok && response.status !== NOT_FOUND) {
+      throw new Error(`The server answers ${response.status}.`);
+    }
+
+    return response.ok ? ((await response.json()) as RoomScreen) : null;
   }
 
   public async sit(code: string, name: string, seat: number): Promise<boolean> {
@@ -86,19 +84,17 @@ export class RoomApi {
     return this.do('PUT', `/${code}/rules`, rules);
   }
 
-  /** Whether the lobby shows the table to everybody. */
+  /** How well the AIs play, seat by seat. */
+  public async changeLevels(code: string, levels: AiLevel[]): Promise<boolean> {
+    return this.do('PUT', `/${code}/levels`, { levels } satisfies LevelsRequest);
+  }
+
+  /** Whether the start page shows the table to everybody. */
   public async changeListing(code: string, isListed: boolean): Promise<boolean> {
     return this.do('PUT', `/${code}/listing`, { isListed } satisfies ListingRequest);
   }
 
-  public async putAi(code: string, seat: number, level: AiLevel): Promise<boolean> {
-    return this.do('PUT', `/${code}/seats/${seat}/ai`, { level } satisfies AiRequest);
-  }
-
-  public async fillWithAi(code: string): Promise<boolean> {
-    return this.do('POST', `/${code}/seats/fill`);
-  }
-
+  /** Takes somebody off who is no longer there. */
   public async clearSeat(code: string, seat: number): Promise<boolean> {
     return this.do('DELETE', `/${code}/seats/${seat}`);
   }

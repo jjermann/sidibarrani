@@ -9,15 +9,14 @@ type Command = {
 
 const COMMANDS: Command[] = [
   'answer',
+  'changeLevels',
   'changeListing',
   'changePace',
   'changeRules',
   'clearSeat',
   'clearTable',
-  'fillWithAi',
   'getReady',
   'leave',
-  'putAi',
   'sit',
   'standIn',
 ];
@@ -51,7 +50,6 @@ export function createRoomApiStub(rooms: RoomScreen[] = []): RoomApiStub {
     ...commands,
     find: (code: string) => Promise.resolve(rooms.find((room: RoomScreen) => room.code === code) ?? null),
     openRoom: note('openRoom', 'NEW234'),
-    playAlone: note('playAlone', 'NEW234'),
     rules: () => Promise.resolve(createExampleCatalog()),
     decks: () =>
       Promise.resolve([

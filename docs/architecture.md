@@ -54,7 +54,8 @@ screen; nothing has to be caught up.
 ## Where a game lives
 
 In the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the state. The browser
-keeps nothing but the secret cookie that gets its person the seat back.
+keeps nothing of a game, only what leads back to it: the secret cookie that gets its person the seat, and the codes of two tables, the one
+alone and the one with friends.
 
 | What follows from that | |
 | --- | --- |
@@ -107,15 +108,15 @@ An AI sees the present round completely and the score, not the cards of earlier 
 
 **The app stays simple.** From the view the server makes a `RoomScreen`: everything seen from one's own seat and already
 decided (is it my turn, who is missing, which cards may be played, every step of the result), each possible action with the
-number that triggers it. Whether somebody may take a seat, free one or let an AI stand in is asked in `Room` alone: the command
-refuses by the answer, and the screen offers by it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi) it reads from
-two screens in a row: so it can show a movement, a sound or an announcement, and none of it to somebody who only opens the
-page.
+number that triggers it. Whether somebody may take a seat, invite, change the rules or let an AI stand in is asked in `Room` alone: the command
+refuses by the answer, and the screen offers by it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi,
+somebody who comes or goes) it reads from two screens in a row: so it can show a movement, a sound or an announcement, and none of it to
+somebody who only opens the page.
 
 **Between browser and server** this takes two plain web techniques, described in one OpenAPI document from which the types
 of the app are generated:
 
-- **Commands** are HTTP requests: open a room, take a seat, change a setting, answer. They return nothing but success or
+- **Commands** are HTTP requests: open a table, take a seat, change a setting, answer. They return nothing but success or
   the reason for a refusal. The reasons are part of the description: a new one does not build in the app before it has its words.
 - **Views** come over one open stream per person (server-sent events). The browser reconnects by itself.
 
@@ -130,15 +131,32 @@ changes a setting, what does not go with it gives way (`ChangedFrom`), so a tabl
 server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
 its texts in the app.
 
+The browser remembers what its person chose last, and opens the next table with it. It names a preset (`RulePreset`) and keeps every value
+only of own rules: a preset that gains a setting would otherwise no longer be one for whoever chose it.
+
 **AI and settings.** The AI plays by every setting: it has practised with changing ones, and the round that goes on in its mind is played
 and written down by the rules of the table.
 
 ## A room
 
-A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. A seat is held by a person or an AI, or
-is empty. The server keeps the rooms in use, puts one change after the other and sends the views. The log of a game (settings,
-dealt cards, answers) is enough to repeat it. Where the setting `Rooms:KeptRounds` names a folder, every finished round is written there, to
-look later at what an AI did; only the start profile for development does that (`artifacts/rounds`).
+A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. The server keeps the rooms in use, puts one
+change after the other and sends the views. The log of a game (settings, dealt cards, answers) is enough to repeat it. Where the setting
+`Rooms:KeptRounds` names a folder, every finished round is written there, to look later at what an AI did; only the start profile for
+development does that (`artifacts/rounds`).
+
+**A seat belongs to a person, or it is free,** and on a free one an AI plays until somebody comes. That holds before a game and during one, so
+nobody places an AI or takes one away. Every seat has an AI with a name and a level from the start. It plays whenever no person does: on a
+free seat, for somebody who is away, and for somebody new until the next deal.
+
+**A table is shared, or it is for one person and three AIs** (`IsShared`). Then nobody else can sit down, nobody is invited, and it is never
+listed; everything else is the same room. The screen says which of the two it is, so the app does not have to know where its tables run.
+
+**A shared table is hidden:** its link and its code lead there, and the start page lists it once somebody at the table wants that
+(`IsListed`). `Rooms:ListsNewRooms` lists new tables from the beginning, for a server at home, where whoever opens the app is a friend; the start
+profile for development sets it.
+
+**Whoever is ready** agrees to exactly the rules they have seen, and to playing with whoever is there. Nobody waits for a free seat. If
+somebody goes before a game, everybody is asked again: otherwise the cards would be dealt by somebody leaving, with one AI more.
 
 **A full trick lies on the table until somebody puts it away.** There is one table: whoever does it does it for all, and
 the last trick can be looked at again at any time. A person who leads the next trick clears the table with that; an AI waits.
@@ -150,17 +168,22 @@ the last trick can be looked at again at any time. A person who leads the next t
 | an AI answers | a short pause, twice as long while a person could still call out a Sidi: it depends only on what everybody sees, so it tells nothing |
 | silence after "Sidi or nothing" counts as "nothing" | some seconds; everybody sees how many are left |
 | a full trick goes | some seconds, unless the table clears by hand: then a hand is needed, but somebody new who does not see it waits a minute at most |
-| whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is and nobody is missing | a minute: a frozen phone still looks connected |
+| whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is | a minute: a frozen phone still looks connected |
+| a table where nobody is connected is closed | half an hour |
 
 Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand) belongs to
 the room and not to `RuleSet`: it changes nothing about the game, so it can change in the middle of one and nobody has to
 agree again.
 
-- **People** have a name, no account. A secret cookie recognises them; others only ever see the seat.
-- **Someone disappears:** the seat stays theirs as long as the game runs. While they are away, anyone at the table can let an AI stand
-  in; it stops with the first thing they do. Only whoever is gone for some seconds counts as away, so reloading the page is nothing.
-- **Someone comes later:** they get the seat of an AI at once, and cards with the next deal; the AI plays the round to its end. If they
-  saw its cards or could play them, anybody with a second browser could do that with the hand of every AI.
+- **People** have a name, no account; alone not even that. A secret cookie recognises them; others only ever see the seat.
+- **Someone disappears:** the seat stays theirs as long as the game runs. While they are away, anyone at the table can let the AI of the seat
+  stand in; it stops with the first thing they do. Only whoever is gone for some seconds counts as away, so reloading the page is nothing.
+  Before a game the others can take somebody off who is gone.
+- **Someone comes later:** they get a free seat at once, and cards with the next deal; the AI plays the round to its end. If they saw its cards
+  or could play them, anybody with a second browser could do that with the hand of every AI.
+- **Someone goes:** to the start page, then game and seat stay; or for good, then the seat is free and its AI goes on, and a game alone is
+  over. From the result of a game the way to the start page is for good, and the button says so: the others would wait for somebody who has
+  gone home.
 
 ## Development, test and operation use the same program
 
@@ -199,7 +222,7 @@ Each question is answered at the lowest level that can answer it.
 | Identity | random id in a cookie, read in one place (`Person`) | a login (Keycloak) would replace this one place; rooms and game stay as they are |
 | Development | Aspire starts server and app | one command, one overview page |
 | Container | one image, written `Dockerfile`; no compose file generated from Aspire | there is only one service |
-| C# | nullable types, sealed records, a union for who holds a seat, extension blocks, central package versions, warnings as errors | |
+| C# | nullable types, sealed records, extension blocks, central package versions, warnings as errors | |
 | Angular | signals, no zone.js, standalone components, no UI library | the table is drawn by hand anyway; about 100 KB transferred |
 | Texts | one file in the app | a second language is a second file of the same shape |
 

@@ -1,4 +1,4 @@
-import { expect, Locator, Page } from '@playwright/test';
+import { Dialog, expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
 
 const CARDS_PER_HAND: number = 9;
@@ -20,6 +20,9 @@ export class TablePage {
   public readonly result: Locator;
   public readonly clearTrick: Locator;
   public readonly lastTrick: Locator;
+  /** After a game, and only then. */
+  public readonly again: Locator;
+  private readonly menu: Locator;
   private readonly leaveIt: Locator;
   private readonly bid: Locator;
   /** One button that wants two taps: it changes its name after the first. */
@@ -42,6 +45,8 @@ export class TablePage {
     this.result = page.getByRole('dialog');
     this.clearTrick = page.getByRole('button', { name: /wegräumen$/ });
     this.lastTrick = page.getByRole('button', { name: TEXTS.table.lastTrick });
+    this.again = this.result.getByRole('button', { name: TEXTS.result.again });
+    this.menu = page.getByRole('button', { name: TEXTS.table.menu });
     this.leaveIt = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.Pass}|${TEXTS.calls.Nothing})$`), ...ENABLED });
     this.bid = this.bidding.getByRole('button', { name: /bieten$/, ...ENABLED }).last();
     this.sidi = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.saySidi}|${TEXTS.calls.sayAgain})$`), ...ENABLED });
@@ -59,6 +64,24 @@ export class TablePage {
 
   public async playRound(): Promise<void> {
     await this.playUntil(this.result);
+  }
+
+  /** To the start page; game and seat stay. */
+  public async goHome(): Promise<void> {
+    await this.menu.click();
+    await this.page.getByRole('button', { name: TEXTS.common.toStart }).click();
+  }
+
+  /** Gives the seat back, and means it. */
+  public async leave(): Promise<void> {
+    this.page.once('dialog', (question: Dialog) => void question.accept());
+    await this.menu.click();
+    await this.page.getByRole('button', { name: new RegExp(`^(${TEXTS.table.leave}|${TEXTS.table.end})$`) }).click();
+  }
+
+  /** What stands in the middle of the table for a moment. It is there a second time, for whoever only hears it. */
+  public announced(text: string): Locator {
+    return this.page.getByText(text).first();
   }
 
   /** From the result to the next round. */

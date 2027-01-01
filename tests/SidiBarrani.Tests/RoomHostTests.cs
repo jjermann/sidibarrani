@@ -7,7 +7,6 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Rounds;
-using SidiBarrani.Players;
 using SidiBarrani.Server.Rooms;
 using SidiBarrani.Server.Screens;
 using static SidiBarrani.Tests.Examples;
@@ -300,7 +299,7 @@ public sealed class RoomHostTests
     {
         // Arrange: Dario has just sat down and plays from the next deal on
         Guid dario = Guid.NewGuid();
-        Room aisOnly = Table().Leave(Friend).FillWithAi(Me, AiSettings.Default).Ready(Me).Deal(SomeDeal(), Anna);
+        Room aisOnly = Table().Leave(Friend).Ready(Me).Deal(SomeDeal(), Anna);
         RoomHost host = HostOf(aisOnly.Sit(dario, "Dario", Dario).After(Bid(60)));
 
         // Act
@@ -329,7 +328,7 @@ public sealed class RoomHostTests
     {
         // Arrange: two frozen phones, of which one loses the line for a moment
         Guid dario = Guid.NewGuid();
-        Room table = Table().Clear(Me, Dario).Sit(dario, "Dario", Dario).Ready(Me);
+        Room table = Table().Sit(dario, "Dario", Dario).Ready(Me);
         RoomHost host = HostOf(table);
         await Pass(Options.Patience / 2);
         host.ExecuteFor(Me, room => room.SetPresence(Friend, isPresent: false));
@@ -358,9 +357,43 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
+    public async Task Person_WhoHasJustSatDown_ShouldHaveAMinuteOfTheirOwn()
+    {
+        // Arrange: Beat wants to begin, and Anna's phone is frozen
+        Guid eva = Guid.NewGuid();
+        RoomHost host = HostOf(Table().Ready(Friend));
+        await Pass(Options.Patience * 0.9);
+        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla));
+
+        // Act
+        await Pass(Options.Patience * 0.1);
+        await Until(() => !IsPresent(host, Anna), "Anna is away");
+        bool isEvaThere = IsPresent(host, Carla);
+        await Pass(Options.Patience);
+
+        // Assert
+        isEvaThere.ShouldBeTrue("she has only just come");
+        await Until(() => !IsPresent(host, Carla), "then she has had her minute too");
+    }
+
+    [TestMethod]
+    public void Person_WhoLeavesWhileTheyAreAway_ShouldNotHaveTheCardsDealtByThat()
+    {
+        // Arrange: Anna was ready and is on the start page; Beat is ready and waits for her
+        RoomHost host = HostOf(Table().Ready(Me).SetPresence(Me, isPresent: false).Ready(Friend));
+
+        // Act
+        host.ExecuteFor(Me, room => room.Leave(Me));
+
+        // Assert
+        host.Room.Game.ShouldBeNull("Beat has not agreed to play with one more AI");
+        host.Room.Ready.ShouldBeEmpty();
+    }
+
+    [TestMethod]
     public async Task Person_WhoPlaysAlone_ShouldHaveAllTheTimeInTheWorld()
     {
-        RoomHost host = HostOf(Table().Leave(Friend).FillWithAi(Me, AiSettings.Default).Ready(Me).Deal(SomeDeal(), Anna));
+        RoomHost host = HostOf(Alone().Ready(Me).Deal(SomeDeal(), Anna));
 
         await Pass(Options.Patience * 10);
 
@@ -372,7 +405,7 @@ public sealed class RoomHostTests
     {
         // Arrange: an AI plays for Anna, and she answers just too late
         RoomHost host = HostOf(Running());
-        host.ExecuteFor(Friend, room => room.GiveUpWaiting().StandIn(Friend, Anna));
+        host.ExecuteFor(Friend, room => room.GiveUp(Seat.All).StandIn(Friend, Anna));
 
         // Act
         Should.Throw<RefusedException>(() => host.ExecuteFor(Me, room => room.Answer(Me, Answer.Pass, moment: 99)));
@@ -444,14 +477,12 @@ public sealed class RoomHostTests
     // Anna and Dario are people, Beat and Carla AIs.
     private static Room WithTwoAisOnTheRight(Guid dario) => Table()
         .Leave(Friend)
-        .FillWithAi(Me, AiSettings.Default)
-        .Clear(Me, Dario)
         .Sit(dario, "Dario", Dario)
         .Ready(Me)
         .Ready(dario)
         .Deal(SomeDeal(), Anna);
 
-    private static bool IsPresent(RoomHost host, Seat seat) => host.Room.HolderOf(seat) is PersonHolder { IsPresent: true };
+    private static bool IsPresent(RoomHost host, Seat seat) => host.Room.HolderOf(seat) is { IsPresent: true };
 
     // Play goes on at random until an AI has won a full trick.
     private static Room WithTrickOfAnAi()

@@ -41,22 +41,49 @@ describe('live', () => {
     streams[0]!.send(1);
 
     streams[0]!.fail();
-    const whileAway: boolean = room.isConnected();
-    await vi.advanceTimersByTimeAsync(1500);
+    const whileAway: boolean | null = room.isConnected();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(whileAway).toBe(false);
     expect(room.value()).toBe(1);
     expect(streams.length).toBe(2);
   });
 
-  it('should say so when the server no longer knows the address', async () => {
+  it('should only doubt the line at first, and say that it is broken as long as no try succeeds', async () => {
+    serverAnswers(502);
+    const atFirst: boolean | null = room.isConnected();
+
+    streams[0]!.fail();
+    await vi.advanceTimersByTimeAsync(0);
+    const whileTrying: boolean | null = room.isConnected();
+    room.reopen();
+
+    expect([atFirst, whileTrying, room.isConnected()]).toEqual([null, false, null]);
+    expect(streams.length).toBe(3);
+  });
+
+  it('should say so at once when the server does not know the address', async () => {
     serverAnswers(404);
 
     streams[0]!.fail();
-    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(room.isGone()).toBe(true);
     expect(streams.length).toBe(1);
+  });
+
+  it('should try again after a while, not without end, as long as the server is silent', async () => {
+    serverAnswers(502);
+    streams[0]!.fail();
+    await vi.advanceTimersByTimeAsync(0);
+    const atOnce: number = streams.length;
+
+    streams[1]!.fail();
+    await vi.advanceTimersByTimeAsync(1499);
+    const shortlyAfter: number = streams.length;
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect([atOnce, shortlyAfter, streams.length]).toEqual([2, 2, 3]);
   });
 
   it('should open the stream again after a long silence', () => {
@@ -90,7 +117,7 @@ describe('live', () => {
     happen();
 
     expect(streams.map((stream) => stream.readyState)).toEqual([EventSourceStub.CLOSED, 1]);
-    expect(room.isConnected()).toBe(false);
+    expect(room.isConnected()).toBeNull();
     expect(room.value()).toBe(1);
   });
 

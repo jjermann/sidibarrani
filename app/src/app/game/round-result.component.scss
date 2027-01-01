@@ -38,10 +38,36 @@ app-bid-text {
   display: grid;
   gap: 8px;
 
-  button:not(.primary) {
+  button:not(.primary, .link) {
     border-color: rgb(0 0 0 / 18%);
     background: #fff;
   }
+}
+
+// What a touch brings about stands on the button.
+.wish {
+  padding-block: 10px;
+
+  &__hint {
+    display: block;
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+}
+
+// What is rarely wanted after a game.
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #5a635e;
 }
 
 .news {
@@ -110,11 +136,6 @@ app-bid-text {
 
   .actions {
     align-self: end;
-    grid-template-columns: 1fr 1fr;
-
-    .primary {
-      grid-column: 1 / 3;
-    }
 
     button {
       min-height: 42px;

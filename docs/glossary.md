@@ -4,13 +4,16 @@ One word for one thing, in the code as in the documents. The left column is what
 
 | In the app | In the code | What it is |
 | --- | --- | --- |
-| Tisch | `Room` | Four seats with their settings and the running game; it has a code and a link |
+| Startseite | start page | The two ways into a game, alone and with friends, and the tables that are shown there |
+| Tisch | `Room` | Four seats with their settings and the running game; it has a code and a link. Others can come if it *is shared*; a game alone has a table that is not |
 | (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
 | Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |
-| KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away, and somebody new can take over from it ("Platz übernehmen") |
+| | `Holder` | The person a seat belongs to; without one it is free ("frei") |
+| KI | `Ai` | Plays on a free seat until somebody comes, and *stands in* ("einspringen") for a person who is away |
 | weg, nicht da | not `IsPresent` | Not connected, or silent for so long that the table no longer waits |
-| In der Lobby zeigen | `IsListed` | Everybody finds the table in the lobby; otherwise only its link leads there |
-| Stärke der KI | `AiLevel`, `AiSettings` | How much it thinks before it answers, and how careless it is |
+| ab nächster Runde | `IsNew` | Has sat down during a round, which the AI of the seat plays to its end |
+| Auf der Startseite zeigen | `IsListed` | Whoever opens the app finds the table; otherwise only its link and its code lead there |
+| Stärke der KI | `AiLevel`, `AiSettings` | How much it thinks before it answers, and how careless it is; for all AIs of a table or for each seat |
 | | first sight | What an AI makes of a round without thinking: what every answer promises, and who holds the hidden cards |
 | | guess | One way the hidden cards could lie; an AI that thinks lets many of them go on to the end of the round |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
@@ -19,7 +22,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | Herz, Schaufel, Ecke, Kreuz, Obenabe, Undenufe | `GameType` | A suit as trump, or no trump with the high or the low cards winning |
 | (above, in the middle) | `Contract` | The highest bid so far, later what is played: by whom, and whether it is doubled |
 | Weiter (while bidding) | `Pass` | Not bidding |
-| Weiter (after a round), Bereit | `Ready` | Wanting to go on |
+| Spielen, Mit 2 KI starten, Bereit, Weiter (after a round), Nochmals spielen | `Ready` | Wanting to go on |
 | Nichts sagen | `Nothing` | Not calling a Sidi or Barrani when asked; the others do not learn of it |
 | Sidi, Barrani | `Sidi`, `Barrani`; both: `Doubling` | Doubling by the opponents, redoubling by the bidding team |
 | | call | What everybody hears in the bidding: a bid, a pass, a Sidi, a Barrani |
@@ -31,6 +34,6 @@ One word for one thing, in the code as in the documents. The left column is what
 | Kartenpunkte | card points | What the cards of the tricks count |
 | Geschrieben | written, `Score` | What a round adds for each team, after bid and doubling |
 | Stand | `Score` of the game | The sum of all rounds |
-| Regeln: Hausregeln, Offiziell | `RuleSet`: `House`, `Published` | The settings of the game, defined in `rules.md` |
+| Regeln: Hausregeln, Offiziell, Eigene | `RuleSet`; its name: `RulePreset` | The settings of the game, defined in `rules.md` |
 | Tempo | `Pace` | Speed of the table and how a trick goes; no rule of the game |
 | Kartenbild | deck | The pictures of the cards; each person picks their own |
