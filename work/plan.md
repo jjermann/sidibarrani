@@ -94,7 +94,7 @@ defaults. Everything that is mine stays in the browser of this device; nothing f
 
 A Swiss deck also changes words: bids, buttons and corners then say Rosen, not Herz.
 
-**Strength:** three levels are right. A level in between would change about 7 of 100 games, and nobody would notice. To check on real phones: an
+**Strength:** three levels, for all AIs at once or for each seat ("Verschieden"): a strong partner can sit with somebody who still learns. A level in between would change about 7 of 100 games, and nobody would notice. To check on real phones: an
 AI thinks only as long as its pause, so on a slow one "schnell" may make it weaker.
 
 ## The AI plays well with people
@@ -115,8 +115,6 @@ of the others (nothing measurable).
 
 ## Open with the maintainer
 
-- **Strength per seat** ("Verschieden"): keep it? It allows a strong partner for somebody who still learns; the review would drop it, because
-  with equal AIs it is you who decides the game.
 - **The picture rights of `french-jass`:** another session looks for a free version. The pictures also lie in the public repository since 2018.
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.
