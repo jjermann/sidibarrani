@@ -17,13 +17,6 @@ export class Decks {
 
     return decks.find((deck: Deck) => deck.key === this.chosen()) ?? decks[0] ?? null;
   });
-  /** Where every picture of the current deck lies. A table fetches them all at once, so that no card is white when it falls. */
-  public readonly pictures: Signal<string[]> = computed(() => {
-    const deck: Deck | null = this.current();
-
-    return deck === null ? [] : CARD_CODES.map((code: string) => pictureOf(deck, code));
-  });
-
   public constructor() {
     void inject(RoomApi)
       .decks()
@@ -34,8 +27,28 @@ export class Decks {
         }
       });
   }
+
+  /**
+   * Fetches every picture of the current deck, so that no card is white when it falls. First those that one sees at once: on a slow line all
+   * the others would hold them up.
+   */
+  public async fetchPictures(first: string[]): Promise<void> {
+    const deck: Deck | null = this.current();
+
+    if (deck !== null) {
+      await Promise.all(first.map((code: string) => fetchPicture(deck, code)));
+      await Promise.all(CARD_CODES.filter((code: string) => !first.includes(code)).map((code: string) => fetchPicture(deck, code)));
+    }
+  }
 }
 
 export function pictureOf(deck: Deck, code: string): string {
   return `decks/${deck.key}/${code}.webp`;
+}
+
+/** One that does not come must not keep the others waiting. */
+async function fetchPicture(deck: Deck, code: string): Promise<void> {
+  const picture: HTMLImageElement = new Image();
+  picture.src = pictureOf(deck, code);
+  await picture.decode().catch(() => undefined);
 }

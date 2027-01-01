@@ -11,11 +11,12 @@ import {
   OutputEmitterRef,
   Signal,
   signal,
+  untracked,
   WritableSignal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RoomApi } from '../api/room-api';
-import { Bid, Place, RoomScreen, SeatScreen, Speed, TableScreen, TrickCard } from '../api/types';
+import { Bid, HandCard, Place, RoomScreen, SeatScreen, Speed, TableScreen, TrickCard } from '../api/types';
 import { cardName } from '../cards/card-names';
 import { Decks } from '../cards/decks';
 import { PlayingCardComponent } from '../cards/playing-card.component';
@@ -190,9 +191,7 @@ export class GameTableComponent {
       title.setTitle(this.table().isMyTurn ? TEXTS.table.turnTitle : TEXTS.common.appName);
     });
     effect(() => {
-      decks.pictures().forEach((address: string) => {
-        new Image().src = address;
-      });
+      void decks.fetchPictures(untracked(this.table).hand.map(({ card }: HandCard) => card));
     });
     inject(DestroyRef).onDestroy(() => {
       title.setTitle(TEXTS.common.appName);
