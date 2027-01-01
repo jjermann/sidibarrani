@@ -48,7 +48,8 @@ Game ◄ Players ◄ Rooms ◄─ Server   HTTP, cookie, files, limits
 - **The app picks the way by the table:** the one on the device has the fixed code `ALLEIN`, which the server never gives out. "Play alone"
   on the server goes. The C# in the page starts only when a table on the device is opened.
 - `main.offline.ts`, `index.offline.html`, the second configuration and `Dockerfile.offline` go into the normal ones. The service worker
-  answers for the app's own files only, never for `/api`.
+  answers for the app's own files only, never for `/api`. The page policy in `AppFiles` then needs `script-src 'self' 'wasm-unsafe-eval'`, for
+  the C# in the page.
 - **Guards:** a kept table comes back as everybody saw it; the end-to-end games for one person also run on the device.
 
 Trial code: `artifacts/reviews/one-app.patch`, `RoomCommand.cs`, `rooms-library/`.
@@ -59,23 +60,16 @@ can still be wrapped later, if the iPhone loses games, if invitations have to op
 
 ## A server for friends
 
-One process keeps all tables in memory; that is right for this, and several would only be needed for thousands of tables. One container as
-today, behind **Caddy,** a small web server that gets its HTTPS certificate by itself: three lines where nginx needs 36.
+One process keeps all tables in memory, behind Caddy: how that runs is in `docs/architecture.md` and `deploy/README.md`, what stops whom in
+`docs/security.md`. Left:
 
-1. **One limit for all AIs that think,** half of the processors together. Today each table takes that much for itself, and with 30 tables on two
-   processors a command waits up to 4 seconds (tried; 0.07 with the limit). Under load only the AIs get weaker.
-2. **Tables that survive a restart: only if it costs next to nothing.** The maintainer accepts that a restart or an update ends the running
+1. **Tables that survive a restart: only if it costs next to nothing.** The maintainer accepts that a restart or an update ends the running
    games. The library needs a kept table for the device anyway; if a file per table is then a few lines more, they come along, otherwise not.
-3. **Page policy** (what a page may load) and HSTS in `AppFiles.cs`; needs `inlineCritical: false` in `angular.json`, and `'wasm-unsafe-eval'` for
-   the tables in the page.
-4. **Limits:** 200 tables, requests up to 16 KB, logs of limited size. New tables are not shown to strangers.
-5. **`deploy/compose.yaml` and `deploy/Caddyfile`;** `check.sh --e2e` plays through them, so the tests see cookie, streams and policy as in
-   operation. `ASPNETCORE_FORWARDEDHEADERS_ENABLED` is all our server needs to know that HTTPS ends in front of it.
-6. **`docs/security.md`** with the accepted risks, the skill `security-audit`, and the workflow that publishes the image, as in
-   angewandte-musiklehre. First risk: whoever knows the address can open tables; if that is abused, a password for opening, not for joining.
+   Trial code: `artifacts/reviews/server.diff`.
+2. **Once for real:** publish an image, a server, a name. What to settle before is in `docs/security.md`.
 
-Trial code: `artifacts/reviews/server.diff`. A login later brings the same seat on a second device and results over the years, no protection
-against cheating: everybody only gets their own cards anyway. It would plug in at `Person` alone; nothing has to be prepared.
+A login later brings the same seat on a second device and results over the years, no protection against cheating: everybody only gets their own
+cards anyway. It would plug in at `Person` alone; nothing has to be prepared.
 
 Found on the way: an AppHost that was not stopped with Ctrl+C can stay behind and block the ports of the next start.
 

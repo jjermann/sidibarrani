@@ -144,3 +144,7 @@ resharper_unused_method_return_value_global_highlighting = none
 
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# A semaphore holds nothing until somebody asks for its handle, and the workers live as long as the program
+[src/SidiBarrani.Players/Workers.cs]
+dotnet_diagnostic.CA1001.severity = none

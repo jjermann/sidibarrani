@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Threading.Tasks;
+using System.Threading;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players.Networks;
@@ -18,17 +18,19 @@ namespace SidiBarrani.Players;
 /// <param name="cards">What it has learned about the cards.</param>
 /// <param name="settings">How many guesses it makes, rounded up to whole heats, and how careless it is.</param>
 /// <param name="strangers">Who has no agreements with the others.</param>
-/// <param name="longest">How long it thinks at most; a slow computer then tries fewer guesses.</param>
-/// <param name="workers">How many guesses are followed at the same time.</param>
+/// <param name="longest">How long it thinks at most, waiting for a worker included; when time is short it tries fewer guesses.</param>
+/// <param name="workers">Who follows the guesses.</param>
 /// <param name="random">Where the guesses come from.</param>
+/// <param name="ct">Ends its thinking without an answer, because nobody needs one any more.</param>
 public sealed class ThinkingPlayer(
     Network bidding,
     Network cards,
     AiSettings settings,
     IReadOnlyList<Seat> strangers,
     TimeSpan longest,
-    int workers,
-    Random random) : IPlayer
+    Workers workers,
+    Random random,
+    CancellationToken ct = default) : IPlayer
 {
     // So many guesses are followed before answers that fall behind are given up.
     private const int Heat = 32;
@@ -45,7 +47,9 @@ public sealed class ThinkingPlayer(
     private const int MostCalls = 4;
     private const float Doubtful = 0.3f;
 
-    private FirstSight[] Minds { get; } = [.. Enumerable.Range(0, workers).Select(_ => new FirstSight(bidding, cards))];
+    public Workers Workers { get; } = workers;
+
+    private FirstSight[] Minds { get; } = [.. Enumerable.Range(0, workers.Count).Select(_ => new FirstSight(bidding, cards))];
 
     private Random Random { get; } = random;
 
@@ -67,15 +71,14 @@ public sealed class ThinkingPlayer(
         {
             Playout[] worlds = [.. Enumerable.Range(0, heat).Select(_ => round.Assume(view.Seat, hidden.Guess(Random)))];
             float[]?[] brought = new float[]?[heat];
-            Parallel.For(0, Minds.Length, worker =>
-            {
-                for (int i = worker; i < heat && clock.Elapsed < longest; i += Minds.Length)
-                {
-                    brought[i] = [.. candidates.Select(each => Follow(worlds[i].Copy(), each.Answer, view.Seat.Team, Minds[worker]))];
-                }
-            });
+            Workers.Share(
+                heat,
+                longest - clock.Elapsed,
+                (guess, worker) =>
+                    brought[guess] = [.. candidates.Select(each => Follow(worlds[guess].Copy(), each.Answer, view.Seat.Team, Minds[worker]))],
+                ct);
 
-            // A slow computer may not have got to the end of the heat.
+            // Time may have been over before the end of the heat.
             foreach (float[] gains in brought.OfType<float[]>())
             {
                 candidates.Zip(gains).ToList().ForEach(each => each.First.Gains.Add(each.Second));

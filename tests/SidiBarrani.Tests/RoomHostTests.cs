@@ -132,6 +132,28 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
+    public async Task Ai_WhenItIsAsked_ShouldHaveAThreadOfItsOwnToWaitOn()
+    {
+        // Arrange: a trace follows all that begins here, onto whatever thread it goes
+        int here = Environment.CurrentManagedThreadId;
+        bool hasOwnThread = false;
+        AsyncLocal<string> trace = new(_ =>
+        {
+            if (Environment.CurrentManagedThreadId != here && !Thread.CurrentThread.IsThreadPoolThread)
+            {
+                hasOwnThread = true;
+            }
+        });
+        trace.Value = "Carla thinks";
+
+        // Act
+        HostOf(Running().After(Answer.Pass, Answer.Pass));
+
+        // Assert
+        await Until(() => hasOwnThread, "those of the server are for the commands");
+    }
+
+    [TestMethod]
     [DataRow(Speed.Slow, 1.6)]
     [DataRow(Speed.Fast, 0.5)]
     public async Task Ai_AtAnotherSpeed_ShouldTakeItsTime(Speed speed, double factor)

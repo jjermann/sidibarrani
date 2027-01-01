@@ -112,6 +112,14 @@ test('a table is on the start page of the others once somebody wants that', asyn
   await expect(setup.seatOf(beat.name)).toBeVisible();
 });
 
+test('the secret that keeps a seat never travels without HTTPS and is hidden from every script', async ({ anna, baseURL }) => {
+  await anna.start.playAlone();
+
+  const [cookie] = await anna.page.context().cookies();
+
+  expect(cookie).toMatchObject({ secure: baseURL?.startsWith('https:'), httpOnly: true, sameSite: 'Lax' });
+});
+
 test('the last trick can be looked at while the next one is played', async ({ anna }) => {
   const table: TablePage = await anna.start.playAlone();
   await table.playUntil(table.lastTrick, 'bid');

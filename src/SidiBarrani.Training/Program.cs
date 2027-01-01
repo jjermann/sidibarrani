@@ -204,7 +204,7 @@ PlayerMaker PlayerOf(string text)
 
     return (strangers, random) =>
     {
-        ThinkingPlayer player = new(bidding, cards, settings, strangers, longest: TimeSpan.FromMinutes(1), workers: 1, random);
+        ThinkingPlayer player = new(bidding, cards, settings, strangers, longest: TimeSpan.FromMinutes(1), new Workers(1), random);
 
         return isPerson ? new PlainPlayer(player) : player;
     };

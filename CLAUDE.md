@@ -45,7 +45,7 @@ All documents and who they are for: `README.md`.
 ## Commands
 
 - `dotnet run --project src/SidiBarrani.AppHost`: server and app for development, app on http://localhost:4200
-- `./check.sh`: build, tests, types, lint; `--e2e` adds the end-to-end tests against the container (needs Docker, and once
+- `./check.sh`: build, tests, types, lint; `--e2e` adds the end-to-end tests through Caddy, as in operation (needs Docker, and once
   `npx playwright install chromium webkit` in `app/`)
 - `npm run types` in `app/` after a change of the API
 

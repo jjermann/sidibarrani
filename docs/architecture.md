@@ -1,6 +1,6 @@
 # Architecture
 
-How the app is built and why (the ADD). What it is: `product.md`. The game: `rules.md`. The words: `glossary.md`.
+How the app is built and why (the ADD). What it is: `product.md`. The game: `rules.md`. The words: `glossary.md`. What stops whom: `security.md`.
 
 ## The parts
 
@@ -60,7 +60,7 @@ alone and the one with friends.
 | What follows from that | |
 | --- | --- |
 | The server is stateful | Every command and every stream of a table has to reach the process that has it in memory. A second server beside it would not know the table |
-| It carries enough | A table that waits costs next to nothing. Only an AI that thinks needs the processor, for a second or two at a time |
+| It carries enough | A table that waits costs next to nothing, only an AI that thinks needs the processor. All AIs together get half of it, or the only one there is (`Workers`), and waiting for a turn takes no thread from the commands. So under load the AIs get weaker and nobody waits. Tried with 30 tables on 1 and 2 processors: 95 of 100 commands are done within 0.07 s, and on 2 an AI follows 15 guesses instead of 320 |
 | A restart ends the running games | Also an update of the server. Nobody has lost more than an evening's score so far |
 
 This is on purpose: a running game needs one place that decides who was first, and a game at a table is small and short.
@@ -195,8 +195,8 @@ agree again.
 | | What runs |
 | --- | --- |
 | Development | `dotnet run --project src/SidiBarrani.AppHost`: server and app with live reload, one overview page |
-| Like in operation, locally and in CI | the container image, one container with server and app; the end-to-end tests play against it |
-| Operation (later) | the same image, behind a web server for HTTPS, as in angewandte-musiklehre |
+| Like in operation, locally and in CI | the two containers of `deploy/`: our image with server and app, and Caddy for HTTPS in front of it; the end-to-end tests play against them |
+| Operation | the same two on a small Linux server: `deploy/README.md` |
 
 ## Tests
 
@@ -207,7 +207,7 @@ Each question is answered at the lowest level that can answer it.
 | Rules, players (`tests/`) | Is every rule kept, does every example of `rules.md` come out right, does no view tell too much? | plain calls |
 | Room and server (`tests/`) | What does each seat see, what happens by itself and when? | a clock that only moves when told to |
 | App (`*.spec.ts`) | Does a touch send the right number, does the screen say the right words, is a card within reach of a finger on a small phone? | a real browser, `testing/example-factories.ts` instead of a server |
-| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the container; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse |
+| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse |
 
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
@@ -226,7 +226,8 @@ Each question is answered at the lowest level that can answer it.
 | Database | none for now | nothing has to survive a restart yet |
 | Identity | random id in a cookie, read in one place (`Person`) | a login (Keycloak) would replace this one place; rooms and game stay as they are |
 | Development | Aspire starts server and app | one command, one overview page |
-| Container | one image, written `Dockerfile`; no compose file generated from Aspire | there is only one service |
+| Containers | one image with server and app, `Dockerfile` and `deploy/compose.yaml` written by hand, not generated from Aspire | there are only two |
+| HTTPS | Caddy in front of our server | it gets and renews the certificate by itself, in three lines; nginx would need many more, and a second program for the certificate |
 | C# | nullable types, sealed records, extension blocks, central package versions, warnings as errors | |
 | Angular | signals, no zone.js, standalone components, no UI library | the table is drawn by hand anyway; about 100 KB transferred |
 | Texts | one file in the app | a second language is a second file of the same shape |

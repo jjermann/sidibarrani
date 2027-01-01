@@ -275,6 +275,7 @@ export const TEXTS = defineTexts({
   },
   refusals: {
     RoomNotFound: 'Diesen Tisch gibt es nicht mehr.',
+    TooManyRooms: 'Im Moment sind zu viele Tische offen. Versuch es später nochmals.',
     NameMissing: 'Bitte gib einen Namen mit höchstens 20 Zeichen ein.',
     SeatTaken: 'Dieser Platz ist besetzt.',
     NoSeat: 'Nimm zuerst einen Platz.',

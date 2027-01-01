@@ -39,6 +39,8 @@ export class SetupPage {
     await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
     await this.page.getByText(TEXTS.rules.adjust).click();
     await this.page.getByRole('combobox', { name: TEXTS.rules.names.target }).selectOption('500');
+    // Whoever begins before the new rules are back on the page agrees to the old ones, and is refused.
+    await expect(this.page.getByText(TEXTS.rules.meanings.Custom)).toBeVisible();
   }
 
   /** Lets everybody who opens the app find the table. */

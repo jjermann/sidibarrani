@@ -234,6 +234,8 @@ describe('RoomPage', () => {
   });
 
   it('should say when the line is broken, also when there never was one', async () => {
+    // Nobody answers whether the table is still there.
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
     streams[0]!.fail();
     await expect.element(page.getByRole('alert')).toMatchTextContent('Verbindung wird wiederhergestellt');
 

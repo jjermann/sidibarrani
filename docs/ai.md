@@ -52,6 +52,7 @@ flowchart LR
    first sight counts too, like some more guesses.
 
 It does this for a bid or a Sidi as well as for a card. It never thinks longer than the table waits for it anyway, so its pace tells nothing.
+All AIs of a server share half of its processors: when many think at the same time, each follows fewer guesses.
 
 **What counts as best** is the chance to win the game (`WinChance`). At 0 : 0 that is nearly the same as writing many points. Close to the end it
 is not: a few points can be worth more than a Match, and a team far behind takes risks. The balance that makes the bidding difficult is in there

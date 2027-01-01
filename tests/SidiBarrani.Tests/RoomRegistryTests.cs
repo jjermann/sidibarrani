@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,12 +13,14 @@ using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;
 
-/// <summary>What the start page shows.</summary>
+/// <summary>Which tables there are, and what the start page shows of them.</summary>
 [TestClass]
 public sealed class RoomRegistryTests
 {
     // The newest list is repeated after twenty seconds: whoever waits longer than this does not learn of a change at once.
     private static readonly TimeSpan AtOnce = TimeSpan.FromSeconds(5);
+
+    private FakeTimeProvider Time { get; } = new();
 
     [TestMethod]
     public async Task StartPage_WhenATableIsHidden_ShouldNoLongerShowIt()
@@ -95,7 +98,47 @@ public sealed class RoomRegistryTests
         registry.Find(shared.Room.Code).ShouldBe(shared);
     }
 
-    private static RoomRegistry RegistryOf(bool listsNewRooms)
+    [TestMethod]
+    public async Task Open_WhenThereAreTooManyTables_ShouldRefuseUntilEmptyOnesAreGone()
+    {
+        // Arrange
+        using RoomRegistry registry = RegistryOf(listsNewRooms: false);
+        await registry.StartAsync(CancellationToken.None);
+
+        // Act
+        int opened = Enumerable.Range(0, 300).Count(_ => Opening(registry) is null);
+        Refusal? refusal = Opening(registry);
+
+        for (int minutes = 0; minutes < 60 && Opening(registry) is not null; minutes++)
+        {
+            Time.Advance(TimeSpan.FromMinutes(1));
+
+            // Empty tables are put away on another thread.
+            await Task.Delay(10);
+        }
+
+        // Assert
+        opened.ShouldBe(200);
+        refusal.ShouldBe(Refusal.TooManyRooms);
+        Opening(registry).ShouldBeNull();
+    }
+
+    // Why no further table can be opened, or null if it was.
+    private static Refusal? Opening(RoomRegistry registry)
+    {
+        try
+        {
+            registry.Open(Guid.NewGuid(), "", isShared: false);
+
+            return null;
+        }
+        catch (RefusedException refused)
+        {
+            return refused.Refusal;
+        }
+    }
+
+    private RoomRegistry RegistryOf(bool listsNewRooms)
     {
         RoomOptions options = new()
         {
@@ -108,6 +151,6 @@ public sealed class RoomRegistryTests
             ListsNewRooms = listsNewRooms,
         };
 
-        return new RoomRegistry(Options.Create(options), new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
+        return new RoomRegistry(Options.Create(options), Time, NullLogger<RoomHost>.Instance);
     }
 }

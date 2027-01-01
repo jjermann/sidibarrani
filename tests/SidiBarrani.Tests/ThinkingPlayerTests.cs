@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Cards;
@@ -49,25 +50,65 @@ public sealed class ThinkingPlayerTests
     }
 
     [TestMethod]
-    public void Decide_WithoutTimeToThink_ShouldStillAnswerAtFirstSight()
+    [DataRow(0, "there is no time")]
+    [DataRow(100, "other AIs have all the workers")]
+    public void Decide_WithoutAChanceToThink_ShouldAnswerAtFirstSight(int milliseconds, string why)
     {
-        // Arrange
-        GameState game = AfterSevenHearts(Beat);
+        // Arrange: a hand where a thought changes the answer
+        GameView view = Enumerable.Range(1, 1000)
+            .Select(seed => GameView.Of(GameState.Start(RuleSet.House, SomeDeal(seed), Anna), Anna))
+            .First(view => PlayerWith(guesses: 64).Decide(view) != PlayerWith(guesses: 0).Decide(view));
+        Workers workers = new(1);
         ThinkingPlayer hurried = new(
             AiPlayer.Bidding,
             AiPlayer.Cards,
             AiSettings.Default,
             strangers: [],
-            longest: TimeSpan.Zero,
-            workers: 1,
+            longest: TimeSpan.FromMilliseconds(milliseconds),
+            workers,
             new Random(1));
+        Answer? answer = null;
 
-        // Act
-        Answer answer = hurried.Decide(GameView.Of(game, Anna));
+        // Act: the only worker is busy until the answer is there
+        workers.Share(tasks: 1, TimeSpan.FromMinutes(1), (_, _) => answer = hurried.Decide(view));
 
         // Assert
-        answer.ShouldBe(PlayerWith(guesses: 0).Decide(GameView.Of(game, Anna)));
-        game.Round.AllowedFor(Anna).ShouldContain(answer);
+        answer.ShouldBe(PlayerWith(guesses: 0).Decide(view), why);
+    }
+
+    [TestMethod]
+    public void Decide_WhenNobodyNeedsTheAnswerAnyMore_ShouldStopAtOnce()
+    {
+        // Arrange: it would wait a minute for the only worker
+        GameView view = GameView.Of(GameState.Start(RuleSet.House, SomeDeal(), Anna), Anna);
+        Workers workers = new(1);
+        using CancellationTokenSource needed = new(TimeSpan.FromMilliseconds(20));
+        ThinkingPlayer overtaken = new(
+            AiPlayer.Bidding,
+            AiPlayer.Cards,
+            AiSettings.Default,
+            strangers: [],
+            longest: TimeSpan.FromMinutes(1),
+            workers,
+            new Random(1),
+            needed.Token);
+
+        // Act and assert
+        workers.Share(
+            tasks: 1,
+            TimeSpan.FromMinutes(2),
+            (_, _) => Should.Throw<OperationCanceledException>(() => overtaken.Decide(view)));
+    }
+
+    [TestMethod]
+    public void AiPlayers_ShouldAllShareTheSameWorkers()
+    {
+        IPlayer[] ais =
+            [.. Enum.GetValues<AiLevel>().Select(level => AiPlayer.For(level.Settings, [], TimeSpan.FromSeconds(1), new Random(1)))];
+
+        ais.Cast<ThinkingPlayer>().Select(ai => ai.Workers).Distinct()
+            .ShouldHaveSingleItem("or every table would take half of the processors for itself")
+            .Count.ShouldBe(Math.Max(1, Environment.ProcessorCount / 2));
     }
 
     [TestMethod]

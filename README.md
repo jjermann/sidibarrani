@@ -16,8 +16,8 @@ itself shows the logs of server and app.
 
 ## Check it
 
-`./check.sh` builds and tests everything, as GitHub does for every push. `./check.sh --e2e` also plays whole games against the container; that
-needs Docker, and once `npx playwright install chromium webkit` in `app/`.
+`./check.sh` builds and tests everything, as GitHub does for every push. `./check.sh --e2e` also plays whole games against the site as it runs in
+operation; that needs Docker, and once `npx playwright install chromium webkit` in `app/`.
 
 ## Read about it
 
@@ -28,6 +28,7 @@ needs Docker, and once `npx playwright install chromium webkit` in `app/`.
 | [docs/architecture.md](docs/architecture.md) | How is it built, what happens when somebody plays a card, and why like that? |
 | [docs/ai.md](docs/ai.md) | How does an AI think, how has it learned, how does one train it? |
 | [docs/security.md](docs/security.md) | Who is trusted with what, and which risks are accepted? |
+| [deploy/README.md](deploy/README.md) | How does it get onto a server? |
 | [docs/glossary.md](docs/glossary.md) | Which word means what, in the app and in the code? |
 | [docs/dependencies.md](docs/dependencies.md) | How are packages kept up to date? |
 | [docs/guidelines/](docs/guidelines/) | How is the code written? |

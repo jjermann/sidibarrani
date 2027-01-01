@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,11 @@ using SidiBarrani.Server.Http;
 using SidiBarrani.Server.Rooms;
 using SidiBarrani.Server.Screens;
 
+// The longest command, a new table with all its rules, takes less than one kilobyte.
+const int LongestRequest = 16 * 1024;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = LongestRequest);
 builder.Services.AddOptions<RoomOptions>().Bind(builder.Configuration.GetSection("Rooms"))
     .Validate(options => options.IsComplete, "The section Rooms is missing or not complete.").ValidateOnStart();
 
@@ -30,6 +35,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
 });
 builder.Services.AddOpenApi(ApiDescription.Configure);
+builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 builder.Services.AddResponseCompression();
 
 WebApplication app = builder.Build();

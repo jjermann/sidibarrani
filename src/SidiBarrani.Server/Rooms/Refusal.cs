@@ -4,6 +4,7 @@ namespace SidiBarrani.Server.Rooms;
 public enum Refusal
 {
     RoomNotFound,
+    TooManyRooms,
     NameMissing,
     SeatTaken,
     NoSeat,

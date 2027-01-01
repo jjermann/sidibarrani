@@ -11,7 +11,7 @@ export interface Person {
 // A refused command is no error: somebody was faster, and the app says so.
 const REFUSED: string = 'status of 409';
 
-/** Everything the page reports from now on, although nobody would see it. */
+/** Everything the page reports from now on, although nobody would see it. What the browser refuses by the page policy is part of it. */
 function errorsOf(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error: Error) => errors.push(error.message));

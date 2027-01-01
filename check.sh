@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything CI checks: ./check.sh, and with --e2e also the end-to-end tests against the container.
+# Everything CI checks: ./check.sh, and with --e2e also the end-to-end tests against the site as it runs in operation.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -19,15 +19,17 @@ echo "== App: format, lint, tests, build"
 (cd app && npm run --silent format:check && npm run --silent lint && npm run --silent test -- --watch=false && npm run --silent build)
 
 if [ "${1:-}" = "--e2e" ]; then
-  echo "== End to end, against the container"
-  docker build --quiet -t sidibarrani:local .
-  docker rm --force sidibarrani-e2e > /dev/null 2>&1 || true
+  echo "== End to end, against the site as it runs in operation (deploy/)"
+  # A project of its own, whatever a deploy/.env says.
+  export COMPOSE_FILE=deploy/compose.yaml COMPOSE_PROJECT_NAME=sidibarrani-e2e COMPOSE_PROGRESS=quiet
+  export SITE=localhost IMAGE=sidibarrani:local HTTP_PORT=8480 HTTPS_PORT=8481
   # Short pauses: the tests should not wait for an AI that only pretends to think.
-  docker run --detach --name sidibarrani-e2e -p 8090:8080 \
-    -e Rooms__AiPause=00:00:00.100 -e Rooms__TrickPause=00:00:00.200 -e Rooms__SidiPause=00:00:01 sidibarrani:local > /dev/null
-  trap 'docker rm --force sidibarrani-e2e > /dev/null' EXIT
-  timeout 30 bash -c 'until curl --silent --fail http://localhost:8090/health; do sleep 0.2; done'
-  (cd app && E2E_BASE_URL=http://localhost:8090 npm run --silent e2e)
+  export Rooms__AiPause=00:00:00.100 Rooms__TrickPause=00:00:00.200 Rooms__SidiPause=00:00:01
+  docker build --quiet -t "$IMAGE" .
+  trap 'docker compose down --volumes' EXIT
+  docker compose up --detach
+  timeout 30 bash -c 'until curl --silent --insecure --fail "https://localhost:$HTTPS_PORT/health"; do sleep 0.2; done'
+  (cd app && E2E_BASE_URL="https://localhost:$HTTPS_PORT" npm run --silent e2e)
 fi
 
 echo "all good"

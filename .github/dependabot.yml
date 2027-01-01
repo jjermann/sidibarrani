@@ -43,6 +43,12 @@ updates:
       - { dependency-name: 'dotnet/*', update-types: ['version-update:semver-major'] }
       - { dependency-name: 'node', update-types: ['version-update:semver-major'] }
 
+  # Caddy. The server beside it is our own image: its tag is no version, so it is left alone.
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule: { interval: weekly }
+    cooldown: { default-days: 4 }
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

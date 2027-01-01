@@ -3,7 +3,7 @@ using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 
-// Development: server and app together, both with live reload. In operation there is one container (Dockerfile).
+// Development: server and app together, both with live reload. In operation the server hands out the app as well (Dockerfile, deploy/).
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 string sources = Path.Combine(builder.AppHostDirectory, "..", "..");
 

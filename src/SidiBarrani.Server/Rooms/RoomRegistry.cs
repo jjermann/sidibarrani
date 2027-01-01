@@ -17,6 +17,9 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
     // Without letters and digits that are easily confused: people read a code to each other.
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private const int CodeLength = 6;
+
+    // Far more than friends need: it keeps a stranger from filling the memory with tables.
+    private const int MostRooms = 200;
     private static readonly TimeSpan CleanUpInterval = TimeSpan.FromMinutes(1);
 
     private readonly ConcurrentDictionary<string, RoomHost> rooms = new();
@@ -32,6 +35,11 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
 
     public RoomHost Open(Guid person, string name, bool isShared)
     {
+        if (rooms.Count >= MostRooms)
+        {
+            throw new RefusedException(Refusal.TooManyRooms);
+        }
+
         while (true)
         {
             string code = RandomNumberGenerator.GetString(CodeLetters, CodeLength);

@@ -1231,6 +1231,7 @@
       "Refusal": {
         "enum": [
           "RoomNotFound",
+          "TooManyRooms",
           "NameMissing",
           "SeatTaken",
           "NoSeat",

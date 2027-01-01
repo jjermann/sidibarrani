@@ -131,6 +131,23 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    [DataRow(1_000, HttpStatusCode.NotFound, "it was read, but there is no such table")]
+    [DataRow(16_384, HttpStatusCode.RequestEntityTooLarge, "no command is as long as that")]
+    public async Task Server_WhenARequestIsTooLong_ShouldNotReadIt(int length, HttpStatusCode expected, string why)
+    {
+        // Arrange: the limit belongs to the real web server, which the other tests do without
+        await using WebApplicationFactory<Program> real = new();
+        real.UseKestrel(port: 0);
+        using HttpClient client = real.CreateClient();
+
+        // Act
+        HttpResponseMessage response = await client.PutAsJsonAsync("/api/rooms/NOROOM/me", new { name = new string('a', length), seat = 0 });
+
+        // Assert
+        response.StatusCode.ShouldBe(expected, why);
+    }
+
+    [TestMethod]
     [Timeout(60_000)]
     public async Task Server_WhenPlayingAlone_ShouldLeadThroughAWholeRound()
     {
@@ -201,7 +218,7 @@ public sealed class ServerTests
     public async Task App_ShouldBeAskedForAgainUnlessItsNameSaysWhatIsInIt(string path, string caching)
     {
         // Arrange
-        using HttpClient client = WithApp.CreateClient();
+        using HttpClient client = AsInOperation();
         client.DefaultRequestHeaders.Add("Accept-Encoding", "br");
 
         // Act
@@ -211,6 +228,35 @@ public sealed class ServerTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl!.ToString().ShouldBe(caching);
         response.Content.Headers.ContentEncoding.ShouldBe(["br"]);
+    }
+
+    [TestMethod]
+    [DataRow("/")]
+    [DataRow("/tisch/ABC234")]
+    public async Task App_ShouldTellTheBrowserWhatAPageMayDo(string path)
+    {
+        // Arrange
+        using HttpClient client = AsInOperation();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync(new Uri(path, UriKind.Relative));
+
+        // Assert
+        Header("Content-Security-Policy").Split("; ").ShouldBe(
+            [
+                "default-src 'self'",
+                "style-src 'self' 'unsafe-inline'",
+                "object-src 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+                "frame-ancestors 'none'",
+            ]);
+        Header("Strict-Transport-Security").ShouldBe("max-age=31536000");
+        Header("X-Content-Type-Options").ShouldBe("nosniff");
+        Header("Referrer-Policy").ShouldBe("same-origin");
+        Header("Permissions-Policy").ShouldBe("camera=(), microphone=(), geolocation=()");
+
+        string Header(string name) => response.Headers.GetValues(name).ShouldHaveSingleItem();
     }
 
     [TestMethod]
@@ -246,4 +292,8 @@ public sealed class ServerTests
 
         return $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
     }
+
+    // With HTTPS and a name of its own. That changes what the server does: it may leave files uncompressed then, and it never asks for HTTPS
+    // on localhost, where that would count for everything else on the computer.
+    private static HttpClient AsInOperation() => WithApp.CreateClient(new() { BaseAddress = new Uri("https://sidi.example.ch") });
 }

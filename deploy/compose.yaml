@@ -1,0 +1,33 @@
+# The site as it runs in operation: Caddy in front, which gets its certificate by itself, and our server behind it. README.md says how.
+name: sidibarrani
+
+services:
+  web:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    environment:
+      SITE: ${SITE:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    logging: { driver: local }
+
+  # Only Caddy reaches it: it has no port outside.
+  server:
+    image: ${IMAGE:-sidibarrani:local}
+    restart: unless-stopped
+    environment:
+      # Believes Caddy that a request came over HTTPS.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true'
+      # As in appsettings.json, unless the environment says otherwise: the end-to-end tests do not want to wait.
+      Rooms__AiPause:
+      Rooms__TrickPause:
+      Rooms__SidiPause:
+    logging: { driver: local }
+
+volumes:
+  certificates:

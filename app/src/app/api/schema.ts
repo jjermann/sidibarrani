@@ -366,7 +366,7 @@ export interface components {
             rules: components["schemas"]["RuleSet"];
         };
         /** @enum {unknown} */
-        Refusal: "RoomNotFound" | "NameMissing" | "SeatTaken" | "NoSeat" | "GameIsRunning" | "SettingNotPossible" | "TooLate" | "NotAllowedNow";
+        Refusal: "RoomNotFound" | "TooManyRooms" | "NameMissing" | "SeatTaken" | "NoSeat" | "GameIsRunning" | "SettingNotPossible" | "TooLate" | "NotAllowedNow";
         ResultLine: {
             kind: components["schemas"]["ScoreLineKind"];
             points: components["schemas"]["UsAndThem"];
