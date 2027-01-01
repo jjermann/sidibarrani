@@ -189,8 +189,7 @@ for (const [rank, [file]] of Object.entries(COURT)) {
 // --- the cards -----------------------------------------------------------------------------------------------------
 const X = 24, FRAME = 352, HIGH = (FRAME * FH) / FW, Y = (625 - HIGH) / 2; // the frame keeps the proportions of the old one
 const px = X + FRAME * 0.015, py = Y + HIGH * 0.01, pw = FRAME * 0.97, ph = HIGH * 0.98;
-// Only the lower label: in the upper corner the app writes its own, and crumbs of this one would stick out below it.
-const turned = (x) => `<g transform="rotate(180 200 312.5)">${x}</g>`;
+const both = (x) => `${x}<g transform="rotate(180 200 312.5)">${x}</g>`;
 const serif = "font-family=\"'Times New Roman',serif\" font-weight=\"700\" fill=\"#111\"";
 const ring = `<rect x="${X}" y="${Y}" width="${FRAME}" height="${HIGH}" rx="17" fill="none" stroke="#111" stroke-width="2"/>`;
 const card = (name, more = '') => `<rect width="400" height="625" fill="#fff"/><clipPath id="${name}"><rect x="${X}" y="${Y}" width="${FRAME}" height="${HIGH}" rx="17"/></clipPath><g clip-path="url(#${name})"><image href="${name}.png" x="${px}" y="${py}" width="${pw}" height="${ph}" preserveAspectRatio="none"/></g>${more}${ring}`;
@@ -206,7 +205,7 @@ for (const suit of ['hearts', 'spades', 'diamonds', 'clubs']) {
   for (const r of ['6', '7', '8', '9', '10', 'ace']) cards.push([`${suit}-${r}`, card(`${suit}-${r}`, MORE[`${suit}-${r}`])]);
   for (const [rank, [, label, at]] of Object.entries(COURT)) {
     const x = px + pw * at[SUITS.indexOf(suit)];
-    cards.push([`${suit}-${rank}`, card(`${suit}-${rank}`, turned(`<text x="${x}" y="${Y + 28}" font-size="29" ${serif} textLength="${label.length * 17.5}" lengthAdjust="spacingAndGlyphs">${label}</text>`))]);
+    cards.push([`${suit}-${rank}`, card(`${suit}-${rank}`, both(`<text x="${x}" y="${Y + 28}" font-size="29" ${serif} textLength="${label.length * 17.5}" lengthAdjust="spacingAndGlyphs">${label}</text>`))]);
   }
 }
 const page = path.join(tmp, 'deck.html'), sheet = path.join(tmp, 'deck.png');

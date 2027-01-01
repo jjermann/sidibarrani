@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Deck, DeckSuits, GameType } from '../api/types';
-import { createExampleDeck, createExampleSwissDeck } from '../testing/example-factories';
+import { GameType } from '../api/types';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { Decks } from './decks';
 import { TypeIconComponent } from './type-icon.component';
@@ -8,7 +7,7 @@ import { TypeIconComponent } from './type-icon.component';
 const RED: string = 'rgb(200, 16, 46)';
 const INK: string = 'rgb(29, 35, 32)';
 const SUITS: GameType[] = ['Hearts', 'Spades', 'Diamonds', 'Clubs'];
-/** In the corner of a card a symbol has so many pixels, in the size of a phone that is not dense. */
+/** So small a symbol may become and has to be told apart still, on a screen that is not dense. */
 const SMALLEST_PX: number = 14;
 const FIELD: number = 32;
 /** Where an arrow is either narrow, at its tip, or as wide as its shaft. */
@@ -17,10 +16,8 @@ const NEAR_THE_EDGE: number = 5;
 describe('TypeIconComponent', () => {
   let fixture: ComponentFixture<TypeIconComponent>;
 
-  /** The shapes of a game type, as on the given deck, or else on the chosen one. */
-  async function draw(type: GameType, deck: Deck | null = null): Promise<SVGPathElement[]> {
+  async function draw(type: GameType): Promise<SVGPathElement[]> {
     fixture.componentRef.setInput('type', type);
-    fixture.componentRef.setInput('deck', deck);
     await fixture.whenStable();
 
     return shapes();
@@ -38,11 +35,12 @@ describe('TypeIconComponent', () => {
   }
 
   /** In how many of these pixels those two suits differ that are most alike. */
-  async function smallestDifference(suits: DeckSuits): Promise<number> {
+  async function smallestDifference(deck: string): Promise<number> {
     const outlines: boolean[][] = [];
+    TestBed.inject(Decks).chosen.set(deck);
 
     for (const type of SUITS) {
-      outlines.push(outlineOf(await draw(type, createExampleDeck({ suits }))));
+      outlines.push(outlineOf(await draw(type)));
     }
 
     return Math.min(
@@ -78,17 +76,17 @@ describe('TypeIconComponent', () => {
   });
 
   it.each(SUITS)('should give everything bright in the Swiss %s a dark edge, so that it is not lost on paper', async (type) => {
-    const bright: SVGPathElement[] = (await draw(type, createExampleSwissDeck())).filter(
-      (shape) => ![RED, INK].includes(getComputedStyle(shape).fill),
-    );
+    TestBed.inject(Decks).chosen.set('swiss-hasle');
+
+    const bright: SVGPathElement[] = (await draw(type)).filter((shape) => ![RED, INK].includes(getComputedStyle(shape).fill));
 
     expect(bright.length).toBeGreaterThan(0);
     expect(bright.every((shape) => getComputedStyle(shape).stroke === INK)).toBe(true);
   });
 
   it('should draw Swiss suits that can be told apart without their colours, better than spades from clubs', async () => {
-    const french: number = await smallestDifference('French');
-    const swiss: number = await smallestDifference('Swiss');
+    const french: number = await smallestDifference('french-jass');
+    const swiss: number = await smallestDifference('swiss-hasle');
 
     expect(french).toBeGreaterThan(0);
     expect(swiss).toBeGreaterThan(french);

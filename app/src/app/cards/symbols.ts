@@ -1,7 +1,7 @@
 import { DeckSuits, GameType } from '../api/types';
 
 /** A part of a symbol, on a field of 32 x 32. */
-export interface Shape {
+interface Shape {
   readonly colour: 'ink' | 'red' | 'yellow' | 'green' | 'white';
   readonly path: string;
 }

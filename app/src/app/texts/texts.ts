@@ -5,19 +5,17 @@ const NUMBERS = { '6': '6', '7': '7', '8': '8', '9': '9', '10': '10' };
 const WITHOUT_TRUMP = { Obenabe: 'Obenabe', Undenufe: 'Undenufe' };
 
 /**
- * What suits and cards are called, and what stands in the corner of a card, once for each kind of suits a deck can have. Only `Suits` knows
- * which of them is right, so it alone reads them here; and no text below names one, but has a place for it.
+ * What suits and cards are called, once for each kind of suits a deck can have. Only `Suits` knows which of them is right, so it alone reads
+ * them here; and no text below names one, but has a place for it.
  */
 export const CARD_NAMES = defineTexts({
   French: {
     types: { Hearts: 'Herz', Spades: 'Schaufel', Diamonds: 'Ecke', Clubs: 'Kreuz', ...WITHOUT_TRUMP },
     ranks: { ...NUMBERS, jack: 'Bauer', queen: 'Dame', king: 'König', ace: 'Ass' },
-    corners: { ...NUMBERS, jack: 'B', queen: 'D', king: 'K', ace: 'A' },
   },
   Swiss: {
     types: { Hearts: 'Rosen', Spades: 'Schilten', Diamonds: 'Schellen', Clubs: 'Eicheln', ...WITHOUT_TRUMP },
     ranks: { ...NUMBERS, '10': 'Banner', 'jack': 'Under', 'queen': 'Ober', 'king': 'König', 'ace': 'Ass' },
-    corners: { ...NUMBERS, jack: 'U', queen: 'O', king: 'K', ace: 'A' },
   },
 });
 

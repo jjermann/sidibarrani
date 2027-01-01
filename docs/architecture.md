@@ -282,7 +282,8 @@ A new deck is a new folder and needs no code; the server lists what it finds. `f
 `french-bellot` a free deck of poker cards, `swiss-hasle` the cards of German Switzerland. A folder ending in `.local` stays out of git.
 Everything in `decks/` is served; what the pictures are made from lies in `art/`.
 
-**The app writes number and symbol into the corner of every card.** What is printed there is too small for a phone, whatever the deck.
+**A card is shown as it is printed,** at every size, and nothing lies on it. Tried and left out: number and symbol written by the app, in a corner of
+the card or beside a smaller picture. That hid parts of the figures and made every deck look worse.
 
 **Names and symbols follow the deck,** in the app alone: the server sends `Hearts` and `hearts-queen`, and whoever plays with Swiss cards reads
 "Rosen" and "Rosen Ober" where their partner reads "Herz" and "Herz Dame". `texts.ts` has the names once for each kind of suits (`CARD_NAMES`),

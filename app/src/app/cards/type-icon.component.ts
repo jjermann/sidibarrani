@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
-import { Deck, GameType } from '../api/types';
+import { GameType } from '../api/types';
 import { Suits } from './suits';
 import { CardSymbol } from './symbols';
 
@@ -58,8 +58,6 @@ export class TypeIconComponent {
   private readonly suits: Suits = inject(Suits);
 
   public readonly type: InputSignal<GameType> = input.required<GameType>();
-  /** Another deck than the chosen one. */
-  public readonly deck: InputSignal<Deck | null> = input<Deck | null>(null);
 
-  protected readonly symbol: Signal<CardSymbol> = computed(() => this.suits.of(this.deck()).symbols[this.type()]);
+  protected readonly symbol: Signal<CardSymbol> = computed(() => this.suits.of(null).symbols[this.type()]);
 }

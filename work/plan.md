@@ -5,9 +5,8 @@ and stays in `git log`.
 
 ## First: an app to show (goal of the maintainer: his uncle installs it)
 
-1. **The corners on the cards look bad** to the maintainer; another session works on it.
-2. Then press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone. Before that `site/pictures` has
-   to follow: the copies of the new cards, and the two pictures of the app (`site/app-pictures.mjs`), which show cards and the head of the table.
+Press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone. Before that `site/pictures` has to
+follow: the copies of the new cards, and the two pictures of the app (`site/app-pictures.mjs`), which show cards and the head of the table.
 
 Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; one library and
 one list of commands for both builds (below, "One app"); scripts smuggled in through a name were only looked for in the code, not tried in

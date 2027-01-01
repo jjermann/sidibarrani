@@ -12,11 +12,9 @@ describe('DeckSheetComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  /** What one sees of a deck: the corners of its four cards. */
-  function cornersOf(deck: string): string {
-    const corners = page.getByRole('button', { name: deck }).element().querySelectorAll<HTMLElement>('.corner');
-
-    return [...corners].map((corner) => corner.innerText.trim()).join(' ');
+  /** What one sees of a deck. */
+  function picturesOf(deck: string): (string | null)[] {
+    return [...page.getByRole('button', { name: deck }).element().querySelectorAll('img')].map((picture) => picture.getAttribute('src'));
   }
 
   beforeEach(async () => {
@@ -38,13 +36,15 @@ describe('DeckSheetComponent', () => {
     expect(before).toBe(0);
   });
 
-  it('should show every deck with its own cards, symbols and letters', async () => {
+  it('should show every deck with a number and the three figures of its own', async () => {
+    const cards: string[] = ['spades-10', 'diamonds-king', 'clubs-queen', 'hearts-jack'];
+
     fixture.componentInstance.show();
 
     await expect.element(page.getByRole('button', { name: 'Deutschschweizer Karten' })).toBeVisible();
-    expect(cornersOf('Französische Jasskarten')).toBe('10 K D B');
-    expect(cornersOf('Pokerkarten')).toBe('10 K D B');
-    expect(cornersOf('Deutschschweizer Karten')).toBe('10 K O U');
+    expect(picturesOf('Französische Jasskarten')).toEqual(cards.map((card) => `decks/french-jass/${card}.webp`));
+    expect(picturesOf('Pokerkarten')).toEqual(cards.map((card) => `decks/french-bellot/${card}.webp`));
+    expect(picturesOf('Deutschschweizer Karten')).toEqual(cards.map((card) => `decks/swiss-hasle/${card}.webp`));
   });
 
   it('should take the touched deck at once and stay open, until it is closed', async () => {
