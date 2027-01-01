@@ -17,7 +17,8 @@ itself shows the logs of server and app.
 ## Check it
 
 `./check.sh` builds and tests everything, as GitHub does for every push. `./check.sh --e2e` also plays whole games against the site as it runs in
-operation; that needs Docker, and once `npx playwright install chromium webkit` in `app/`.
+operation, and `./check.sh --phone` builds the version for the phone and plays that; both need Docker, and once
+`npx playwright install chromium webkit` in `app/`.
 
 ## Read about it
 

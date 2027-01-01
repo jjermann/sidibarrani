@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
-# Everything CI checks: ./check.sh, and with --e2e also the end-to-end tests against the site as it runs in operation.
-# These play the version for the phone too, if it is there: docker build -f Dockerfile.offline --output artifacts/phone .
+# Everything CI checks, in two parts that run beside each other there:
+#   ./check.sh          C# and app; with --e2e also whole games against the site as it runs in operation
+#   ./check.sh --phone  the version for the phone: builds it into artifacts/phone and plays it
 set -euo pipefail
 cd "$(dirname "$0")"
+
+if [ "${1:-}" = "--phone" ]; then
+  echo "== The version for the phone"
+  # Whoever still has the version that was published first has to get this one. Its files stand on the branch gh-pages.
+  git fetch --quiet origin gh-pages
+  mkdir -p artifacts/first-version
+  git archive FETCH_HEAD:app | tar x -C artifacts/first-version
+  rm -rf artifacts/phone
+  docker build --quiet -f Dockerfile.offline --output artifacts/phone .
+  (cd app && npm run --silent e2e -- offline)
+  echo "all good"
+  exit
+fi
 
 echo "== C#: build and tests"
 dotnet build SidiBarrani.slnx --nologo -v q
@@ -30,7 +44,7 @@ if [ "${1:-}" = "--e2e" ]; then
   trap 'docker compose down --volumes' EXIT
   docker compose up --detach
   timeout 30 bash -c 'until curl --silent --insecure --fail "https://localhost:$HTTPS_PORT/health"; do sleep 0.2; done'
-  (cd app && E2E_BASE_URL="https://localhost:$HTTPS_PORT" npm run --silent e2e)
+  (cd app && E2E_BASE_URL="https://localhost:$HTTPS_PORT" npm run --silent e2e -- play)
 fi
 
 echo "all good"

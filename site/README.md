@@ -24,8 +24,8 @@ not be passed on. To try it, serve the folder with any file server; over `http:/
 ## How an update arrives
 
 The next version goes to the same address, all of its files at once. Whoever has the app gets it without doing anything, see "Alone on the device" in
-[docs/architecture.md](../docs/architecture.md); what must stay the same for that is there too. So nothing goes out that has not passed
-`./check.sh --e2e` with the app in `artifacts/phone`: what is on a phone cannot be taken back.
+[docs/architecture.md](../docs/architecture.md); what must stay the same for that is there too. So nothing goes out but
+the files that CI has built and played for that commit (`./check.sh --phone`): what is on a phone cannot be taken back.
 
 ## Origin
 
