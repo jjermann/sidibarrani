@@ -73,6 +73,8 @@ const isNextVersionStored = (page: Page): Promise<boolean> =>
   page.evaluate(async () => (await navigator.serviceWorker.ready).waiting !== null);
 const nextScript = (page: Page): Locator => page.locator(`script[src="${NEXT_SCRIPT}"]`);
 const update = (page: Page): Locator => page.getByRole('button', { name: TEXTS.offline.update });
+/** The head of the table without the target: on a phone that makes room for a Sidi, which the first version did not do yet. */
+const headOf = async (table: TablePage): Promise<string> => (await table.head.innerText()).replace(/Ziel\s+\d+\s+/, '');
 
 test('a game alone goes on without internet where it was left', async ({ anna, files }) => {
   await arrived(anna.page);
@@ -228,7 +230,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     const table: TablePage = await TablePage.of(page);
     await table.playUntil(table.lastTrick, 'bid');
     const cards: string[] = await table.cards();
-    const head: string = await table.head.innerText();
+    const head: string = await headOf(table);
 
     files.folder = BUILT;
     await comeIntoView(page);
@@ -239,7 +241,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     const start: StartPage = new StartPage(page);
     await start.aloneAgain.click(A_WHILE);
     await expect.poll(() => table.cards(), A_WHILE).toEqual(cards);
-    expect(await table.head.innerText()).toBe(head);
+    expect(await headOf(table)).toBe(head);
     await table.playUntil(table.handOf(cards.length - 1));
     await table.goHome();
     await page.getByText(TEXTS.settings.title).click();

@@ -12,29 +12,33 @@
 
 // How it stands on the left, what is played on the right: two things that are never mixed up.
 .head {
+  --gap: 14px;
+
   grid-area: head;
   display: flex;
-  gap: 14px;
+  gap: var(--gap);
   align-items: center;
   min-height: 56px;
-  padding: calc(4px + env(safe-area-inset-top)) 4px 4px 14px;
+  padding: calc(4px + env(safe-area-inset-top)) 4px 4px var(--gap);
   background: rgb(0 0 0 / 22%);
   font-variant-numeric: tabular-nums;
 
   &__contract {
     flex: 1;
-    padding-left: 14px;
+    padding-left: var(--gap);
     border-left: 1px solid var(--line);
   }
 
+  // Where it meets the stamp of a doubled bid, it lies on top: what is turned, as the stamp is, would otherwise cover it.
   &__menu {
+    position: relative;
     margin-left: auto;
   }
 }
 
 .board {
   display: flex;
-  gap: 14px;
+  gap: var(--gap);
 
   &__cell {
     display: grid;
@@ -54,6 +58,17 @@
   &__name {
     color: var(--on-felt-soft);
     font-size: 0.8rem;
+  }
+}
+
+// A phone has no room for both: as long as the round is doubled, the target gives its place to the stamp, and the rest moves together.
+@media (width < 520px) {
+  .head--doubled {
+    --gap: 8px;
+
+    .board__cell--target {
+      display: none;
+    }
   }
 }
 

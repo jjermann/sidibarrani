@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page, userEvent } from 'vitest/browser';
 import { Title } from '@angular/platform-browser';
-import { RoomScreen, TableScreen } from '../api/types';
+import { Bid, ContractScreen, RoomScreen, TableScreen, UsAndThem } from '../api/types';
 import { Sounds } from '../shared/sounds';
 import {
   createExampleBid,
@@ -14,7 +14,7 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { press, useScreen } from '../testing/page';
+import { press, reachableWidth, useScreen } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { GameTableComponent } from './game-table.component';
 
@@ -171,6 +171,31 @@ describe('GameTableComponent', () => {
 
       await expect.element(page.getByRole('banner')).toMatchTextContent('Sidi ×2');
       expect(announced()).toBe('');
+    });
+
+    it('should give the room of the target to its stamp on a phone', async () => {
+      const contract: ContractScreen = createExampleContract({ bid: createExampleBid({ points: 500 }) });
+      const score: UsAndThem = { us: 185, them: 172 };
+      await show(createExamplePlay({ score, contract }));
+      await useScreen(390, 844);
+      await expect.element(page.getByText('Ziel', { exact: true })).toBeVisible();
+
+      await show(createExamplePlay({ score, contract: { ...contract, doubled: 'Sidi', doubledBy: 'Right' } }));
+
+      const stamp: DOMRect = page.getByText('Sidi ×2').first().element().getBoundingClientRect();
+      const menu: DOMRect = page.getByRole('button', { name: 'Menü' }).element().getBoundingClientRect();
+      expect(stamp.right).toBeLessThanOrEqual(menu.left);
+      await expect.element(page.getByText('Ziel', { exact: true })).not.toBeVisible();
+    });
+
+    it('should leave the menu to the finger on the smallest phone, however long the bid', async () => {
+      const bid: Bid = createExampleBid({ points: 500 });
+      const contract: ContractScreen = createExampleContract({ bid, doubled: 'SidiAndBarrani', doubledBy: 'Right' });
+      await show(createExamplePlay({ score: { us: 185, them: 172 }, contract }));
+
+      await useScreen(320, 568);
+
+      expect(reachableWidth(page.getByRole('button', { name: 'Menü' }).element())).toBe(48);
     });
   });
 

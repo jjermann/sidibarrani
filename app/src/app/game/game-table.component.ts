@@ -90,6 +90,7 @@ export class GameTableComponent {
   /** What has just happened, for somebody who does not see the table. With another deck it would be in the wrong words, and goes. */
   protected readonly spoken: WritableSignal<string> = linkedSignal({ source: this.suits.names, computation: () => '' });
   protected readonly hasDoubling: Signal<boolean> = computed(() => this.room().rules.doubling !== 'None');
+  protected readonly isDoubled: Signal<boolean> = computed(() => (this.table().contract?.doubled ?? 'None') !== 'None');
   protected readonly isBidding: Signal<boolean> = computed(() => !['PlayCard', 'None'].includes(this.table().question));
   protected readonly canPlay: Signal<boolean> = computed(() => this.table().isMyTurn && this.table().question === 'PlayCard');
   protected readonly names: Signal<Record<Place, string>> = computed(() => ({

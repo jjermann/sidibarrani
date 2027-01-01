@@ -3,7 +3,7 @@ import { ContractScreen } from '../api/types';
 import { TEXTS } from '../texts/texts';
 import { BidChipComponent } from './bid-chip.component';
 
-/** What counts at the moment, always in the same place: who bids or plays, what, and whether it is doubled. */
+/** What counts at the moment: who bids or plays, what, and whether it is doubled. */
 @Component({
   selector: 'app-contract',
   imports: [BidChipComponent],
