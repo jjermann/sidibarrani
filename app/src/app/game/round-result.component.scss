@@ -3,153 +3,57 @@
   z-index: 10;
   inset: 0;
   display: grid;
-  align-items: end;
-  background: rgb(0 0 0 / 35%);
+  place-items: center;
+  background: rgb(0 0 0 / 50%);
   animation: appear 0.25s;
 }
 
-.sheet {
-  display: grid;
-  gap: 14px;
-  width: min(100%, 520px);
-  max-height: 100dvh;
-  margin: 0 auto;
-  padding: 20px 20px calc(18px + env(safe-area-inset-bottom));
-  border-radius: 22px 22px 0 0;
-  background: var(--paper);
-  color: var(--ink);
-  overflow-y: auto;
-
-  &:focus {
-    outline: none;
-  }
-
-  &__subtitle {
-    color: #5a635e;
-  }
-}
-
-// On paper the chip and the buttons need an edge of their own.
-app-bid-text {
-  --paper: #fff;
-}
-
-.actions {
+.wishes {
   display: grid;
   gap: 8px;
-
-  button:not(.primary, .link) {
-    border-color: rgb(0 0 0 / 18%);
-    background: #fff;
-  }
 }
 
 // What a touch brings about stands on the button.
-.wish {
-  padding-block: 10px;
-
-  &__hint {
-    display: block;
-    font-weight: 400;
-    font-size: 0.9rem;
-  }
+.hint {
+  display: block;
+  font-weight: 400;
 }
 
-// What is rarely wanted after a game.
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+button:has(.hint) {
+  padding-block: 8px;
 }
 
-.link {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: #5a635e;
-}
-
-.news {
-  padding: 8px 12px;
-  border-left: 4px solid var(--gold);
-  background: rgb(0 0 0 / 5%);
-}
-
-// The end of a game: first how it stands, large, then how the last round came about, small.
-.sheet--over {
-  h2 {
-    font-size: 2rem;
-    text-align: center;
-  }
-
-  .sheet__subtitle {
-    text-align: center;
-  }
-
-  table {
-    color: #5a635e;
-    font-size: 0.85rem;
-  }
-
-  td,
-  th {
-    padding-block: 2px;
-  }
-}
-
+// The end of a game: first how it stands, large, then how the last round came about.
 .final {
   display: grid;
   grid-template-columns: 1fr auto auto 1fr;
-  gap: 4px 14px;
+  gap: 8px min(12px, 2.5vw);
   align-items: center;
-  margin: 10px 0 4px;
   font-variant-numeric: tabular-nums;
 
   strong {
-    padding: 4px 16px;
-    border-radius: 12px;
-    background: rgb(0 0 0 / 7%);
-    font-size: 2rem;
+    min-width: min(92px, 22vw);
+    padding: 2px min(12px, 2vw);
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+    font-size: min(2rem, 8vw);
     line-height: 1.3;
+    text-align: center;
   }
 
   span:first-child {
     text-align: right;
   }
 
-  &--won strong:first-of-type,
-  &:not(&--won) strong:last-of-type {
-    background: var(--gold);
-  }
-}
-
-// A phone on its side: what happened and the buttons on the left, how it was counted on the right.
-@media (height < 520px) and (orientation: landscape) {
-  .sheet {
-    grid-template-columns: 1fr 1.3fr;
-    gap: 6px 28px;
-    align-items: start;
-    width: min(100%, 780px);
-    padding-block: 12px;
+  .final__winner {
+    border-color: var(--gold);
   }
 
-  .actions {
-    align-self: end;
-
-    button {
-      min-height: 42px;
-      padding: 0 8px;
-    }
-  }
-
-  table {
-    grid-area: 1 / 2 / 3 / 3;
-  }
-
-  th,
-  td {
-    padding-block: 1px;
+  &__target {
+    grid-column: 1 / -1;
+    text-align: center;
   }
 }
 
@@ -161,27 +65,40 @@ table {
 
 th,
 td {
-  padding: 5px 4px;
+  padding: 4px 0 4px 12px;
   text-align: right;
 }
 
-.caption,
-th[scope='row'] {
+th:first-child {
+  padding-left: 0;
   font-weight: 400;
   text-align: left;
 }
 
-.caption {
-  font-weight: 700;
-}
-
 .written {
   border-top: 2px solid currentcolor;
-  font-size: 1.15em;
 
-  th[scope='row'],
+  th:first-child,
   td {
     font-weight: 700;
+  }
+}
+
+// A phone on its side: what happened and the buttons on the left, how it was counted on the right.
+@media (height < 520px) and (orientation: landscape) {
+  .window {
+    grid-template-columns: 1fr 1.2fr;
+    gap: 8px 24px;
+    align-items: start;
+    width: min(100vw - 24px, 760px);
+  }
+
+  .box__title {
+    grid-column: 1 / -1;
+  }
+
+  table {
+    grid-area: 2 / 2 / 4 / 3;
   }
 }
 

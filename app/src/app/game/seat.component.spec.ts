@@ -54,13 +54,32 @@ describe('SeatComponent', () => {
 
   it('should keep its height and with it the place of the name when something is said', async () => {
     const height = (): number => (fixture.nativeElement as HTMLElement).getBoundingClientRect().height;
-    await show({});
+    await show({ playsFirst: true });
     const before: number = height();
 
-    await show({ lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid(), playsFirst: true });
+    await show({ playsFirst: true, lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid() });
     await Promise.all(document.getAnimations().map((animation: Animation) => animation.finished));
 
     expect(height()).toBe(before);
+  });
+
+  it('should leave a bid at its place when somebody else leads from now on, as by some rules whoever bids more', async () => {
+    const top = (): number => page.getByRole('img', { name: '60 Kreuz' }).element().getBoundingClientRect().top;
+    const bid: Partial<SeatScreen> = { lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid({ points: 60, type: 'Clubs' }) };
+    await show({ ...bid, playsFirst: true });
+    await Promise.all(document.getAnimations().map((animation: Animation) => animation.finished));
+    const before: number = top();
+
+    await show({ ...bid, playsFirst: false });
+
+    expect(text()).toBe('Trudi KI 60');
+    expect(top()).toBe(before);
+  });
+
+  it('should say right below the name who leads, and only then what was bid', async () => {
+    await show({ playsFirst: true, lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid({ points: 60 }) });
+
+    expect(text()).toBe('Trudi KI spielt aus 60');
   });
 
   it('should call the own seat by "Du" and say that it leads', async () => {

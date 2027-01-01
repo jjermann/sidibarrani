@@ -36,16 +36,14 @@
       />
     }
     @if (lastTrick().length > 0) {
-      <button type="button" class="pile quiet" popovertarget="last-trick">
+      <button type="button" class="pile" popovertarget="last-trick">
         <app-playing-card class="pile__card" aria-hidden="true" />
         {{ texts.table.lastTrick }}
       </button>
-      <div id="last-trick" class="lastTrick" popover (beforetoggle)="keepLastTrick($event)" (toggle)="cover($event)">
-        <h2>{{ texts.table.lastTrick }}</h2>
-        <app-trick [cards]="lastTrick()" [names]="names()" />
-        <button type="button" class="lastTrick__close" popovertarget="last-trick" popovertargetaction="hide">
-          {{ texts.common.close }}
-        </button>
+      <div id="last-trick" class="window lastTrick" popover (beforetoggle)="keepLastTrick($event)" (toggle)="cover($event)">
+        <h2 class="box__title">{{ texts.table.lastTrick }}</h2>
+        <div class="lastTrick__cards"><app-trick [cards]="lastTrick()" [names]="names()" /></div>
+        <button type="button" popovertarget="last-trick" popovertargetaction="hide">{{ texts.common.close }}</button>
       </div>
     }
   </main>

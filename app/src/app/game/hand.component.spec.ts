@@ -54,6 +54,24 @@ describe('HandComponent', () => {
     expect(reachableWidth(page.getByRole('button').elements()[place]!)).toBeGreaterThanOrEqual(FINGER_PX);
   });
 
+  it('should put down and darken what may not be played, and only as long as that says something', async () => {
+    const looks = (): string[] =>
+      page
+        .getByRole('button')
+        .elements()
+        .map((card: Element) => `${getComputedStyle(card).transform} ${getComputedStyle(card.firstElementChild!).filter}`);
+    const [open, blocked] = ['none none', 'matrix(1, 0, 0, 1, 0, 10) brightness(0.45)'];
+
+    await show([createExampleHandCard('hearts-6', 0), createExampleHandCard('spades-ace', null)]);
+    await expect.poll(looks).toEqual([open, blocked]);
+    await show([createExampleHandCard('hearts-6', 0), createExampleHandCard('spades-ace', 1)]);
+    await expect.poll(looks).toEqual([open, open]);
+    fixture.componentRef.setInput('isMyTurn', false);
+    await show([createExampleHandCard('hearts-6', null), createExampleHandCard('spades-ace', null)]);
+
+    await expect.poll(looks).toEqual([open, open]);
+  });
+
   it('should play a card only with the second tap of a finger', async () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
     await show([createExampleHandCard('hearts-6', 0), createExampleHandCard('spades-ace', 17)]);

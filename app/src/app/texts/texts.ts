@@ -25,6 +25,7 @@ export const TEXTS = defineTexts({
     appName: 'Sidi Barrani',
     ai: 'KI',
     toStart: 'Zur Startseite',
+    back: 'Zurück',
     /** As long as the tables need to start. */
     soon: 'Gleich geht es los …',
     close: 'Schliessen',
@@ -75,6 +76,7 @@ export const TEXTS = defineTexts({
     enterCode: 'Code eingeben',
     code: 'Code vom Tisch',
     codePlaceholder: 'sechs Zeichen',
+    codeHint: 'Mit dem letzten Zeichen öffnet sich der Tisch.',
     codeUnknown: 'Diesen Tisch gibt es nicht.',
     openTables: 'Offene Tische',
     freeSeats: '{count} frei',
@@ -85,13 +87,11 @@ export const TEXTS = defineTexts({
   },
   settings: {
     title: 'Einstellungen',
-    hint: 'Name, Ton, Kartenbild, Regeln, KI',
-    hintAlone: 'Ton, Kartenbild, Regeln, KI',
     forAll: 'Für alle am Tisch',
     forMe: 'Nur für dich',
     sounds: 'Ton',
     deck: 'Kartenbild',
-    newGames: 'So beginnt jedes neue Spiel:',
+    newGames: 'So beginnt jedes neue Spiel',
   },
   setup: {
     friends: 'Mit Freunden',
@@ -121,14 +121,14 @@ export const TEXTS = defineTexts({
     free: 'frei',
     remove: '{name} vom Tisch nehmen',
     level: 'Stärke der KI',
-    levelHere: 'Stärke der KI auf diesem Platz',
+    levelAt: { Me: 'KI auf deinem Platz', Right: 'KI rechts', Partner: 'KI gegenüber', Left: 'KI links' },
     levelsDiffer: 'Verschieden',
     teams: 'Wer sich gegenübersitzt, spielt zusammen.',
     freeSeats: 'Auf freien Plätzen spielt eine KI.',
     startWithAi: 'Mit {count} KI starten',
     ready: 'Bereit',
     notReady: 'Doch nicht bereit',
-    seatFirst: 'Wähle zuerst einen Platz.',
+    seatFirst: 'Wähle einen Platz.',
     joinRunning: 'Das Spiel läuft. Setz dich dazu: Ab der nächsten Runde spielst du mit.',
     fromNextRound: 'Die Runde läuft noch, eine KI spielt sie für dich fertig. Ab der nächsten bist du dabei.',
     nextRound: 'Die Runde ist fertig. Bereit für die nächste?',
@@ -144,7 +144,6 @@ export const TEXTS = defineTexts({
   levels: { Beginner: 'Anfänger', Good: 'Gut', Strong: 'Stark' },
   rules: {
     title: 'Regeln',
-    titleWithName: 'Regeln: {preset}',
     presets: { House: 'Hausregeln', Published: 'Offiziell', Custom: 'Eigene' },
     meanings: {
       House: 'Gezählt wird in Zehnern, mit Sidi und Barrani.',
@@ -223,7 +222,6 @@ export const TEXTS = defineTexts({
     speeds: { Slow: 'gemütlich', Normal: 'normal', Fast: 'schnell' },
     clearByHand: 'Stiche von Hand wegräumen',
     countAlong: 'Zählhilfe',
-    countAlongHint: 'Zählt Kartenpunkte und Trümpfe mit.',
   },
   table: {
     target: 'Ziel',

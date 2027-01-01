@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { ContractScreen, ResultScreen } from '../api/types';
 import { createExampleContract, createExampleResult } from '../testing/example-factories';
-import { press } from '../testing/page';
+import { press, useScreen } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { RoundResultComponent } from './round-result.component';
 
@@ -105,6 +105,16 @@ describe('RoundResultComponent', () => {
     expect(rows().at(-1)).toBe('Geschrieben | 7 | 18');
   });
 
+  it.each([280, 320])('should have the whole score in sight on a phone of %i pixels', async (width) => {
+    fixture.componentRef.setInput('score', { us: 1085, them: 2507 });
+    await show(createExampleResult({ hasWon: false }));
+
+    await useScreen(width, 568);
+
+    const sheet: Element = page.getByRole('dialog').element();
+    expect(sheet.scrollWidth).toBe(sheet.clientWidth);
+  });
+
   it('should have one thing that is wanted most at the end of a game, and say what it does', async () => {
     const wishes: string[] = [];
     const { goOn, leave, toSetup } = fixture.componentInstance;
@@ -114,7 +124,7 @@ describe('RoundResultComponent', () => {
     await show(createExampleResult({ hasWon: true }));
 
     await press(page.getByRole('button', { name: 'Nochmals spielen Gleicher Tisch, gleiche Regeln' }));
-    await press(page.getByRole('button', { name: 'Zur Startseite Dein Platz wird frei' }));
+    await press(page.getByRole('button', { name: 'Tisch verlassen Dein Platz wird frei' }));
     await press(page.getByRole('button', { name: 'Regeln und Plätze ändern' }));
 
     expect(wishes).toEqual(['again', 'leave', 'setup']);

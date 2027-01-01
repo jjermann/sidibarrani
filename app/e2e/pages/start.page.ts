@@ -22,9 +22,14 @@ export class StartPage {
     await this.page.goto('./');
   }
 
+  public async openSettings(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXTS.settings.title }).click();
+  }
+
   public async chooseDeck(name: string): Promise<void> {
     await this.openSettings();
     await takeDeck(this.page, name);
+    await this.comeBack();
   }
 
   /** From now on the shortest game there is, against AIs that make it easy. */
@@ -32,6 +37,7 @@ export class StartPage {
     await this.openSettings();
     await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
     await chooseRule(this.page, 'target', '500');
+    await this.comeBack();
   }
 
   /** Straight into the cards. */
@@ -59,7 +65,7 @@ export class StartPage {
 
   /** As if somebody had read the code out. */
   public async enterCode(code: string): Promise<SetupPage> {
-    await this.page.getByText(TEXTS.start.enterCode).click();
+    await this.page.getByRole('button', { name: TEXTS.start.enterCode }).click();
     await this.page.getByLabel(TEXTS.start.code).fill(code);
 
     return SetupPage.of(this.page);
@@ -70,9 +76,7 @@ export class StartPage {
     return this.page.getByRole('button', { name });
   }
 
-  private async openSettings(): Promise<void> {
-    if (!(await this.page.getByRole('button', { name: TEXTS.settings.deck }).isVisible())) {
-      await this.page.getByText(TEXTS.settings.title).click();
-    }
+  private async comeBack(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXTS.common.toStart }).click();
   }
 }

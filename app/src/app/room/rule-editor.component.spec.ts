@@ -27,7 +27,7 @@ describe('RuleEditorComponent', () => {
   });
 
   async function openSettings(): Promise<void> {
-    await press(page.getByText('Regeln anpassen'));
+    await press(page.getByRole('button', { name: 'Regeln anpassen' }));
   }
 
   it('should take a whole preset with one touch', async () => {
@@ -75,18 +75,18 @@ describe('RuleEditorComponent', () => {
     await expect.element(page.getByText('Schritte beim Bieten')).not.toBeVisible();
   });
 
-  it('should unfold the settings for somebody who has no own rules yet', async () => {
+  it('should open the settings for somebody who has no own rules yet', async () => {
     await press(page.getByRole('button', { name: 'Eigene' }));
 
     await expect.element(page.getByText('Schritte beim Bieten')).toBeVisible();
     expect(changes).toEqual([]);
   });
 
-  it('should fold the settings in again, also after the button has unfolded them', async () => {
+  it('should lead back from the settings, and open them again with the same button', async () => {
     await press(page.getByRole('button', { name: 'Eigene' }));
     await expect.element(page.getByText('Schritte beim Bieten')).toBeVisible();
 
-    await press(page.getByText('Regeln anpassen'));
+    await press(page.getByRole('button', { name: 'Zurück' }));
     await expect.element(page.getByText('Schritte beim Bieten')).not.toBeVisible();
     await press(page.getByRole('button', { name: 'Eigene' }));
 
@@ -133,13 +133,12 @@ describe('RuleEditorComponent', () => {
   it('should only name the rules to somebody who cannot change them', async () => {
     fixture.componentRef.setInput('isEditable', false);
 
-    await press(page.getByText('Alle Regeln ansehen'));
+    await expect.element(page.getByText('Hausregeln')).toBeVisible();
+    await press(page.getByRole('button', { name: 'Alle Regeln ansehen' }));
 
-    await expect.element(page.getByRole('heading', { name: 'Regeln: Hausregeln' })).toBeVisible();
-    await expect
-      .element(page.getByRole('group', { name: 'Bieten' }))
-      .toMatchTextContent(/Schritte beim Bieten\s*10\s*Obenabe und Undenufe\s*ja/);
-    await expect.element(page.getByRole('group', { name: 'Zählen' })).toMatchTextContent(/Schreiben\s*in Zehnern, gerundet/);
+    const rules: Locator = page.getByRole('dialog', { name: 'Alle Regeln ansehen' });
+    await expect.element(rules).toMatchTextContent(/Bieten\s*Schritte beim Bieten\s*10\s*Obenabe und Undenufe\s*ja/);
+    await expect.element(rules).toMatchTextContent(/Zählen\s*Schreiben\s*in Zehnern, gerundet/);
     expect(page.getByRole('combobox').elements()).toEqual([]);
   });
 });

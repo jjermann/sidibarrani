@@ -1,26 +1,11 @@
+// In the middle of what is above the own hand, and that stays bright: one wants to see how it changes.
 :host {
-  // In the middle of what is above the own hand.
   bottom: calc(var(--card-width) * 1.5625 + 32px + env(safe-area-inset-bottom));
-  gap: 10px;
-  width: min(94vw, 380px);
   max-height: calc(100dvh - var(--card-width) * 1.5625 - 48px);
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--felt);
-  color: inherit;
-  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
-  overflow-y: auto;
-  outline: none;
-}
 
-// Only while it is open: a display of its own would show it always.
-:host(:popover-open) {
-  display: grid;
-}
-
-h2 {
-  font-size: 1.2rem;
+  &::backdrop {
+    background: none;
+  }
 }
 
 .deck {
@@ -28,18 +13,12 @@ h2 {
   gap: 12px;
   align-items: center;
   padding: 8px;
-  border-width: 2px;
-  background: rgb(0 0 0 / 22%);
   font-weight: 400;
   text-align: left;
 
-  &[aria-pressed='true'] {
-    border-color: var(--gold);
-  }
-
   // As in a hand, where each card covers half of the one before; what is below tells nothing more.
   &__cards {
-    --card-width: min(18.5vw, 72px);
+    --card-width: min(17vw, 66px);
 
     display: flex;
     flex: none;

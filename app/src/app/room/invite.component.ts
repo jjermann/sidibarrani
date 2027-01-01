@@ -18,18 +18,18 @@ const EDGE: number = 4;
   selector: 'app-invite',
   template: `
     <button type="button" class="open" [class.primary]="isMain()" popovertarget="invite">{{ texts.setup.invite }}</button>
-    <div id="invite" class="sheet" popover>
-      <h2>{{ texts.setup.invite }}</h2>
-      <p>{{ texts.setup.inviteHint }}</p>
+    <div id="invite" class="window" popover>
+      <h2 class="box__title">{{ texts.setup.invite }}</h2>
+      <p class="soft">{{ texts.setup.inviteHint }}</p>
       @if (dark(); as path) {
         <svg class="picture" role="img" [attr.aria-label]="texts.setup.qrCode" [attr.viewBox]="frame()"><path [attr.d]="path" /></svg>
       }
       <output class="code" [attr.aria-label]="texts.setup.code">{{ code() }}</output>
       <output class="link" [attr.aria-label]="texts.setup.link">{{ link }}</output>
       @if (isOnlyHere) {
-        <p class="warning">{{ onlyHere }}</p>
+        <p>{{ onlyHere }}</p>
       }
-      <div class="actions">
+      <div class="buttons">
         @if (canCopy) {
           <button type="button" [class.primary]="!canSend" (click)="copy()">{{ texts.setup.copy }}</button>
         }
@@ -37,12 +37,12 @@ const EDGE: number = 4;
           <button type="button" class="primary" (click)="send()">{{ texts.setup.send }}</button>
         }
       </div>
-      <div>
-        <label class="option">
-          <span>{{ texts.setup.listed }}</span>
-          <input type="checkbox" role="switch" aria-describedby="listed-hint" [checked]="isListed()" (change)="toggleListed()" />
-        </label>
-        <p id="listed-hint">{{ texts.setup.listedHint }}</p>
+      <div class="option">
+        <div>
+          <label for="listed">{{ texts.setup.listed }}</label>
+          <p id="listed-hint" class="soft">{{ texts.setup.listedHint }}</p>
+        </div>
+        <input id="listed" type="checkbox" role="switch" aria-describedby="listed-hint" [checked]="isListed()" (change)="toggleListed()" />
       </div>
       <button type="button" popovertarget="invite" popovertargetaction="hide">{{ texts.common.close }}</button>
     </div>

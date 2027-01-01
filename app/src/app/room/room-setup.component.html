@@ -1,91 +1,89 @@
-<main class="setup">
-  <header class="setup__header">
-    @if (room().isSeated) {
-      <button type="button" class="setup__back quiet" [attr.aria-label]="texts.common.toStart" (click)="home.emit()">‹</button>
-    }
-    <h1>{{ title() }}</h1>
-  </header>
+<main class="page">
+  <app-page-head [title]="title()" [backTo]="texts.common.toStart" (back)="home.emit()" />
 
   @if (!room().isSeated) {
-    <app-name-field />
+    <section class="box"><app-name-field /></section>
+  }
+  @if (!hasBar()) {
+    <p class="words" role="status">{{ status() }}</p>
   }
 
-  <section>
-    <div class="seats">
-      @for (row of seats(); track row.seat) {
-        <article class="seatCard seatCard--{{ places[row.place] }}" [class.seatCard--mine]="row.isMe" [class.seatCard--open]="row.isOpen">
-          <div class="seatCard__title">
-            <strong class="seatCard__name">{{ row.title }}</strong>
+  <section class="seats">
+    @for (row of seats(); track row.seat) {
+      <article class="seat seat--{{ places[row.place] }}">
+        @if (!row.isOpen || !row.isOffered) {
+          <div class="person" [class.person--free]="row.isOpen">
+            <span class="person__name">{{ row.title }}</span>
             @if (row.hint) {
-              <span class="seatCard__hint">{{ row.hint }}</span>
+              <span class="person__note">{{ row.hint }}</span>
             }
             @if (row.isReady) {
-              <span class="seatCard__ready" role="img" [attr.aria-label]="texts.setup.isReady">✓</span>
+              <span role="img" [attr.aria-label]="texts.setup.isReady">✓</span>
+            }
+            @if (row.canClear) {
+              <button type="button" class="icon seat__remove" [attr.aria-label]="row.removeLabel" (click)="clear(row.seat)">✕</button>
             }
           </div>
-          @if (row.canSit && (isChangingSeat() || !room().isSeated)) {
-            <button type="button" (click)="sit(row.seat)">{{ row.isLeftByMe ? texts.setup.goOn : texts.setup.sitHere }}</button>
-          }
-          @if (row.canStandIn) {
-            <button type="button" (click)="standIn(row.seat)">{{ texts.table.standIn }}</button>
-          }
-          @if (row.isFree && room().canSetUp && level() === null) {
-            <select [attr.aria-label]="texts.setup.levelHere" (change)="chooseLevelOfOne($event, row)">
-              @for (option of levels; track option) {
-                <option [value]="option" [selected]="option === row.level">{{ texts.levels[option] }}</option>
-              }
-            </select>
-          }
-          @if (row.canClear) {
-            <button type="button" class="seatCard__remove quiet" [attr.aria-label]="row.removeLabel" (click)="clear(row.seat)">×</button>
-          }
-        </article>
-      }
-    </div>
-    <div class="setup__hints">
-      <p>{{ texts.setup.teams }}</p>
-      @if (room().canInvite && freeSeats().length > 0) {
-        <p>{{ texts.setup.freeSeats }}</p>
-      }
-    </div>
+        }
+        @if (row.isOffered) {
+          <button type="button" (click)="sit(row.seat)">{{ row.isLeftByMe ? texts.setup.goOn : texts.setup.sitHere }}</button>
+        }
+        @if (row.canStandIn) {
+          <button type="button" (click)="standIn(row.seat)">{{ texts.table.standIn }}</button>
+        }
+      </article>
+    }
+  </section>
+  <p class="words soft">
+    {{ texts.setup.teams }}
+    @if (room().canInvite && freeSeats().length > 0) {
+      {{ texts.setup.freeSeats }}
+    }
+  </p>
+  <div class="buttons">
+    @if (room().canInvite) {
+      <app-invite [code]="room().code" [isListed]="room().isListed" [isMain]="isInvitingFirst()" />
+    }
     @if (canChangeSeat()) {
-      <button type="button" class="setup__change quiet" (click)="toggleChangingSeat()">
+      <button type="button" (click)="toggleChangingSeat()">
         {{ isChangingSeat() ? texts.setup.keepSeat : texts.setup.changeSeat }}
       </button>
     }
+  </div>
+
+  <section class="box">
+    <h2 class="box__title">{{ room().canSetUp ? texts.settings.forAll : texts.rules.title }}</h2>
+    @if (room().canSetUp && freeSeats().length > 0) {
+      <app-choice [label]="texts.setup.level" [choices]="levels" [chosen]="level() ?? ''" (picked)="chooseLevelOfAll($event)" />
+      @if (level() === null) {
+        @for (seat of freeSeats(); track seat.seat) {
+          <app-choice
+            [label]="texts.setup.levelAt[seat.place]"
+            [choices]="levelsOfOne"
+            [chosen]="seat.level"
+            (picked)="chooseLevelOfOne($event, seat)"
+          />
+        }
+      }
+    }
+    <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="room().canSetUp" (changed)="changeRules($event)" />
+    @if (!room().isSeated) {
+      <app-sub-page [title]="texts.rules.help.title"><app-rule-help [rules]="room().rules" /></app-sub-page>
+    }
   </section>
 
-  @if (room().canInvite) {
-    <app-invite [code]="room().code" [isListed]="room().isListed" [isMain]="isInvitingFirst()" />
-  }
-
-  @if (room().canSetUp && freeSeats().length > 0) {
-    <label class="option">
-      <span>{{ texts.setup.level }}</span>
-      <select (change)="chooseLevelOfAll($event)">
-        @for (option of levels; track option) {
-          <option [value]="option" [selected]="option === level()">{{ texts.levels[option] }}</option>
-        }
-        <option value="" [selected]="level() === null">{{ texts.setup.levelsDiffer }}</option>
-      </select>
-    </label>
-  }
-
-  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="room().canSetUp" (changed)="changeRules($event)" />
-
-  @if (!room().isSeated) {
-    <app-rule-help [rules]="room().rules" />
-    <button type="button" class="quiet" (click)="home.emit()">{{ texts.common.toStart }}</button>
-  } @else {
-    <button type="button" class="quiet" (click)="leave.emit()">{{ texts.setup.leave }}</button>
+  @if (room().isSeated) {
+    <button type="button" class="danger" (click)="leave.emit()">{{ texts.setup.leave }}</button>
   }
 </main>
 
-<footer class="bar">
-  <span class="bar__status" [class.bar__status--news]="news() !== ''" role="status">{{ news() || status() }}</span>
-  @if (isAway()) {
-    <button type="button" class="primary" (click)="back.emit()">{{ texts.table.comeBack }}</button>
-  } @else if (room().canGetReady) {
-    <button type="button" [class.primary]="!room().isReady && !isInvitingFirst()" (click)="toggleReady()">{{ readyText() }}</button>
-  }
-</footer>
+@if (hasBar()) {
+  <footer class="bar">
+    <p role="status">{{ news() || status() }}</p>
+    @if (isAway()) {
+      <button type="button" class="primary" (click)="back.emit()">{{ texts.table.comeBack }}</button>
+    } @else {
+      <button type="button" [class.primary]="!room().isReady && !isInvitingFirst()" (click)="toggleReady()">{{ readyText() }}</button>
+    }
+  </footer>
+}

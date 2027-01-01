@@ -5,6 +5,8 @@ import { RoomScreen, SeatScreen, TableScreen } from '../api/types';
 import { GameTableComponent } from '../game/game-table.component';
 import { HeldRoom, holdTrick } from '../game/hold-trick';
 import { leavingTables } from '../leave-table';
+import { NoticeComponent } from '../notice.component';
+import { PageHeadComponent } from '../page-head.component';
 import { Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
 import { RoomSetupComponent } from './room-setup.component';
@@ -12,10 +14,11 @@ import { RoomSetupComponent } from './room-setup.component';
 /** One table: its setup before a game, and the game while cards are dealt. */
 @Component({
   selector: 'app-room-page',
-  imports: [RoomSetupComponent, GameTableComponent],
+  imports: [GameTableComponent, NoticeComponent, PageHeadComponent, RoomSetupComponent],
   template: `
     @if (noWayIn(); as reason) {
-      <main class="closed">
+      <main class="page">
+        <app-page-head [title]="texts.common.appName" (back)="goHome()" />
         <p>{{ reason }}</p>
         <button type="button" class="primary" (click)="goHome()">{{ texts.common.toStart }}</button>
       </main>
@@ -34,40 +37,26 @@ import { RoomSetupComponent } from './room-setup.component';
         <app-room-setup [room]="current" (leave)="leave(current)" (home)="goHome()" (back)="stream.reopen()" />
       }
     } @else if (stream.value() === null && !isCutOff()) {
-      <p class="soon" role="status">{{ texts.common.soon }}</p>
+      <p class="soon soft" role="status">{{ texts.common.soon }}</p>
     }
     @if (isCutOff()) {
-      <div class="cutOff" role="alert">{{ texts.table.reconnecting }}</div>
+      <app-notice class="cutOff" role="alert" [text]="texts.table.reconnecting" />
     }
   `,
   styles: `
-    .closed {
-      display: grid;
-      place-content: center;
-      gap: 20px;
-      min-height: 100dvh;
-      padding: 20px;
-      text-align: center;
-    }
-
     // Only if it takes a while: on a phone the tables in the page need some seconds to start, a server answers at once.
     .soon {
       display: grid;
       place-content: center;
       min-height: 100dvh;
-      color: var(--on-felt-soft);
       animation: appear 0.2s 0.3s backwards;
     }
 
+    // At the bottom, where the next step would be: it waits too, and no touch goes through to it. Most interruptions are over before
+    // anybody has to know of them.
     .cutOff {
-      position: fixed;
-      z-index: 15;
-      inset: auto 0 0;
-      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-      background: var(--danger);
-      text-align: center;
-      font-weight: 600;
-      // Most interruptions are over before anybody has to know of them.
+      inset-block: auto calc(12px + env(safe-area-inset-bottom));
+      pointer-events: auto;
       animation: appear 0.2s 0.4s backwards;
     }
 

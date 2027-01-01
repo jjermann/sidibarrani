@@ -1,6 +1,6 @@
 import { ApplicationRef, ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withHashLocation, withInMemoryScrolling } from '@angular/router';
 import { Line } from './app/api/line';
 import { AppComponent } from './app/app.component';
 import { ROUTES } from './app/app.routes';
@@ -29,7 +29,7 @@ onlyWindow(document.querySelector('app-root main') ?? document.body, giveAway)
     return bootstrapApplication(AppComponent, {
       providers: [
         provideBrowserGlobalErrorListeners(),
-        provideRouter(ROUTES, withComponentInputBinding(), withHashLocation()),
+        provideRouter(ROUTES, withComponentInputBinding(), withHashLocation(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
         { provide: ErrorHandler, useClass: VisibleErrors },
         { provide: Line, useClass: LineInPage },
       ],

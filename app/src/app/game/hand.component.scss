@@ -31,8 +31,14 @@
     opacity: 1;
   }
 
-  &--blocked app-playing-card {
-    filter: brightness(0.62);
+  // What may not be played goes down and gets dark. What may be played stays where it is and as it is: nothing moves below a finger, and
+  // only the one card that was touched stands up.
+  &--blocked {
+    transform: translateY(10px);
+
+    app-playing-card {
+      filter: brightness(0.45);
+    }
   }
 
   &--lifted {

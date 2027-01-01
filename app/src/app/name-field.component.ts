@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, inject, untracked } from '@angular/core';
+import { Component, DestroyRef, effect, ElementRef, inject, untracked } from '@angular/core';
 import { Me } from './shared/me';
 import { TEXTS } from './texts/texts';
 
@@ -6,9 +6,10 @@ import { TEXTS } from './texts/texts';
 @Component({
   selector: 'app-name-field',
   template: `
-    <label class="field">
-      <span>{{ texts.name.label }}</span>
+    <div class="field">
+      <label for="own-name">{{ texts.name.label }}</label>
       <input
+        id="own-name"
         type="text"
         autocomplete="nickname"
         maxlength="20"
@@ -19,13 +20,10 @@ import { TEXTS } from './texts/texts';
         [value]="me.name()"
         (input)="rename($event)"
       />
-    </label>
-    <p id="name-missing" class="problem" role="alert">{{ me.isNameMissing() ? texts.name.missing : '' }}</p>
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
+      @if (me.asked() > 0) {
+        <span id="name-missing" class="soft" role="alert">{{ texts.name.missing }}</span>
+      }
+    </div>
   `,
 })
 export class NameFieldComponent {
@@ -39,6 +37,10 @@ export class NameFieldComponent {
       if (this.me.asked() > 0 && untracked(this.me.isNameMissing)) {
         host.querySelector('input')?.focus();
       }
+    });
+    // The question belongs to what was wanted there, and does not come along to the next page.
+    inject(DestroyRef).onDestroy(() => {
+      this.me.asked.set(0);
     });
   }
 

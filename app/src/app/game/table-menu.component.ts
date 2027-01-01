@@ -1,10 +1,11 @@
-import { Component, input, InputSignal, output, OutputEmitterRef } from '@angular/core';
+import { Component, input, InputSignal, output, OutputEmitterRef, signal, WritableSignal } from '@angular/core';
 import { RoomScreen } from '../api/types';
 import { DeckSheetComponent } from '../cards/deck-sheet.component';
 import { OwnSettingsComponent } from '../own-settings.component';
 import { InviteComponent } from '../room/invite.component';
 import { RuleEditorComponent } from '../room/rule-editor.component';
 import { RuleHelpComponent } from '../rule-help.component';
+import { SubPageComponent } from '../sub-page.component';
 import { TEXTS } from '../texts/texts';
 import { PaceEditorComponent } from './pace-editor.component';
 
@@ -14,9 +15,16 @@ import { PaceEditorComponent } from './pace-editor.component';
  */
 @Component({
   selector: 'app-table-menu',
-  imports: [DeckSheetComponent, InviteComponent, OwnSettingsComponent, PaceEditorComponent, RuleEditorComponent, RuleHelpComponent],
+  imports: [
+    DeckSheetComponent,
+    InviteComponent,
+    OwnSettingsComponent,
+    PaceEditorComponent,
+    RuleEditorComponent,
+    RuleHelpComponent,
+    SubPageComponent,
+  ],
   templateUrl: './table-menu.component.html',
-  styleUrl: './table-menu.component.scss',
 })
 export class TableMenuComponent {
   public readonly room: InputSignal<RoomScreen> = input.required<RoomScreen>();
@@ -28,6 +36,13 @@ export class TableMenuComponent {
   public readonly covers: OutputEmitterRef<boolean> = output<boolean>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
+  /** What opened it closes it again, at the same place. */
+  protected readonly isOpen: WritableSignal<boolean> = signal(false);
+
+  protected followMenu(event: Event): void {
+    this.isOpen.set((event as ToggleEvent).newState === 'open');
+    this.tellCover(event);
+  }
 
   protected tellCover(event: Event): void {
     this.covers.emit((event as ToggleEvent).newState === 'open');

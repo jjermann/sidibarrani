@@ -1,23 +1,21 @@
-<section class="sheet" role="dialog" tabindex="-1" [class.sheet--over]="isOver()" [attr.aria-label]="title()">
-  <div>
-    <h2>{{ title() }}</h2>
-    @if (isOver()) {
-      <p class="final" [class.final--won]="result().hasWon">
-        <span>{{ texts.common.us }}</span>
-        <strong>{{ score().us }}</strong>
-        <strong>{{ score().them }}</strong>
-        <span>{{ texts.common.them }}</span>
-      </p>
-      <p class="sheet__subtitle">{{ reached() }}</p>
-    } @else {
-      <p class="sheet__subtitle"><app-bid-text [text]="subtitle()" [bid]="bid()" /></p>
-    }
-  </div>
+<section class="window" role="dialog" tabindex="-1" [attr.aria-label]="title()">
+  <h2 class="box__title">{{ title() }}</h2>
+  @if (isOver()) {
+    <div class="final">
+      <span>{{ texts.common.us }}</span>
+      <strong [class.final__winner]="result().hasWon">{{ score().us }}</strong>
+      <strong [class.final__winner]="!result().hasWon">{{ score().them }}</strong>
+      <span>{{ texts.common.them }}</span>
+      <p class="final__target soft">{{ reached() }}</p>
+    </div>
+  } @else {
+    <p><app-bid-text [text]="subtitle()" [bid]="bid()" /></p>
+  }
   @if (rows().length > 0) {
     <table>
       <thead>
         <tr>
-          <th scope="col" class="caption">{{ isOver() ? texts.result.lastRound : '' }}</th>
+          <th scope="col">{{ isOver() ? texts.result.lastRound : '' }}</th>
           <th scope="col">{{ texts.common.us }}</th>
           <th scope="col">{{ texts.common.them }}</th>
         </tr>
@@ -45,31 +43,29 @@
       </tbody>
     </table>
   }
-  <div class="actions">
+  <div class="wishes">
     @if (ruleNews()) {
-      <p class="news" role="status">{{ ruleNews() }}</p>
+      <p role="status">{{ ruleNews() }}</p>
     }
-    <button type="button" class="wish primary" [disabled]="isReady()" (click)="goOn.emit()">
+    <button type="button" class="primary" [disabled]="isReady()" (click)="goOn.emit()">
       {{ button() }}
       @if (isOver() && !isReady()) {
-        <span class="wish__hint">{{ hasNewRules() ? texts.result.newRules : texts.result.sameRules }}</span>
+        <span class="hint">{{ hasNewRules() ? texts.result.newRules : texts.result.sameRules }}</span>
       }
     </button>
-    @if (isOver()) {
-      <button type="button" class="wish" (click)="leave.emit()">
-        {{ texts.common.toStart }}
-        @if (isShared()) {
-          <span class="wish__hint">{{ texts.result.seatGoes }}</span>
-        }
-      </button>
-      <div class="links">
-        @if (isShared()) {
-          <button type="button" class="link" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
-        }
-        <button type="button" class="link" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
-      </div>
-    } @else if (rows().length > 0) {
+    @if (isOver() && isShared()) {
+      <button type="button" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
+    }
+    @if (rows().length > 0) {
       <button type="button" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
+    }
+    @if (isOver() && isShared()) {
+      <button type="button" class="danger" (click)="leave.emit()">
+        {{ texts.setup.leave }}
+        <span class="hint">{{ texts.result.seatGoes }}</span>
+      </button>
+    } @else if (isOver()) {
+      <button type="button" (click)="leave.emit()">{{ texts.common.toStart }}</button>
     }
   </div>
 </section>

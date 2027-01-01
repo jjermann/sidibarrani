@@ -1,76 +1,35 @@
-.start {
-  display: grid;
-  gap: 24px;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
-}
-
 h1 {
-  font-size: 2.3rem;
+  margin-top: 12px;
+  font-size: 2.25rem;
   letter-spacing: -0.02em;
-}
-
-h2 {
-  font-size: 1rem;
-  color: var(--on-felt-soft);
 }
 
 // What the game is about, or what there is to tell: both in one line, so that nothing moves below it.
 .line {
-  color: var(--on-felt-soft);
+  margin-bottom: 12px;
 
   // As tall as every button for the finger, but not for the line.
   &__button {
-    display: inline-flex;
-    align-items: center;
-    min-height: 48px;
-    margin: -13px -8px -13px 0;
-    padding: 0 8px;
-    border: 0;
-    background: none;
-    color: var(--on-felt);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    margin: -13px 0;
   }
 }
 
+// A way into a game is the title of its box, and can be touched: what else belongs to it is below.
 .way {
-  display: grid;
-  gap: 4px;
-
-  &__name {
-    display: grid;
-    gap: 12px;
-    margin: 12px 0;
-  }
-
-  // Its height is always there: a link may only come when the server has said what became of a table.
-  &__links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: start;
-    min-height: 48px;
-
-    // Hidden and not gone, so that nothing moves, and what was typed is still there when the line is back.
-    &--off {
-      visibility: hidden;
-    }
-  }
-}
-
-.card {
-  display: grid;
-  gap: 2px;
-  padding: 16px 20px;
+  margin: -4px -16px;
+  padding: 16px;
+  border: 1px solid var(--line);
   text-align: left;
 
-  &__title {
-    font-size: 1.15rem;
+  &.primary {
+    border-color: transparent;
+    color: var(--ink);
   }
 
   &__hint {
+    display: block;
     min-height: 1.4em;
+    font-size: 1rem;
     font-weight: 400;
     opacity: 0.8;
   }
@@ -78,7 +37,7 @@ h2 {
   // Nothing to be had here at the moment.
   &--off {
     border-style: dashed;
-    background: transparent;
+    background: none;
     color: var(--on-felt-soft);
   }
 
@@ -89,108 +48,11 @@ h2 {
   }
 }
 
-// A quiet way to something else.
-.link {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  font-weight: 600;
+.more {
+  margin-top: 4px;
 
-  // An arrow onwards, drawn: a character would be read out.
-  &::after {
-    content: '';
-    width: 0.4em;
-    height: 0.4em;
-    margin-left: 0.6em;
-    border: solid;
-    border-width: 2px 2px 0 0;
-    rotate: 45deg;
-  }
-}
-
-details {
-  flex: 1;
-
-  &[open] {
-    flex-basis: 100%;
-
-    .link::after {
-      rotate: 135deg;
-    }
-  }
-}
-
-app-code-field {
-  display: block;
-  padding-bottom: 12px;
-}
-
-// What belongs to this person, whatever they play: a place of its own, and no part of the two ways into a game.
-.settings {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgb(0 0 0 / 20%);
-
-  &__title {
-    position: relative;
-    display: grid;
-    padding: 10px 44px 10px 20px;
-    color: inherit;
-
-    // An arrow onwards, drawn: a character would be read out.
-    &::after {
-      content: '';
-      position: absolute;
-      top: calc(50% - 0.35em);
-      right: 20px;
-      width: 0.45em;
-      height: 0.45em;
-      border: solid var(--on-felt-soft);
-      border-width: 0 2px 2px 0;
-      rotate: 45deg;
-    }
-  }
-
-  &[open] &__title::after {
-    top: calc(50% - 0.1em);
-    rotate: 225deg;
-  }
-
-  &__hint {
-    color: var(--on-felt-soft);
-    font-size: 0.9rem;
-    font-weight: 400;
-  }
-
-  &__content {
-    display: grid;
-    gap: 12px;
-    padding: 4px 20px 14px;
-  }
-}
-
-.tables {
-  display: grid;
-  gap: 12px;
-}
-
-.tableRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-
-  &__names {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__state {
-    flex: none;
-    font-weight: 400;
-    color: var(--on-felt-soft);
+  // Hidden and not gone, so that nothing moves, and what was typed is still there when the line is back.
+  &--off {
+    visibility: hidden;
   }
 }

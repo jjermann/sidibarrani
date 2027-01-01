@@ -1,10 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { page } from 'vitest/browser';
 import { RuleSet } from './api/types';
 import { Decks } from './cards/decks';
 import { RuleHelpComponent } from './rule-help.component';
 import { createExampleRules } from './testing/example-factories';
-import { press } from './testing/page';
 import { createRoomApiStub } from './testing/room-api.stub';
 
 describe('RuleHelpComponent', () => {
@@ -13,7 +11,6 @@ describe('RuleHelpComponent', () => {
   async function show(rules: RuleSet | null): Promise<string> {
     fixture.componentRef.setInput('rules', rules);
     await fixture.whenStable();
-    await press(page.getByText('So geht es'));
 
     return (fixture.nativeElement as HTMLElement).innerText;
   }

@@ -568,9 +568,9 @@ describe('GameTableComponent', () => {
     await show(createExamplePlay());
 
     await press(page.getByRole('button', { name: 'Menü' }));
-    await press(page.getByText('Alle Regeln ansehen'));
+    await expect.element(page.getByText('Hausregeln')).toBeVisible();
+    await press(page.getByRole('button', { name: 'Alle Regeln ansehen' }));
 
-    await expect.element(page.getByRole('heading', { name: 'Regeln: Hausregeln' })).toBeVisible();
     await expect.element(page.getByText('in Zehnern, gerundet')).toBeVisible();
   });
 

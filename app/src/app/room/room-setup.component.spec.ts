@@ -116,6 +116,16 @@ describe('RoomSetupComponent', () => {
       expect(api.calls).toEqual([['clearSeat', 'ABC234', 3]]);
     });
 
+    it.each([280, 320, 360])('should have the whole name of somebody to take off in sight, on a phone of %i pixels too', async (width) => {
+      await show({ seats: [ANNA, TRUDI, UELI, { ...BEAT, name: 'Annegret', isPresent: false, canClear: true }] });
+
+      await useScreen(width, 568);
+
+      const name: HTMLElement = page.getByText('Annegret', { exact: true }).element() as HTMLElement;
+      expect(name.scrollWidth).toBe(name.clientWidth);
+      expect(seats()[3]).toContain('Annegret nicht da');
+    });
+
     it('should say who is not ready yet', async () => {
       await show({ isReady: true, waitingFor: ['Beat', 'Carla'] });
 
@@ -151,7 +161,7 @@ describe('RoomSetupComponent', () => {
 
       await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Verschieden');
       const beforeAChoice: unknown[] = [...api.calls];
-      await userEvent.selectOptions(page.getByRole('article').nth(2).getByRole('combobox'), 'Anfänger');
+      await userEvent.selectOptions(page.getByRole('combobox', { name: 'KI gegenüber' }), 'Anfänger');
 
       expect(beforeAChoice).toEqual([]);
       await expect.poll(() => api.calls).toEqual([['changeLevels', 'ABC234', ['Strong', 'Strong', 'Beginner', 'Strong']]]);
@@ -165,7 +175,7 @@ describe('RoomSetupComponent', () => {
       await userEvent.selectOptions(ofAll, 'Gut');
       await expect.poll(() => api.calls.length).toBe(1);
       await userEvent.selectOptions(ofAll, 'Verschieden');
-      const ofOne = page.getByRole('article').nth(1).getByRole('combobox');
+      const ofOne = page.getByRole('combobox', { name: 'KI rechts' });
       await userEvent.selectOptions(ofOne, 'Anfänger');
       await expect.poll(() => api.calls.length).toBe(2);
 
@@ -179,17 +189,17 @@ describe('RoomSetupComponent', () => {
       const ofAll = page.getByRole('combobox', { name: 'Stärke der KI', exact: true });
       await show({ seats: [ANNA, TRUDI, { ...UELI, level: 'Beginner' }, HEIDI] });
       await expect.element(ofAll).toHaveDisplayValue('Verschieden');
-      const each: number = page.getByRole('article').getByRole('combobox').elements().length;
+      const each: number = page.getByRole('combobox', { name: /^KI/ }).elements().length;
 
       await userEvent.selectOptions(ofAll, 'Stark');
       await show({});
 
       expect(each).toBe(3);
-      expect(page.getByRole('article').getByRole('combobox').elements()).toEqual([]);
+      expect(page.getByRole('combobox', { name: /^KI/ }).elements()).toEqual([]);
     });
 
     it('should have its bar at the bottom of the screen, although the page is short', async () => {
-      await show({ ...NEW, seats: [ANNA, BEAT] });
+      await show({ seats: [ANNA, BEAT] });
 
       await useScreen(390, 844);
 
@@ -240,7 +250,7 @@ describe('RoomSetupComponent', () => {
       await press(page.getByRole('button', { name: 'Hier sitzen' }));
 
       expect(api.calls).toEqual([['sit', 'ABC234', 'Anna', 2]]);
-      await expect.element(page.getByRole('status')).toMatchTextContent('Wähle zuerst einen Platz.');
+      await expect.element(page.getByRole('status')).toMatchTextContent('Wähle einen Platz.');
     });
 
     it.each([
@@ -288,8 +298,8 @@ describe('RoomSetupComponent', () => {
     it('should let them look at the rules but not change anything', async () => {
       await show({ ...GUEST, seats: [BEAT, { ...UELI, canSit: true }] });
 
-      await expect.element(page.getByRole('heading', { name: 'Regeln: Hausregeln' })).toBeVisible();
-      await expect.element(page.getByText('So geht es')).toBeVisible();
+      await expect.element(page.getByText('Hausregeln')).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'So geht es' })).toBeVisible();
       expect(page.getByRole('button', { name: /Offiziell|einladen|starten/ }).elements()).toEqual([]);
       expect(page.getByRole('combobox').elements()).toEqual([]);
     });
@@ -299,8 +309,8 @@ describe('RoomSetupComponent', () => {
 
       await show({ ...GUEST, seats: [BEAT, UELI], preset: 'Published', rules: createExampleRules({ target: 500 }), rulesBy: 'Beat' });
 
-      await expect.element(page.getByRole('heading', { name: 'Regeln: Offiziell' })).toBeVisible();
-      await expect.element(page.getByRole('status')).toMatchTextContent('Wähle zuerst einen Platz.');
+      await expect.element(page.getByText('Offiziell')).toBeVisible();
+      await expect.element(page.getByRole('status')).toMatchTextContent('Wähle einen Platz.');
     });
 
     it('should tell them what was changed since they came as soon as they sit', async () => {
@@ -343,10 +353,10 @@ describe('RoomSetupComponent', () => {
       await show({});
 
       await show({ rules, preset: 'Custom', rulesBy: null });
-      const own: string = page.getByRole('status').element().textContent;
+      const own: Element[] = page.getByRole('status').elements();
       await show({ rules: createExampleRules(), rulesBy: 'Beat' });
 
-      expect(own.trim()).toBe('');
+      expect(own).toEqual([]);
       await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Hausregeln. Bereit?');
     });
   });
@@ -357,6 +367,7 @@ describe('RoomSetupComponent', () => {
 
       await expect.element(page.getByRole('status')).toMatchTextContent('Ab der nächsten bist du dabei.');
       expect(page.getByRole('button', { name: /Bereit|starten|Offiziell/ }).elements()).toEqual([]);
+      expect(page.getByRole('contentinfo').elements()).toEqual([]);
     });
 
     it('should let them go on with the next deal when the round is over', async () => {

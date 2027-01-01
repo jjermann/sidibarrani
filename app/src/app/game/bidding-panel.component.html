@@ -3,13 +3,12 @@
     <button
       type="button"
       class="type"
-      [class.type--chosen]="choice.type === type()"
       [attr.aria-pressed]="choice.type === type()"
       [disabled]="!canPrepare()"
       (click)="type.set(choice.type)"
     >
       <app-type-icon [type]="choice.type" />
-      <span class="type__name">{{ choice.name }}</span>
+      {{ choice.name }}
     </button>
   }
 </div>

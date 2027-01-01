@@ -20,7 +20,7 @@ import { TEXTS } from '../texts/texts';
     // The first column is as wide as the longest points: nothing moves when they grow.
     :host {
       display: grid;
-      grid-template-columns: minmax(max-content, 168px) max-content;
+      grid-template-columns: minmax(max-content, 11.2em) max-content;
       column-gap: 12px;
       font-size: min(1rem, 4.45vw);
       font-variant-numeric: tabular-nums;
@@ -36,7 +36,7 @@ import { TEXTS } from '../texts/texts';
     .name {
       margin-right: 0.4em;
       color: var(--on-felt-soft);
-      font-size: 0.8em;
+      font-size: min(0.875rem, 4.375vw);
       line-height: 1;
     }
 

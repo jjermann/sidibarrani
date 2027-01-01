@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { createExampleDeck } from '../testing/example-factories';
-import { press } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { AboutComponent } from './about.component';
 
@@ -18,7 +17,7 @@ describe('AboutComponent', () => {
     TestBed.configureTestingModule({ providers: [createRoomApiStub([], decks).provider] });
     const fixture: ComponentFixture<AboutComponent> = TestBed.createComponent(AboutComponent);
 
-    await press(page.getByText('Über'));
+    await fixture.whenStable();
 
     await expect.element(page.getByText('Französische Jasskarten')).toBeVisible();
     expect((fixture.nativeElement as HTMLElement).innerText).toContain(

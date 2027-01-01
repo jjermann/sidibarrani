@@ -1,7 +1,8 @@
-// The look of the whole app: a green table, warm paper, one gold accent. Components take their colours from here.
+// The look of the whole app: a green table, warm paper, one gold accent. What looks how, and why, is in docs/guidelines/angular-app.md.
 :root {
   --felt: #12382a;
   --felt-light: #1c5a43;
+  --page: radial-gradient(circle at 50% 35%, var(--felt-light), var(--felt) 75%);
   --paper: #fbf7ec;
   --ink: #1d2320;
   --on-felt: #f3efe2;
@@ -13,6 +14,9 @@
   --line: rgb(255 255 255 / 14%);
   --radius: 14px;
   --card-width: clamp(62px, 18.5vw, 112px);
+  // What is free at both sides of a page: on a wide screen it stays as narrow as something to read.
+  --side: max(16px, calc(50vw - 240px));
+  --safe-top: env(safe-area-inset-top);
 
   color-scheme: dark;
   font-family:
@@ -36,15 +40,24 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: radial-gradient(circle at 50% 35%, var(--felt-light), var(--felt) 75%) fixed;
+  background: var(--page) fixed;
   color: var(--on-felt);
   -webkit-tap-highlight-color: transparent;
 }
 
 h1,
 h2,
-p {
+h3,
+p,
+dl,
+dd {
   margin: 0;
+}
+
+h1 {
+  color: #fff;
+  font-size: 1.625rem;
+  line-height: 1.25;
 }
 
 button,
@@ -54,9 +67,10 @@ select {
   color: inherit;
 }
 
+// Something to do.
 button {
   min-height: 48px;
-  padding: 0 18px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: rgb(255 255 255 / 10%);
@@ -70,6 +84,12 @@ button {
   &:disabled {
     opacity: 0.45;
     cursor: default;
+  }
+
+  // Chosen among others.
+  &[aria-pressed='true'] {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 1px var(--gold);
   }
 }
 
@@ -85,20 +105,35 @@ button {
   color: #fff;
 }
 
-.quiet {
-  border-color: transparent;
-  background: transparent;
-  color: var(--on-felt-soft);
+// Buttons beside each other, where all have room.
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
 }
 
-input[type='text'],
-select {
+// A picture to touch, without an edge: the way back, and what opens or closes the menu.
+.icon {
+  flex: none;
+  width: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.3rem;
+}
+
+input[type='text'] {
   min-height: 48px;
   width: 100%;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: rgb(0 0 0 / 22%);
+
+  &::placeholder {
+    color: var(--on-felt-soft);
+    opacity: 1;
+  }
 }
 
 input[role='switch'] {
@@ -132,47 +167,244 @@ input[role='switch'] {
   }
 }
 
-summary {
-  min-height: 44px;
-  padding: 10px 4px;
+// What one reads to understand something, and a value that somebody has chosen.
+.soft {
   color: var(--on-felt-soft);
-  font-weight: 600;
-  cursor: pointer;
 }
 
-// One setting: what it is on the left, its value on the right.
+// A page, or a page that lies over another one: that one covers it, except for what `--place` leaves free.
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+  padding: calc(12px + var(--safe-top)) var(--side) calc(24px + env(safe-area-inset-bottom));
+
+  // It stays in sight also where the row that has opened it is hidden meanwhile.
+  &[popover] {
+    visibility: visible;
+    inset: var(--place, 0);
+    width: auto;
+    height: auto;
+    margin: 0;
+    border: 0;
+    background: var(--page);
+    color: inherit;
+    overflow-y: auto;
+  }
+}
+
+// The menu of a game, and every page that opens from it, leave the score in sight, and on a large screen the table too.
+.menu {
+  --place: calc(max(57px, 3.1rem) + env(safe-area-inset-top)) 0 0;
+  --safe-top: 0px;
+
+  @media (height < 520px) and (orientation: landscape) {
+    --place: calc(48px + env(safe-area-inset-top)) 0 0;
+  }
+
+  @media (width >= 700px) and (height >= 520px) {
+    --place: calc(64px + env(safe-area-inset-top)) max(8px, calc(50vw - 442px)) auto auto;
+    --side: 16px;
+
+    &.page,
+    .page {
+      width: 380px;
+      height: min(100dvh - 72px - env(safe-area-inset-top), 720px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+    }
+  }
+}
+
+// Something that lies over a page for a moment, and is as large as what is in it.
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(100vw - 24px, 400px);
+  max-height: calc(100dvh - 24px);
+  padding: 4px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--felt);
+  color: inherit;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+  overflow-y: auto;
+
+  &:focus {
+    outline: none;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+}
+
+// The two above have a display of their own, and would otherwise always be seen.
+[popover]:not(:popover-open) {
+  display: none;
+}
+
+// What belongs together. Its title is larger and brighter than what is below it.
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px 16px;
+  border-radius: var(--radius);
+  background: rgb(255 255 255 / 8%);
+
+  &__title {
+    padding: 10px 0 12px;
+    border-bottom: 1px solid var(--line);
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  > p,
+  dl {
+    padding: 12px 0;
+  }
+
+  // Words, and what they mean.
+  dt {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-weight: 600;
+  }
+
+  dd {
+    color: var(--on-felt-soft);
+  }
+
+  dd + dt {
+    margin-top: 12px;
+  }
+}
+
+// One setting, or one way on: what it is on the left, its value on the right.
 .option {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 48px;
+  gap: 2px 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 0;
+  border: solid var(--line);
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
 
+  // A long value goes below, and stays on the right; beside a short one a long name breaks.
+  &:has(&__value) {
+    flex-wrap: wrap;
+
+    > :first-child {
+      max-width: calc(100% - 4rem);
+    }
+  }
+
+  &__value {
+    margin-left: auto;
+    color: var(--on-felt-soft);
+    text-align: right;
+  }
+
+  // The list of the browser lies over the whole row, and only its value is drawn.
   select {
-    width: auto;
-    max-width: 70%;
-    padding: 0 8px 0 12px;
-    text-overflow: ellipsis;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:has(select:focus-visible) {
+    outline: 3px solid var(--gold);
+  }
+
+  &--onwards {
+    padding-right: 20px;
   }
 }
 
-// Something to type: what it is above, what is wrong with it below.
+// The only arrow there is: it leads on, and back. Drawn, because a character would be read out.
+.option--onwards::after,
+.icon--back::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.25em);
+  right: 4px;
+  width: 0.5em;
+  height: 0.5em;
+  border: solid var(--on-felt-soft);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+}
+
+// Something to type: what it is above, and below it what helps, soft, or what is wrong.
 .field {
   display: grid;
   gap: 6px;
-  font-weight: 600;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
 
-  input[aria-invalid='true'] {
-    border-color: var(--gold);
+  &__wrong {
+    font-weight: 600;
   }
 }
 
-.problem {
-  margin-top: 6px;
-  color: var(--gold);
+// The title has its line already, and the first row of a box needs none.
+.box__title + :is(.option, .field),
+.box__title + * > :is(.option, .field):first-child,
+.box__title + * > :first-child > .option:first-child,
+.box > :is(.option, .field):first-child,
+.box > :first-child > :is(.option, .field):first-child {
+  border-top: 0;
+}
 
-  &:empty {
-    display: none;
+// Who sits somewhere.
+.person {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 35%);
+
+  &--asked {
+    border-color: var(--gold);
+  }
+
+  // Nobody yet.
+  &--free {
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--on-felt-soft);
+  }
+
+  &__name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__note {
+    flex: none;
+    color: var(--on-felt-soft);
+    font-size: 0.875rem;
   }
 }
 
@@ -193,6 +425,13 @@ summary {
 :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
+}
+
+// The field one types in.
+input[type='text']:focus {
+  border-color: var(--gold);
+  outline: 1px solid var(--gold);
+  outline-offset: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,64 +1,14 @@
-.rules {
-  display: grid;
-  gap: 12px;
-}
-
-h2 {
-  font-size: 1.1rem;
-}
-
 .presets {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  gap: 8px;
 
   button {
     flex: 1;
     padding: 0 4px;
-
-    // Chosen, but not what should be touched next: that is yellow.
-    &[aria-pressed='true'] {
-      border-color: var(--gold);
-      color: var(--gold);
-    }
   }
 }
 
 .meaning {
-  color: var(--on-felt-soft);
-}
-
-fieldset {
   display: grid;
-  gap: 4px;
-  margin: 0 0 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-legend {
-  padding: 0 6px;
-  color: var(--on-felt-soft);
-}
-
-.value {
-  text-align: right;
-}
-
-.option--wide {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px;
-  padding: 6px 0;
-
-  select {
-    width: 100%;
-    max-width: none;
-  }
-
-  @media (width >= 520px) {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-  }
+  padding: 12px 0;
 }

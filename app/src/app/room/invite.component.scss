@@ -2,45 +2,15 @@
   width: 100%;
 }
 
-.sheet {
-  gap: 12px;
-  width: min(94vw, 400px);
-  max-height: 94dvh;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--felt);
-  color: inherit;
-  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
-  overflow-y: auto;
-
-  &::backdrop {
-    background: rgb(0 0 0 / 50%);
-  }
-
-  // Only while it is open: a display of its own would show it always.
-  &:popover-open {
-    display: grid;
-  }
-}
-
-h2 {
-  font-size: 1.2rem;
-}
-
-p {
-  color: var(--on-felt-soft);
-  font-size: 0.95rem;
-}
-
 .picture {
-  width: min(100%, 210px);
+  width: min(100%, 200px);
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: #fff;
   fill: #000;
 }
 
+// To be read out.
 .code {
   font-size: 1.5rem;
   font-weight: 700;
@@ -50,27 +20,22 @@ p {
 }
 
 .link {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgb(0 0 0 / 30%);
   overflow-wrap: anywhere;
   text-align: center;
   user-select: all;
 }
 
-.warning {
-  color: var(--gold);
+.buttons:not(:has(button)) {
+  display: none;
 }
 
-.actions {
-  display: flex;
-  gap: 10px;
+// The whole row takes the touch, as everywhere. Its name is only the words, and not what they mean.
+label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 
-  &:not(:has(button)) {
-    display: none;
-  }
-
-  button {
-    flex: 1;
-  }
+input {
+  position: relative;
 }

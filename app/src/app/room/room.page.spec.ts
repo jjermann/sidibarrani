@@ -163,7 +163,7 @@ describe('RoomPage', () => {
       {
         when: 'after one',
         room: createExampleRoom({ table: createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: false }) }) }),
-        name: /^Zur Startseite/,
+        name: /^Tisch verlassen/,
       },
     ])('should not ask $when', async ({ room, name }) => {
       const question = vi.spyOn(window, 'confirm');
@@ -236,6 +236,18 @@ describe('RoomPage', () => {
 
     await expect.element(page.getByText('Diesen Tisch gibt es nicht mehr.'), { timeout: 3000 }).toBeVisible();
     expect(page.getByRole('alert').elements()).toEqual([]);
+  });
+
+  it('should say that the line is broken above whatever is open, and let no touch through to the cards', async () => {
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+    streams[0]!.send(createExampleRoom({ table: createExamplePlay() }));
+    await press(page.getByRole('button', { name: 'Menü' }));
+
+    streams[0]!.fail();
+    await expect.element(page.getByRole('alert')).toBeVisible();
+
+    const box: DOMRect = page.getByRole('alert').element().getBoundingClientRect();
+    expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(page.getByRole('alert').element());
   });
 
   it('should say when the line is broken, also when there never was one', async () => {

@@ -1,15 +1,26 @@
-<button #opener type="button" class="open quiet" popovertarget="table-menu" [attr.aria-label]="texts.table.menu">☰</button>
-<div id="table-menu" class="menu" popover (toggle)="tellCover($event)">
+<button #opener type="button" class="icon" popovertarget="table-menu" [attr.aria-label]="texts.table.menu">
+  {{ isOpen() ? '✕' : '☰' }}
+</button>
+<div id="table-menu" class="page menu" popover (toggle)="followMenu($event)">
   @if (room().canInvite) {
     <app-invite [code]="room().code" [isListed]="room().isListed" />
   }
-  <h2>{{ texts.settings.forAll }}</h2>
-  <app-pace-editor [code]="room().code" [pace]="room().pace" />
-  <h2>{{ texts.settings.forMe }}</h2>
-  <app-own-settings (lookAtDecks)="decks.show()" />
-  <app-rule-help [rules]="room().rules" />
-  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="false" />
-  <button type="button" (click)="home.emit()">{{ texts.common.toStart }}</button>
-  <button type="button" class="danger" (click)="leave.emit()">{{ room().isShared ? texts.table.leave : texts.table.end }}</button>
+  <section class="box">
+    <h2 class="box__title">{{ texts.settings.forAll }}</h2>
+    <app-pace-editor [code]="room().code" [pace]="room().pace" />
+  </section>
+  <section class="box">
+    <h2 class="box__title">{{ texts.settings.forMe }}</h2>
+    <app-own-settings (lookAtDecks)="decks.show()" />
+  </section>
+  <section class="box">
+    <h2 class="box__title">{{ texts.rules.title }}</h2>
+    <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="false" />
+    <app-sub-page [title]="texts.rules.help.title"><app-rule-help [rules]="room().rules" /></app-sub-page>
+  </section>
+  <div class="buttons">
+    <button type="button" (click)="home.emit()">{{ texts.common.toStart }}</button>
+    <button type="button" class="danger" (click)="leave.emit()">{{ room().isShared ? texts.table.leave : texts.table.end }}</button>
+  </div>
 </div>
 <app-deck-sheet #decks (toggle)="followDecks($event, opener)" />

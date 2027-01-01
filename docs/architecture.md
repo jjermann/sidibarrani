@@ -197,8 +197,7 @@ agree again.
 - **Someone comes later:** they get a free seat at once, and cards with the next deal; the AI plays the round to its end. If they saw its cards
   or could play them, anybody with a second browser could do that with the hand of every AI.
 - **Someone goes:** to the start page, then game and seat stay; or for good, then the seat is free and its AI goes on, and a game alone is
-  over. From the result of a game the way to the start page is for good, and the button says so: the others would wait for somebody who has
-  gone home.
+  over. From the result of a game one only goes for good, and the button says so: the others would wait for somebody who has gone home.
 
 ## Alone on the device
 

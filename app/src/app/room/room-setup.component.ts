@@ -1,11 +1,13 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { AiLevel, RoomScreen, RulesChange, SeatScreen } from '../api/types';
+import { Choice, ChoiceComponent, choicesOf } from '../choice.component';
 import { NameFieldComponent } from '../name-field.component';
+import { PageHeadComponent } from '../page-head.component';
 import { RuleHelpComponent } from '../rule-help.component';
 import { levelOfAll, PLACE_CLASSES } from '../seats';
-import { chosenIn } from '../shared/chosen';
 import { Me } from '../shared/me';
+import { SubPageComponent } from '../sub-page.component';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { InviteComponent } from './invite.component';
@@ -15,6 +17,8 @@ import { ruleNews } from './rule-texts';
 interface SeatRow extends SeatScreen {
   /** As long as friends may still come, a free seat is free, and not that of an AI. */
   readonly isOpen: boolean;
+  /** To take now: for somebody without a seat, or who wants another one. */
+  readonly isOffered: boolean;
   readonly title: string;
   readonly hint: string;
   readonly removeLabel: string;
@@ -26,7 +30,15 @@ interface SeatRow extends SeatScreen {
  */
 @Component({
   selector: 'app-room-setup',
-  imports: [InviteComponent, NameFieldComponent, RuleEditorComponent, RuleHelpComponent],
+  imports: [
+    ChoiceComponent,
+    InviteComponent,
+    NameFieldComponent,
+    PageHeadComponent,
+    RuleEditorComponent,
+    RuleHelpComponent,
+    SubPageComponent,
+  ],
   templateUrl: './room-setup.component.html',
   styleUrl: './room-setup.component.scss',
 })
@@ -43,7 +55,8 @@ export class RoomSetupComponent {
   public readonly back: OutputEmitterRef<void> = output();
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  protected readonly levels: AiLevel[] = Object.keys(TEXTS.levels) as AiLevel[];
+  protected readonly levelsOfOne: Choice[] = choicesOf(TEXTS.levels);
+  protected readonly levels: Choice[] = [...this.levelsOfOne, { value: '', label: TEXTS.setup.levelsDiffer }];
   protected readonly places: typeof PLACE_CLASSES = PLACE_CLASSES;
   protected readonly freeSeats: Signal<SeatScreen[]> = computed(() => this.room().seats.filter((seat: SeatScreen) => seat.isFree));
   private readonly others: Signal<SeatScreen[]> = computed(() =>
@@ -61,7 +74,8 @@ export class RoomSetupComponent {
         : fill(names.length === 1 ? TEXTS.setup.invitation : TEXTS.setup.invitationOfMany, { names: listed(names) });
   });
   protected readonly seats: Signal<SeatRow[]> = computed(() => {
-    const { isPlaying, seats }: RoomScreen = this.room();
+    const { isPlaying, isSeated, seats }: RoomScreen = this.room();
+    const isLooking: boolean = !isSeated || this.isChangingSeat();
 
     return seats.map((seat: SeatScreen) => {
       const isOpen: boolean = seat.isFree && !isPlaying;
@@ -69,6 +83,7 @@ export class RoomSetupComponent {
       return {
         ...seat,
         isOpen,
+        isOffered: seat.canSit && isLooking,
         title: isOpen ? TEXTS.setup.free : seat.isMe ? fill(TEXTS.setup.me, { name: seat.name }) : seat.name,
         hint: seat.isLeftByMe
           ? TEXTS.setup.yourSeat
@@ -98,6 +113,8 @@ export class RoomSetupComponent {
   /** As long as nobody else is there, friends have to be told first: one thing on the page is yellow. */
   protected readonly isInvitingFirst: Signal<boolean> = computed(() => this.room().canInvite && this.others().length === 0);
   protected readonly isAway: Signal<boolean> = computed(() => this.room().seats.some((seat: SeatScreen) => seat.isMe && !seat.isPresent));
+  /** Only with something to touch there is a bar at the bottom; otherwise it is said above the seats. */
+  protected readonly hasBar: Signal<boolean> = computed(() => this.isAway() || this.room().canGetReady);
   private readonly changes: Signal<string> = ruleNews(this.room);
   /** What somebody else has changed about the rules, for those who have to agree to them. */
   protected readonly news: Signal<string> = computed(() => (this.room().canSetUp && !this.isAway() ? this.changes() : ''));
@@ -141,19 +158,17 @@ export class RoomSetupComponent {
     }
   }
 
-  protected async chooseLevelOfAll(event: Event): Promise<void> {
-    const chosen: AiLevel | '' = chosenIn(event, this.level() ?? '') as AiLevel | '';
+  protected async chooseLevelOfAll(chosen: string): Promise<void> {
     this.isChoosingEach.set(chosen === '');
 
     if (chosen !== '') {
-      await this.changeLevels(() => chosen);
+      await this.changeLevels(() => chosen as AiLevel);
     }
   }
 
-  protected async chooseLevelOfOne(event: Event, { seat, level }: SeatScreen): Promise<void> {
-    const chosen: AiLevel = chosenIn(event, level) as AiLevel;
+  protected async chooseLevelOfOne(chosen: string, { seat }: SeatScreen): Promise<void> {
     this.isChoosingEach.set(true);
-    await this.changeLevels((other: SeatScreen) => (other.seat === seat ? chosen : other.level));
+    await this.changeLevels((other: SeatScreen) => (other.seat === seat ? (chosen as AiLevel) : other.level));
   }
 
   /** Somebody new does not see the table, but may be the only one who is left there. */

@@ -16,7 +16,7 @@ const SAMPLE: string[] = ['spades-10', 'diamonds-king', 'clubs-queen', 'hearts-j
   imports: [PlayingCardComponent],
   template: `
     @if (isOpen()) {
-      <h2>{{ texts.settings.deck }}</h2>
+      <h2 class="box__title">{{ texts.settings.deck }}</h2>
       @for (deck of decks.available(); track deck.key) {
         <button type="button" class="deck" [attr.aria-pressed]="deck.key === decks.current()?.key" (click)="choose(deck)">
           <span class="deck__cards" aria-hidden="true">
@@ -32,6 +32,7 @@ const SAMPLE: string[] = ['spades-10', 'diamonds-king', 'clubs-queen', 'hearts-j
   `,
   styleUrl: './deck-sheet.component.scss',
   host: {
+    'class': 'window',
     'popover': 'auto',
     'role': 'dialog',
     'tabindex': '-1',

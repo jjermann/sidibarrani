@@ -1,38 +1,50 @@
+// The lower the phone, the less high: the names and their bids need room too.
 :host {
+  --height: clamp(42px, 6.6dvh, 48px);
+  --type-height: clamp(34px, 5.75dvh, 44px);
+
   display: grid;
-  gap: 8px;
+  gap: clamp(5px, 1dvh, 8px);
+}
+
+// On its side it has a half of the screen for itself.
+@media (height < 520px) and (orientation: landscape) {
+  :host {
+    --type-height: 40px;
+
+    gap: 8px;
+  }
+}
+
+button {
+  min-height: var(--height);
 }
 
 .types {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  min-height: 50px;
+  min-height: calc(2 * var(--type-height) + 6px);
 }
 
+// On paper, as in every bid. The longest word still has to fit beside its symbol on the smallest phone.
 .type {
-  display: grid;
-  gap: 1px;
-  align-content: center;
-  justify-items: center;
-  min-height: 50px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--type-height);
   padding: 0;
   background: var(--paper);
   color: var(--ink);
-  font-size: 1.25rem;
-  line-height: 1;
+  font-size: clamp(14px, 4.1vw, 1rem);
 
-  &:not(&--chosen, :disabled) {
+  &:not([aria-pressed='true'], :disabled) {
     opacity: 0.72;
   }
 
-  &--chosen {
-    box-shadow: 0 0 0 3px var(--gold);
-  }
-
-  &__name {
-    font-size: 0.65rem;
-    font-weight: 600;
+  &[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--gold);
   }
 }
 

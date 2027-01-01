@@ -1,7 +1,6 @@
 import { Component, computed, inject, Signal } from '@angular/core';
 import { Deck } from '../api/types';
 import { Decks } from '../cards/decks';
-import { TEXTS } from '../texts/texts';
 
 /** A piece of a text: only words, or something that leads elsewhere. */
 interface Piece {
@@ -21,8 +20,7 @@ const ADDRESS: RegExp = /(https:\/\/[^\s),]+)/;
 @Component({
   selector: 'app-about',
   template: `
-    <details>
-      <summary>{{ texts.about }}</summary>
+    <section class="box">
       <dl>
         @for (credit of credits(); track credit.key) {
           <dt>{{ credit.name }}</dt>
@@ -37,34 +35,15 @@ const ADDRESS: RegExp = /(https:\/\/[^\s),]+)/;
           </dd>
         }
       </dl>
-    </details>
+    </section>
   `,
   styles: `
-    :host {
-      display: block;
-      color: var(--on-felt-soft);
-      font-size: 0.9rem;
-    }
-
-    summary {
-      font-weight: 400;
-    }
-
-    dl {
-      margin: 0 4px;
-    }
-
-    dt {
-      font-weight: 600;
-    }
-
     dd {
-      margin: 0 0 10px;
       overflow-wrap: anywhere;
     }
 
     a {
-      color: inherit;
+      color: var(--on-felt);
       white-space: nowrap;
     }
   `,
@@ -72,7 +51,6 @@ const ADDRESS: RegExp = /(https:\/\/[^\s),]+)/;
 export class AboutComponent {
   private readonly decks: Decks = inject(Decks);
 
-  protected readonly texts: typeof TEXTS.start = TEXTS.start;
   protected readonly credits: Signal<Credit[]> = computed(() =>
     this.decks.available().map(({ key, name, origin, licence }: Deck) => ({ key, name, pieces: piecesOf(`${origin} ${licence}`) })),
   );

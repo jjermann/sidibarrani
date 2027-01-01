@@ -11,10 +11,11 @@ import { TEXTS } from './texts/texts';
   selector: 'app-rule-help',
   imports: [TypeIconComponent],
   template: `
-    <details>
-      <summary>{{ help.title }}</summary>
+    <section class="box">
       <p>{{ help.bidding }}</p>
       <p>{{ help.result }}</p>
+    </section>
+    <section class="box">
       <dl>
         <dt>{{ help.withTrump }}</dt>
         <dd>{{ trump() }}</dd>
@@ -33,31 +34,13 @@ import { TEXTS } from './texts/texts';
           <dd>{{ barrani() }}</dd>
         }
       </dl>
-    </details>
+    </section>
   `,
   styles: `
     :host {
       --ink: var(--on-felt);
 
-      display: block;
-    }
-
-    p,
-    dl {
-      margin: 0 4px 10px;
-      line-height: 1.45;
-    }
-
-    dt {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      font-weight: 600;
-    }
-
-    dd {
-      margin: 0 0 8px;
-      color: var(--on-felt-soft);
+      display: contents;
     }
   `,
 })

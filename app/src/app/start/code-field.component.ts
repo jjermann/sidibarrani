@@ -9,21 +9,26 @@ const CODE_LENGTH: number = 6;
 @Component({
   selector: 'app-code-field',
   template: `
-    <label class="field">
-      <span>{{ texts.code }}</span>
+    <div class="field">
+      <label for="table-code">{{ texts.code }}</label>
       <input
+        id="table-code"
         type="text"
         autocomplete="off"
         autocapitalize="characters"
         spellcheck="false"
-        aria-describedby="code-unknown"
+        aria-describedby="code-hint"
         [maxLength]="length"
         [attr.aria-invalid]="isUnknown()"
         [placeholder]="texts.codePlaceholder"
         (input)="look($event)"
       />
-    </label>
-    <p id="code-unknown" class="problem" role="alert">{{ isUnknown() ? texts.codeUnknown : '' }}</p>
+      @if (isUnknown()) {
+        <span id="code-hint" class="field__wrong" role="alert">{{ texts.codeUnknown }}</span>
+      } @else {
+        <span id="code-hint" class="soft">{{ texts.codeHint }}</span>
+      }
+    </div>
   `,
   styles: `
     input {

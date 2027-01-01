@@ -48,12 +48,13 @@ describe('StartPage', () => {
     await settle();
   }
 
+  /** What is wanted most, on the page one sees: the start page, or one that lies over it. */
   function yellow(): string[] {
-    return page
-      .getByRole('button')
-      .elements()
-      .filter((element: Element) => element.classList.contains('primary'))
-      .map((element: Element) => (element.firstElementChild ?? element).textContent.trim());
+    const seen: ParentNode = document.querySelector(':popover-open') ?? document;
+
+    return [...seen.querySelectorAll('.primary')]
+      .filter((button: Element) => button.checkVisibility())
+      .map((button: Element) => button.firstChild?.textContent?.trim() ?? '');
   }
 
   beforeEach(() => {
@@ -179,17 +180,6 @@ describe('StartPage', () => {
     });
   });
 
-  it('should have the decks to choose from among the settings', async () => {
-    await open();
-
-    await press(page.getByText('Einstellungen'));
-    await press(page.getByRole('button', { name: 'Kartenbild Französische Jasskarten' }));
-    await press(page.getByRole('button', { name: 'Pokerkarten' }));
-    await press(page.getByRole('button', { name: 'Schliessen' }));
-
-    await expect.element(page.getByRole('button', { name: 'Kartenbild Pokerkarten' })).toBeVisible();
-  });
-
   it('should say so when the AIs are of different strength', async () => {
     me.rules.set({ preset: 'Published', rules: null });
     me.levels.set(['Strong', 'Strong', 'Beginner', 'Strong']);
@@ -199,33 +189,36 @@ describe('StartPage', () => {
     await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toMatchTextContent('Offizielle Regeln, KI verschieden');
   });
 
-  it('should ask which rules there are only when somebody opens the settings, and the next time again', async () => {
+  it('should lead to the settings, and not ask which rules there are before somebody is there', async () => {
     const asked = vi.spyOn(TestBed.inject(RoomApi), 'rules');
-    const rules = page.getByRole('button', { name: 'Hausregeln', pressed: true });
     await open();
-    const before: number = asked.mock.calls.length;
 
-    await press(page.getByText('Einstellungen'));
-    await expect.element(rules).toBeVisible();
-    await press(page.getByText('Einstellungen'));
-    await expect.poll(() => document.querySelector('app-new-game-settings')).toBeNull();
-    await press(page.getByText('Einstellungen'));
-    await expect.element(rules).toBeVisible();
+    await press(page.getByRole('button', { name: 'Einstellungen' }));
 
-    expect(before).toBe(0);
-    expect(asked.mock.calls.length).toBe(2);
+    expect(visited).toEqual([['/einstellungen']]);
+    expect(asked).not.toHaveBeenCalled();
   });
 
-  it('should begin with the rules and the strength that were chosen among the settings', async () => {
+  it.each(['So geht es', 'Über'])('should have a page for "%s", with the way back', async (name) => {
     await open();
 
-    await press(page.getByText('Einstellungen'));
-    await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Anfänger');
-    await press(page.getByRole('button', { name: 'Offiziell' }));
-    await press(page.getByRole('button', { name: /Allein spielen\s*Offizielle Regeln, KI Anfänger/ }));
+    await press(page.getByRole('button', { name }));
+    await expect.element(page.getByRole('dialog', { name }).getByRole('heading', { name })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Zurück' }));
 
-    const levels = ['Beginner', 'Beginner', 'Beginner', 'Beginner'];
-    expect(api.calls.at(-1)).toEqual(['openRoom', expect.objectContaining({ isReady: true, preset: 'Published', levels })]);
+    await expect.element(page.getByRole('button', { name })).toHaveFocus();
+    expect(page.getByRole('dialog').elements()).toEqual([]);
+  });
+
+  it('should come back from such a page with the keys that lead out of it: what lies below it cannot be seen', async () => {
+    await open();
+    await press(page.getByRole('button', { name: 'So geht es' }));
+    await expect.element(page.getByRole('button', { name: 'Zurück' })).toHaveFocus();
+
+    await userEvent.tab();
+
+    await expect.element(page.getByRole('button', { name: 'So geht es' })).toHaveFocus();
+    expect(page.getByRole('dialog').elements()).toEqual([]);
   });
 
   it('should ask for the name only when friends will read it, and then open the table', async () => {
@@ -244,23 +237,21 @@ describe('StartPage', () => {
     expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true, isReady: false })]]);
   });
 
-  it('should open a table for friends at once under a name it knows, which can be changed', async () => {
+  it('should open a table for friends at once under a name it knows', async () => {
     me.name.set('Anna');
     await open();
 
-    await press(page.getByText('Einstellungen'));
-    await userEvent.fill(page.getByLabelText('Dein Name'), 'Annegret');
     await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
 
-    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Annegret', isShared: true })]]);
+    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true })]]);
   });
 
-  it('should ask for the name in one place only, also when somebody has taken it away', async () => {
-    me.name.set('Anna');
+  it('should lead back to the start page from the question for the name, and ask it again', async () => {
     await open();
 
-    await press(page.getByText('Einstellungen'));
-    await userEvent.clear(page.getByLabelText('Dein Name'));
+    await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+    await press(page.getByRole('button', { name: 'Zurück' }));
+    await expect.element(page.getByLabelText('Dein Name')).not.toBeVisible();
     await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
 
     await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
@@ -287,6 +278,22 @@ describe('StartPage', () => {
       ]);
       expect(api.calls).toEqual([]);
       expect(yellow()).toEqual(['Mit Freunden weiterspielen']);
+    });
+
+    it('should have its rows at their place before the server has said what became of the tables', async () => {
+      const tops = (): number[] =>
+        ['Neues Spiel', 'Neuer Tisch', 'Code eingeben', 'Einstellungen'].map(
+          (name) => page.getByRole('button', { name }).element().getBoundingClientRect().top,
+        );
+      await open();
+      const before: number[] = tops();
+      await expect.element(page.getByRole('button', { name: 'Neuer Tisch' })).toBeDisabled();
+
+      await connect();
+
+      await expect.element(page.getByRole('button', { name: 'Neues Spiel' })).toBeEnabled();
+      await expect.element(page.getByRole('button', { name: 'Neuer Tisch' })).toBeEnabled();
+      expect(tops()).toEqual(before);
     });
 
     it('should lead back to a table where nobody else has come yet', async () => {
@@ -435,7 +442,7 @@ describe('StartPage', () => {
       streams[0]!.fail();
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Keine Verbindung');
       const whileCutOff: Element[] = page.getByRole('heading', { name: 'Offene Tische' }).elements();
-      await expect.element(page.getByText('Code eingeben')).not.toBeVisible();
+      await expect.element(page.getByText('Code eingeben').first()).not.toBeVisible();
       await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
 
       expect(whileCutOff).toEqual([]);
@@ -445,21 +452,33 @@ describe('StartPage', () => {
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toMatchTextContent('Tisch öffnen und einladen');
     });
 
-    it('should keep what was typed of a code', async () => {
+    it('should try to open the table for somebody who is just typing the name, and not do nothing', async () => {
       await open();
       await connect();
-      await press(page.getByText('Code eingeben'));
+      await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+
+      streams[0]!.fail();
+      await expect.element(page.getByText('Keine Verbindung').first()).toBeInTheDocument();
+      await userEvent.type(page.getByLabelText('Dein Name'), 'Anna{Enter}');
+
+      await expect.poll(() => api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true })]]);
+    });
+
+    it('should leave a code in sight that somebody is just typing', async () => {
+      await open();
+      await connect();
+      await press(page.getByRole('button', { name: 'Code eingeben' }));
       await userEvent.fill(page.getByLabelText('Code vom Tisch'), 'ABC');
 
       streams[0]!.fail();
-      await expect.element(page.getByText('Code eingeben')).not.toBeVisible();
-      await connect();
+      await expect.element(page.getByText('Code eingeben').first()).not.toBeVisible();
 
+      await expect.element(page.getByLabelText('Code vom Tisch')).toBeVisible();
       await expect.element(page.getByLabelText('Code vom Tisch')).toHaveValue('ABC');
     });
 
     it('should not move anything on the page', async () => {
-      const top = (): number => page.getByText('Einstellungen').element().getBoundingClientRect().top;
+      const top = (): number => page.getByRole('button', { name: 'Einstellungen' }).element().getBoundingClientRect().top;
       await open();
       await connect();
       const before: number = top();
@@ -521,8 +540,6 @@ describe('StartPage', () => {
       await open();
 
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen\s*Geht in dieser Version noch nicht/ })).toBeDisabled();
-      await press(page.getByText('Einstellungen'));
-      await expect.element(page.getByRole('switch', { name: 'Ton' })).toBeVisible();
       expect(page.getByText('Code eingeben').elements()).toEqual([]);
       expect(page.getByLabelText('Dein Name').elements()).toEqual([]);
       expect(page.getByText(/Dein Name/).elements()).toEqual([]);
@@ -551,7 +568,8 @@ describe('StartPage', () => {
   it('should lead to the table whose code was typed', async () => {
     await open();
 
-    await press(page.getByText('Code eingeben'));
+    await press(page.getByRole('button', { name: 'Code eingeben' }));
+    await expect.element(page.getByLabelText('Code vom Tisch')).toHaveFocus();
     await userEvent.fill(page.getByLabelText('Code vom Tisch'), 'friend');
 
     await expect.poll(() => visited).toEqual([['/tisch', 'FRIEND']]);

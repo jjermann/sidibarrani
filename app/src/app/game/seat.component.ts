@@ -1,4 +1,4 @@
-import { Component, computed, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
+import { Component, computed, input, InputSignal, linkedSignal, output, OutputEmitterRef, Signal } from '@angular/core';
 import { CallScreen, SeatScreen } from '../api/types';
 import { TEXTS } from '../texts/texts';
 import { BidChipComponent } from './bid-chip.component';
@@ -35,5 +35,10 @@ export class SeatComponent {
     const { playsFirst, isMe }: SeatScreen = this.seat();
 
     return !playsFirst ? '' : isMe ? TEXTS.table.youPlayFirst : TEXTS.table.playsFirst;
+  });
+  /** By some rules whoever bids highest also leads. Its line stays for the rest of the bidding, or the bid below it would jump. */
+  protected readonly hasFirst: Signal<boolean> = linkedSignal<string, boolean>({
+    source: this.first,
+    computation: (first: string, before?: { value: boolean }) => this.isBidding() && (first !== '' || before?.value === true),
   });
 }

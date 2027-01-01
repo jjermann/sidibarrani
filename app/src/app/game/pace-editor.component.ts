@@ -1,60 +1,24 @@
-import { Component, computed, inject, input, InputSignal, Signal } from '@angular/core';
+import { Component, inject, input, InputSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { Pace, Speed } from '../api/types';
-import { chosenIn } from '../shared/chosen';
+import { Choice, ChoiceComponent, choicesOf } from '../choice.component';
 import { Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
-
-interface SpeedOption {
-  readonly value: Speed;
-  readonly label: string;
-}
-
-const SPEEDS: SpeedOption[] = (Object.keys(TEXTS.pace.speeds) as Speed[]).map((value: Speed) => ({
-  value,
-  label: TEXTS.pace.speeds[value],
-}));
 
 /** The pace of the table and its counting aid, for everybody at it. No rule of the game, so it can also change in the middle of one. */
 @Component({
   selector: 'app-pace-editor',
+  imports: [ChoiceComponent],
   template: `
-    <label class="option">
-      <span>{{ texts.pace.title }}</span>
-      <select (change)="chooseSpeed($event)">
-        @for (speed of speeds; track speed.value) {
-          <option [value]="speed.value" [selected]="speed.value === chosen()">{{ speed.label }}</option>
-        }
-      </select>
-    </label>
+    <app-choice [label]="texts.pace.title" [choices]="speeds" [chosen]="pace().speed" (picked)="chooseSpeed($event)" />
     <label class="option">
       <span>{{ texts.pace.clearByHand }}</span>
       <input type="checkbox" role="switch" [checked]="pace().clearByHand" (change)="toggleClearByHand()" />
     </label>
-    <div>
-      <label class="option">
-        <span>{{ texts.pace.countAlong }}</span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-describedby="count-along-hint"
-          [checked]="pace().countAlong"
-          (change)="toggleCountAlong()"
-        />
-      </label>
-      <p id="count-along-hint">{{ texts.pace.countAlongHint }}</p>
-    </div>
-  `,
-  styles: `
-    :host {
-      display: grid;
-      gap: 4px;
-    }
-
-    p {
-      color: var(--on-felt-soft);
-      font-size: 0.9rem;
-    }
+    <label class="option">
+      <span>{{ texts.pace.countAlong }}</span>
+      <input type="checkbox" role="switch" [checked]="pace().countAlong" (change)="toggleCountAlong()" />
+    </label>
   `,
 })
 export class PaceEditorComponent {
@@ -66,11 +30,10 @@ export class PaceEditorComponent {
   public readonly pace: InputSignal<Pace> = input.required<Pace>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  protected readonly speeds: SpeedOption[] = SPEEDS;
-  protected readonly chosen: Signal<Speed> = computed(() => this.pace().speed);
+  protected readonly speeds: Choice[] = choicesOf(TEXTS.pace.speeds);
 
-  protected async chooseSpeed(event: Event): Promise<void> {
-    await this.change({ speed: chosenIn(event, this.chosen()) as Speed });
+  protected async chooseSpeed(speed: string): Promise<void> {
+    await this.change({ speed: speed as Speed });
   }
 
   protected async toggleClearByHand(): Promise<void> {

@@ -58,7 +58,7 @@
 
   &__name {
     color: var(--on-felt-soft);
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -117,7 +117,7 @@ app-trick {
 // A name stays where it is, whatever appears below it, and also when the panel goes at the end of the bidding: that is why the height
 // of the screen decides, and not that of the felt.
 .seat {
-  --side: min(22dvh - var(--count, 0px), 100% - 100px);
+  --side: min(22dvh - var(--count, 0px), 100% - var(--below, 97px));
 
   position: absolute;
   z-index: 1;
@@ -153,6 +153,13 @@ app-trick {
   }
 }
 
+// On the narrowest phones a bid at the side would also meet the own one.
+@media (width < 360px) {
+  .table--bidding .seat {
+    --below: 132px;
+  }
+}
+
 .pile {
   position: absolute;
   z-index: 1;
@@ -161,8 +168,8 @@ app-trick {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 0 8px;
-  font-size: 0.85rem;
+  padding: 0 10px 0 8px;
+  font-size: 0.875rem;
 
   &__card {
     --card-width: 20px;
@@ -170,29 +177,13 @@ app-trick {
 }
 
 .lastTrick {
-  width: min(92vw, 380px);
-  height: min(80dvh, 400px);
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: radial-gradient(circle, var(--felt-light), var(--felt));
-  color: inherit;
-  box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
-  container-type: size;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: min(100dvh - 24px, 480px);
 
-  &::backdrop {
-    background: rgb(0 0 0 / 40%);
-  }
-
-  h2 {
-    font-size: 1rem;
-  }
-
-  &__close {
-    position: absolute;
-    z-index: 3;
-    right: 12px;
-    bottom: 12px;
+  // The cards take their size from it, as from the felt.
+  &__cards {
+    position: relative;
+    container-type: size;
   }
 }
 
@@ -225,6 +216,10 @@ app-trick {
   &__button {
     min-height: 44px;
   }
+}
+
+.table--bidding .prompt {
+  min-height: clamp(34px, 6dvh, 48px);
 }
 
 .panel {

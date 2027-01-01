@@ -67,7 +67,7 @@ describe('NewGameSettingsComponent', () => {
     const rules = createExampleRules({ bidStep: 5, noTrumpGames: false });
     vi.spyOn(TestBed.inject(RoomApi), 'checkRules').mockResolvedValue({ preset: 'Custom', rules });
     await open();
-    await press(page.getByText('Regeln anpassen'));
+    await press(page.getByRole('button', { name: 'Regeln anpassen' }));
 
     await userEvent.selectOptions(page.getByRole('combobox', { name: 'Schritte beim Bieten' }), '5');
 

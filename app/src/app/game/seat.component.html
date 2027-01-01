@@ -1,12 +1,15 @@
-<div class="name" [class.name--asked]="seat().isAsked">
-  <span class="name__text">{{ name() }}</span>
+<div class="person" [class.person--asked]="seat().isAsked">
+  <span class="person__name">{{ name() }}</span>
   @if (isAi()) {
-    <span class="name__note">{{ texts.common.ai }}</span>
+    <span class="person__note">{{ texts.common.ai }}</span>
   }
   @if (isAway()) {
-    <span class="name__note">{{ texts.table.away }}</span>
+    <span class="person__note">{{ texts.table.away }}</span>
   }
 </div>
+@if (hasFirst()) {
+  <span class="note">{{ first() }}</span>
+}
 @if (seat().isNew) {
   <span class="note">{{ texts.table.fromNextRound }}</span>
 }
@@ -29,5 +32,4 @@
       </div>
     }
   </div>
-  <span class="first">{{ first() }}</span>
 }

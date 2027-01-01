@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { RoomScreen, RuleCatalog, RuleOption, RulesChange, RuleSet } from '../api/types';
-import { chosenIn } from '../shared/chosen';
+import { Choice, ChoiceComponent } from '../choice.component';
 import { Me } from '../shared/me';
-import { fill } from '../texts/fill';
+import { SubPageComponent } from '../sub-page.component';
 import { TEXTS } from '../texts/texts';
 import { ownRulesInWords, RuleKey, valueText } from './rule-texts';
 
@@ -12,7 +12,7 @@ interface RuleRow {
   readonly label: string;
   readonly isNumber: boolean;
   /** Empty for a setting that is on or off. */
-  readonly options: { readonly value: string; readonly label: string }[];
+  readonly options: Choice[];
   readonly value: string;
   /** The value in words. */
   readonly text: string;
@@ -30,6 +30,7 @@ interface RuleGroup {
  */
 @Component({
   selector: 'app-rule-editor',
+  imports: [ChoiceComponent, SubPageComponent],
   templateUrl: './rule-editor.component.html',
   styleUrl: './rule-editor.component.scss',
 })
@@ -44,9 +45,6 @@ export class RuleEditorComponent {
   public readonly changed: OutputEmitterRef<RulesChange> = output<RulesChange>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  protected readonly title: Signal<string> = computed(() =>
-    fill(TEXTS.rules.titleWithName, { preset: TEXTS.rules.presets[this.preset()] }),
-  );
   protected readonly meaning: Signal<string> = computed(() => {
     const preset: RoomScreen['preset'] = this.preset();
     const catalog: RuleCatalog | null = this.catalog();
@@ -90,25 +88,24 @@ export class RuleEditorComponent {
     }
   }
 
-  /** Back to the own rules. Whoever has none yet makes them by changing something, so the settings unfold. */
-  protected chooseOwn(settings: HTMLDetailsElement): void {
+  /** Back to the own rules. Whoever has none yet makes them by changing something, so the settings open. */
+  protected chooseOwn(settings: SubPageComponent): void {
     const own: RuleSet | null = this.me.rules().rules;
 
     if (own === null || this.preset() === 'Custom') {
-      settings.open = true;
+      settings.open();
     } else {
       this.change(own);
     }
   }
 
-  // Both show what is in force until the server says otherwise: it may refuse.
+  // It shows what is in force until the server says otherwise: it may refuse.
   protected toggle(row: RuleRow, event: Event): void {
     (event.target as HTMLInputElement).checked = row.isOn;
     this.change({ [row.key]: !row.isOn });
   }
 
-  protected select(row: RuleRow, event: Event): void {
-    const value: string = chosenIn(event, row.value);
+  protected select(row: RuleRow, value: string): void {
     this.change({ [row.key]: row.isNumber ? Number(value) : value });
   }
 

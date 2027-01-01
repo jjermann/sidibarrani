@@ -1,73 +1,43 @@
 // As high as the screen, like the table during a game. What does not fit scrolls above the bar, so nothing is ever hidden below that.
 :host {
-  --side: max(16px, calc(50vw - 264px));
-
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
 }
 
-.setup {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  padding: calc(20px + env(safe-area-inset-top)) var(--side) 12px;
+.page {
   overflow-y: auto;
 
-  &__header {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+  // Above the bar; without one it goes down to the edge of the screen.
+  &:has(+ .bar) {
+    padding-bottom: 12px;
   }
-
-  &__back {
-    min-width: 44px;
-    margin-left: -12px;
-    padding: 0 0 4px;
-    font-size: 2.2rem;
-    font-weight: 400;
-    line-height: 1;
-  }
-
-  &__hints {
-    margin-top: 10px;
-    font-size: 0.9rem;
-    color: var(--on-felt-soft);
-    text-align: center;
-  }
-
-  &__change {
-    display: block;
-    margin: 0 auto;
-  }
-}
-
-h1 {
-  font-size: 1.5rem;
 }
 
 // The seats lie as at the table: the own one at the bottom, then counter-clockwise, partners opposite each other.
 .seats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-areas: 'top top' 'left right' 'bottom bottom';
-  gap: 10px;
+  grid-template-areas: 'partner partner' 'left right' 'me me';
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.seatCard {
-  position: relative;
+// What there is to say about the seats stands in the middle, as they do.
+.words {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.seat {
   display: grid;
+  grid-template-columns: minmax(0, auto);
   gap: 8px;
-  align-content: start;
-  width: min(100%, 240px);
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgb(0 0 0 / 20%);
-  justify-self: center;
+  place-content: center;
+  justify-items: center;
+  min-height: 48px;
 
   &--me {
-    grid-area: bottom;
+    grid-area: me;
   }
 
   &--right {
@@ -75,80 +45,45 @@ h1 {
   }
 
   &--partner {
-    grid-area: top;
+    grid-area: partner;
   }
 
   &--left {
     grid-area: left;
   }
 
-  &--mine {
-    border-color: var(--gold);
-  }
-
-  // Free to take: somebody is still expected here.
-  &--open {
-    border-style: dashed;
-
-    .seatCard__name {
-      color: var(--on-felt-soft);
-    }
-  }
-
-  &__title {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-  }
-
-  &__name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__ready {
-    margin-left: auto;
-    color: var(--gold);
-    font-weight: 700;
-  }
-
-  &__hint {
-    font-size: 0.9rem;
-    color: var(--on-felt-soft);
-  }
-
+  // As large as every button for the finger, but not for the words beside it.
   &__remove {
-    position: absolute;
-    top: 0;
-    right: 0;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 1.3rem;
+    margin: -12px -12px -12px -6px;
+    font-size: 1rem;
   }
 }
 
+// Who is away can be taken off the table, and everybody has to read who that is: the name has a line of its own.
+.person:has(.seat__remove) {
+  flex-wrap: wrap;
+  justify-content: center;
+
+  .person__name {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+.buttons:empty {
+  display: none;
+}
+
 .bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  gap: 8px;
   padding: 12px var(--side) calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  background: #0d281e;
+  background: var(--felt);
+  text-align: center;
+  overflow-wrap: anywhere;
 
-  &__status {
-    color: var(--on-felt-soft);
-    overflow-wrap: anywhere;
-
-    &--news {
-      color: var(--gold);
-    }
-  }
-
-  button {
-    flex: none;
-    min-width: 130px;
+  p:empty {
+    display: none;
   }
 }

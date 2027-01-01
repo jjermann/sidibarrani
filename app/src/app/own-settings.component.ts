@@ -12,46 +12,10 @@ import { TEXTS } from './texts/texts';
       <input type="checkbox" role="switch" [checked]="hasSounds()" (change)="toggleSounds()" />
     </label>
     @if (hasChoice()) {
-      <button type="button" class="option deck" (click)="lookAtDecks.emit()">
+      <button type="button" class="option option--onwards" (click)="lookAtDecks.emit()">
         <span>{{ texts.deck }}</span>
-        <span class="deck__name">{{ decks.current()?.name }}</span>
+        <span class="option__value">{{ decks.current()?.name }}</span>
       </button>
-    }
-  `,
-  styles: `
-    :host {
-      display: grid;
-      // minmax: a long name of a deck has to give way on a narrow phone, not push everything over the edge.
-      grid-template-columns: minmax(0, 1fr);
-      gap: 4px;
-    }
-
-    .deck {
-      padding: 0;
-      border: 0;
-      background: none;
-      font-weight: 400;
-      text-align: left;
-
-      &__name {
-        flex: 1;
-        overflow: hidden;
-        color: var(--on-felt-soft);
-        text-align: right;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      // An arrow onwards, drawn: a character would be read out.
-      &::after {
-        content: '';
-        width: 0.45em;
-        height: 0.45em;
-        margin: 0 4px 0 -4px;
-        border: solid var(--on-felt-soft);
-        border-width: 2px 2px 0 0;
-        rotate: 45deg;
-      }
     }
   `,
 })

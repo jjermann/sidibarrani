@@ -32,7 +32,7 @@ import { BidChipComponent } from './bid-chip.component';
     }
 
     .stamp {
-      font-size: 0.85rem;
+      font-size: 0.875rem;
     }
 
     // With a mark, or with wide letters, a narrow phone has no room for the whole stamp. It may go almost up to the menu, and if that is
@@ -61,7 +61,7 @@ import { BidChipComponent } from './bid-chip.component';
       max-width: 100%;
       overflow: hidden;
       color: var(--on-felt-soft);
-      font-size: 0.8rem;
+      font-size: 0.875rem;
       line-height: 1.2;
       text-overflow: ellipsis;
       white-space: nowrap;

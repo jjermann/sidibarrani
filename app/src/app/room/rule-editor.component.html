@@ -1,45 +1,41 @@
-<section class="rules">
-  <h2>{{ isEditable() ? texts.rules.title : title() }}</h2>
-  @if (isEditable()) {
-    <div class="presets" role="group" [attr.aria-label]="texts.rules.title">
-      <button type="button" [attr.aria-pressed]="preset() === 'House'" (click)="choose('house')">{{ texts.rules.presets.House }}</button>
-      <button type="button" [attr.aria-pressed]="preset() === 'Published'" (click)="choose('published')">
-        {{ texts.rules.presets.Published }}
-      </button>
-      <button type="button" [attr.aria-pressed]="preset() === 'Custom'" (click)="chooseOwn(settings)">
-        {{ texts.rules.presets.Custom }}
-      </button>
-    </div>
+@if (isEditable()) {
+  <p class="option">{{ texts.rules.title }}</p>
+  <div class="presets" role="group" [attr.aria-label]="texts.rules.title">
+    <button type="button" [attr.aria-pressed]="preset() === 'House'" (click)="choose('house')">{{ texts.rules.presets.House }}</button>
+    <button type="button" [attr.aria-pressed]="preset() === 'Published'" (click)="choose('published')">
+      {{ texts.rules.presets.Published }}
+    </button>
+    <button type="button" [attr.aria-pressed]="preset() === 'Custom'" (click)="chooseOwn(settings)">
+      {{ texts.rules.presets.Custom }}
+    </button>
+  </div>
+}
+<p class="meaning">
+  @if (!isEditable()) {
+    <span>{{ texts.rules.presets[preset()] }}</span>
   }
-  <p class="meaning">{{ meaning() }}</p>
+  <span class="soft">{{ meaning() }}</span>
+</p>
 
-  <details #settings>
-    <summary>{{ isEditable() ? texts.rules.adjust : texts.rules.look }}</summary>
-    @for (group of groups(); track group.title) {
-      <fieldset>
-        <legend>{{ group.title }}</legend>
-        @for (row of group.rows; track row.key) {
-          @if (!isEditable()) {
-            <p class="option">
-              <span>{{ row.label }}</span>
-              <strong class="value">{{ row.text }}</strong>
-            </p>
-          } @else {
-            <label class="option" [class.option--wide]="row.options.length > 0">
-              <span>{{ row.label }}</span>
-              @if (row.options.length > 0) {
-                <select [value]="row.value" (change)="select(row, $event)">
-                  @for (option of row.options; track option.value) {
-                    <option [value]="option.value" [selected]="option.value === row.value">{{ option.label }}</option>
-                  }
-                </select>
-              } @else {
-                <input type="checkbox" role="switch" [checked]="row.isOn" (change)="toggle(row, $event)" />
-              }
-            </label>
-          }
+<app-sub-page #settings [title]="isEditable() ? texts.rules.adjust : texts.rules.look">
+  @for (group of groups(); track group.title) {
+    <section class="box">
+      <h2 class="box__title">{{ group.title }}</h2>
+      @for (row of group.rows; track row.key) {
+        @if (!isEditable()) {
+          <p class="option">
+            <span>{{ row.label }}</span>
+            <span class="option__value">{{ row.text }}</span>
+          </p>
+        } @else if (row.options.length > 0) {
+          <app-choice [label]="row.label" [choices]="row.options" [chosen]="row.value" (picked)="select(row, $event)" />
+        } @else {
+          <label class="option">
+            <span>{{ row.label }}</span>
+            <input type="checkbox" role="switch" [checked]="row.isOn" (change)="toggle(row, $event)" />
+          </label>
         }
-      </fieldset>
-    }
-  </details>
-</section>
+      }
+    </section>
+  }
+</app-sub-page>

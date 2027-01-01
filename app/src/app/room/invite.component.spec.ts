@@ -88,6 +88,16 @@ describe('InviteComponent', () => {
     expect(api.calls).toEqual([['changeListing', 'ABC234', true]]);
   });
 
+  it('should take the touch on the whole row, also where it says what the switch means', async () => {
+    await open();
+    const hint: DOMRect = page.getByText('Wer die App öffnet, kann sich dazusetzen.').element().getBoundingClientRect();
+
+    (document.elementFromPoint(hint.left + 20, hint.bottom - 5) as HTMLElement).click();
+
+    await expect.element(page.getByRole('switch', { name: 'Auf der Startseite zeigen', exact: true })).toBeVisible();
+    await expect.poll(() => api.calls).toEqual([['changeListing', 'ABC234', true]]);
+  });
+
   it.each([true, false])('should only be yellow when inviting comes first (%s)', async (isMain) => {
     await open(isMain);
 

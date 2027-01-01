@@ -142,6 +142,15 @@ test('a table is on the start page of the others once somebody wants that', asyn
   await expect(setup.seatOf(beat.name)).toBeVisible();
 });
 
+test('the settings begin with their title, however far down somebody was on the start page', async ({ anna }) => {
+  // A phone on its side: one has to scroll to reach them.
+  await anna.page.setViewportSize({ width: 640, height: 320 });
+
+  await anna.start.openSettings();
+
+  await expect(anna.page.getByRole('heading', { name: TEXTS.settings.title })).toBeInViewport();
+});
+
 test('the secret that keeps a seat never travels without HTTPS and is hidden from every script', async ({ anna, baseURL }) => {
   await anna.start.playAlone();
 

@@ -1,22 +1,21 @@
-import { Component, computed, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Line, News } from '../api/line';
 import { live, Live } from '../api/live';
 import { Reply, RoomApi } from '../api/room-api';
 import { AiLevel, OpenRoomRequest, RoomScreen, RoomSummary, SeatScreen, UsAndThem } from '../api/types';
-import { DeckSheetComponent } from '../cards/deck-sheet.component';
 import { leavingTables } from '../leave-table';
 import { NameFieldComponent } from '../name-field.component';
-import { OwnSettingsComponent } from '../own-settings.component';
+import { PageHeadComponent } from '../page-head.component';
 import { RuleHelpComponent } from '../rule-help.component';
 import { levelOfAll } from '../seats';
 import { ChosenRules, Me } from '../shared/me';
 import { Notices } from '../shared/notices';
+import { SubPageComponent } from '../sub-page.component';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { AboutComponent } from './about.component';
 import { CodeFieldComponent } from './code-field.component';
-import { NewGameSettingsComponent } from './new-game-settings.component';
 
 interface TableRow {
   readonly code: string;
@@ -27,15 +26,7 @@ interface TableRow {
 /** The two ways into a game, alone and with friends: each goes on where this person has left off, or begins. */
 @Component({
   selector: 'app-start-page',
-  imports: [
-    AboutComponent,
-    CodeFieldComponent,
-    DeckSheetComponent,
-    NameFieldComponent,
-    NewGameSettingsComponent,
-    OwnSettingsComponent,
-    RuleHelpComponent,
-  ],
+  imports: [AboutComponent, CodeFieldComponent, NameFieldComponent, PageHeadComponent, RuleHelpComponent, SubPageComponent],
   templateUrl: './start.page.html',
   styleUrl: './start.page.scss',
 })
@@ -45,6 +36,7 @@ export class StartPage {
   private readonly notices: Notices = inject(Notices);
   private readonly line: Line = inject(Line);
   private readonly leave: (table: RoomScreen) => Promise<boolean> = leavingTables();
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly me: Me = inject(Me);
 
   protected readonly texts: typeof TEXTS = TEXTS;
@@ -55,9 +47,6 @@ export class StartPage {
   protected readonly isBusy: WritableSignal<boolean> = signal(false);
   /** The tables in the page may have to start first, and whoever has touched it has to see that something happens. */
   protected readonly isOpeningAlone: WritableSignal<boolean> = signal(false);
-  protected readonly isAskingForName: WritableSignal<boolean> = signal(false);
-  /** Only then the server is asked which rules there are, and every time anew: it may have been out of reach. */
-  protected readonly areSettingsOpen: WritableSignal<boolean> = signal(false);
   protected readonly isCutOff: Signal<boolean> = computed(() => this.tables.isConnected() === false);
 
   // What the server has said last about each remembered table.
@@ -67,8 +56,8 @@ export class StartPage {
   protected readonly friends: Signal<RoomScreen | null> = computed(() => this.tableAt(this.me.friends()));
 
   /** What is most likely wanted: one thing on the page is yellow. Where friends may be waiting comes first. */
-  protected readonly main: Signal<'alone' | 'friends' | 'name'> = computed(() =>
-    this.isAskingForName() ? 'name' : this.me.friends() !== '' && !this.isCutOff() ? 'friends' : 'alone',
+  protected readonly main: Signal<'alone' | 'friends'> = computed(() =>
+    this.me.friends() !== '' && !this.isCutOff() ? 'friends' : 'alone',
   );
   protected readonly aloneHint: Signal<string> = computed(() => {
     const score: UsAndThem | undefined = this.alone()?.table?.score;
@@ -137,16 +126,19 @@ export class StartPage {
     } else if (this.me.friends() !== '') {
       await this.goTo(this.me.friends());
     } else if (this.me.nameOrAsk() === null) {
-      this.isAskingForName.set(true);
+      this.host.querySelector<HTMLElement>('form')?.showPopover();
     } else {
       await this.open({ isShared: true, isReady: false });
     }
   }
 
-  /** With the name that was missing. */
+  /** With the name that was missing. Also while the line is broken: then it is said that nobody answers. */
   protected async openTable(event: Event): Promise<void> {
     event.preventDefault();
-    await this.playWithFriends();
+
+    if (this.me.nameOrAsk() !== null) {
+      await this.open({ isShared: true, isReady: false });
+    }
   }
 
   /** Gives up the remembered table, if the own seat is still there, and opens another one of its kind: alone that deals at once. */
@@ -162,6 +154,10 @@ export class StartPage {
 
   protected async goTo(code: string): Promise<void> {
     await this.router.navigate(['/tisch', code]);
+  }
+
+  protected openSettings(): void {
+    void this.router.navigate(['/einstellungen']);
   }
 
   /** Opens a table with what this person has among the settings. */

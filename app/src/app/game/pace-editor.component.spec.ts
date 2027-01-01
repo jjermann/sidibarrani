@@ -38,10 +38,9 @@ describe('PaceEditorComponent', () => {
     expect(api.calls).toEqual([['changePace', 'ABC234', createExamplePace({ speed: 'Slow', clearByHand: false })]]);
   });
 
-  it('should have the table count along, say what that does, and remember it for the next one', async () => {
+  it('should have the table count along, and remember it for the next one', async () => {
     const aid = page.getByRole('switch', { name: 'Zählhilfe' });
     await expect.element(aid).not.toBeChecked();
-    await expect.element(aid).toHaveAccessibleDescription('Zählt Kartenpunkte und Trümpfe mit.');
 
     await press(aid);
 

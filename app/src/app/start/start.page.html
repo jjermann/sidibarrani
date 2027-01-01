@@ -1,7 +1,7 @@
-<main class="start">
+<main class="page">
   <header>
     <h1>{{ texts.common.appName }}</h1>
-    <p class="line" role="status">
+    <p class="line soft" role="status">
       @if (news(); as now) {
         {{ now.text }}
         @if (now.button; as button) {
@@ -13,89 +13,76 @@
     </p>
   </header>
 
-  <section class="way">
+  <section class="box">
     <button
       type="button"
-      class="card"
+      class="box__title way"
       [class.primary]="main() === 'alone'"
-      [class.card--opening]="isOpeningAlone()"
+      [class.way--opening]="isOpeningAlone()"
       [disabled]="isBusy()"
       (click)="playAlone()"
     >
-      <span class="card__title">{{ me.alone() === '' ? texts.start.alone : texts.start.aloneAgain }}</span>
-      <span class="card__hint">{{ aloneHint() }}</span>
+      {{ me.alone() === '' ? texts.start.alone : texts.start.aloneAgain }}
+      <span class="way__hint">{{ aloneHint() }}</span>
     </button>
     @if (me.alone() !== '') {
-      <div class="way__links">
-        @if (alone() !== null) {
-          <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(false)">{{ texts.start.newGame }}</button>
-        }
+      <div class="more">
+        <button type="button" class="option option--onwards" [disabled]="isBusy() || alone() === null" (click)="startAnew(false)">
+          {{ texts.start.newGame }}
+        </button>
       </div>
     }
   </section>
 
-  <section class="way">
+  <section class="box">
     <button
       type="button"
-      class="card"
+      class="box__title way"
       [class.primary]="main() === 'friends'"
-      [class.card--off]="isCutOff() || !canShare"
+      [class.way--off]="isCutOff() || !canShare"
       [disabled]="isBusy() || !canShare"
       (click)="playWithFriends()"
     >
-      <span class="card__title">{{ me.friends() === '' ? texts.start.friends : texts.start.friendsAgain }}</span>
-      <span class="card__hint">{{ friendsHint() }}</span>
+      {{ me.friends() === '' ? texts.start.friends : texts.start.friendsAgain }}
+      <span class="way__hint">{{ friendsHint() }}</span>
     </button>
-    @if (isAskingForName()) {
-      <form class="way__name" (submit)="openTable($event)">
-        <app-name-field />
-        <button type="submit" class="primary" [disabled]="isBusy()">{{ texts.start.openTable }}</button>
-      </form>
-    }
     @if (canShare) {
-      <div class="way__links" [class.way__links--off]="isCutOff()">
-        @if (friends() !== null) {
-          <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(true)">{{ texts.start.newTable }}</button>
+      <div class="more" [class.more--off]="isCutOff()">
+        @if (me.friends() !== '') {
+          <button type="button" class="option option--onwards" [disabled]="isBusy() || friends() === null" (click)="startAnew(true)">
+            {{ texts.start.newTable }}
+          </button>
         }
-        <details>
-          <summary class="link">{{ texts.start.enterCode }}</summary>
-          <app-code-field (found)="goTo($event)" />
-        </details>
+        <app-sub-page [title]="texts.start.enterCode">
+          <section class="box"><app-code-field (found)="goTo($event)" /></section>
+        </app-sub-page>
       </div>
     }
   </section>
 
   @if (openTables().length > 0) {
-    <section class="tables">
-      <h2>{{ texts.start.openTables }}</h2>
+    <section class="box">
+      <h2 class="box__title">{{ texts.start.openTables }}</h2>
       @for (table of openTables(); track table.code) {
-        <button type="button" class="tableRow" (click)="goTo(table.code)">
-          <span class="tableRow__names">{{ table.names }}</span>
-          <span class="tableRow__state">{{ table.state }}</span>
+        <button type="button" class="option option--onwards" (click)="goTo(table.code)">
+          <span>{{ table.names }}</span>
+          <span class="option__value">{{ table.state }}</span>
         </button>
       }
     </section>
   }
 
-  <details #settings class="settings" (toggle)="areSettingsOpen.set(settings.open)">
-    <summary class="settings__title">
-      <span>{{ texts.settings.title }}</span>
-      <span class="settings__hint">{{ canShare ? texts.settings.hint : texts.settings.hintAlone }}</span>
-    </summary>
-    <div class="settings__content">
-      @if (canShare && !isAskingForName()) {
-        <app-name-field />
-      }
-      <app-own-settings (lookAtDecks)="decks.show()" />
-      <app-deck-sheet #decks />
-      @if (areSettingsOpen()) {
-        <app-new-game-settings />
-      }
-    </div>
-  </details>
-
-  <section>
-    <app-rule-help />
-    <app-about />
+  <section class="box">
+    <button type="button" class="option option--onwards" (click)="openSettings()">{{ texts.settings.title }}</button>
+    <app-sub-page [title]="texts.rules.help.title"><app-rule-help /></app-sub-page>
+    <app-sub-page [title]="texts.start.about"><app-about /></app-sub-page>
   </section>
 </main>
+
+@if (canShare) {
+  <form #name class="page" popover role="dialog" [attr.aria-label]="texts.setup.friends" (submit)="openTable($event)">
+    <app-page-head [title]="texts.setup.friends" (back)="name.hidePopover()" />
+    <section class="box"><app-name-field /></section>
+    <button type="submit" class="primary" [disabled]="isBusy()">{{ texts.start.openTable }}</button>
+  </form>
+}
