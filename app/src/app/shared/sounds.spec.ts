@@ -27,13 +27,16 @@ describe('Sounds', () => {
     localStorage.removeItem('sidibarrani.sounds');
   });
 
-  it.each(['card', 'clear', 'turn', 'call', 'double'] as const)('should sound a %s', (sound) => {
-    const heard = stubAudio('running');
+  it.each(['card', 'clear', 'turn', 'call', 'double', 'roundWon', 'roundLost', 'gameWon', 'gameLost'] as const)(
+    'should sound a %s',
+    (sound) => {
+      const heard = stubAudio('running');
 
-    TestBed.inject(Sounds).play(sound);
+      TestBed.inject(Sounds).play(sound);
 
-    expect(heard.started).toBeGreaterThan(0);
-  });
+      expect(heard.started).toBeGreaterThan(0);
+    },
+  );
 
   it('should be silent when switched off', () => {
     const heard = stubAudio('running');

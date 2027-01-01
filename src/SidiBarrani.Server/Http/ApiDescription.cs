@@ -31,7 +31,8 @@ public static class ApiDescription
             {
                 // Every property is always sent, also when it is null; and null belongs to the property, not to the type.
                 schema.Required = schema.Properties?.Keys.ToHashSet();
-                schema.Enum = schema.Enum?.Where(value => value is not null && value.GetValueKind() != System.Text.Json.JsonValueKind.Null).ToList();
+                schema.Enum = schema.Enum?.Where(value => value is not null && value.GetValueKind() != System.Text.Json.JsonValueKind.Null)
+                    .ToList();
             }
 
             return Task.CompletedTask;

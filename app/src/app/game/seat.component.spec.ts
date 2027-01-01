@@ -8,9 +8,11 @@ import { SeatComponent } from './seat.component';
 describe('SeatComponent', () => {
   let fixture: ComponentFixture<SeatComponent>;
 
-  async function show(seat: Partial<SeatScreen>): Promise<void> {
+  async function show(seat: Partial<SeatScreen>, highestCall: number = 0): Promise<void> {
     fixture.componentRef.setInput('seat', createExampleSeat(seat));
     fixture.componentRef.setInput('isHighest', false);
+    fixture.componentRef.setInput('highestCall', highestCall);
+    fixture.componentRef.setInput('isBidding', true);
     await fixture.whenStable();
   }
 
@@ -38,10 +40,51 @@ describe('SeatComponent', () => {
     expect(page.getByText('Weiter').element()).not.toBe(first);
   });
 
+  it('should fade a pass that was said before the highest bid', async () => {
+    const opacity = (): string => getComputedStyle(page.getByText('Weiter').element()).opacity;
+
+    await show({ lastCall: { number: 3, kind: 'Pass' } }, 2);
+    const afterTheBid: string = opacity();
+    await show({ lastCall: { number: 3, kind: 'Pass' } }, 4);
+
+    expect([afterTheBid, opacity()]).toEqual(['1', '0.5']);
+  });
+
+  it('should keep its height and with it the place of the name when something is said', async () => {
+    const height = (): number => (fixture.nativeElement as HTMLElement).getBoundingClientRect().height;
+    await show({});
+    const before: number = height();
+
+    await show({ lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid(), playsFirst: true });
+    await Promise.all(document.getAnimations().map((animation: Animation) => animation.finished));
+
+    expect(height()).toBe(before);
+  });
+
   it('should call the own seat by "Du" and say that it leads', async () => {
     await show({ isMe: true, kind: 'Person', name: 'Anna', playsFirst: true });
 
     expect(text()).toBe('Du spielst aus');
+  });
+
+  it('should keep the own name in the middle, whatever stands beside it', async () => {
+    const middle = (): number => {
+      const box: DOMRect = page.getByText('Du', { exact: true }).element().getBoundingClientRect();
+
+      return box.left + box.width / 2 - (fixture.nativeElement as HTMLElement).getBoundingClientRect().width / 2;
+    };
+    await show({ isMe: true });
+    const before: number = middle();
+
+    await show({ isMe: true, lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid(), playsFirst: true });
+
+    expect(Math.abs(middle() - before)).toBeLessThan(1);
+  });
+
+  it('should not tell somebody who reads it that they are away', async () => {
+    await show({ isMe: true, kind: 'Person', isPresent: false });
+
+    expect(text()).toBe('Du');
   });
 
   it('should offer an AI for somebody who is away', async () => {

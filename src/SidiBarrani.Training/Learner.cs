@@ -13,9 +13,10 @@ namespace SidiBarrani.Training;
 /// what another call would have brought on the same deal, and learns from the difference.
 /// </summary>
 /// <param name="network">The learner.</param>
-/// <param name="partners">Earlier networks who sit at most of the tables. A network that only meets itself becomes good at nothing else.</param>
-/// <param name="yardstick">The network it is compared with now and then.</param>
-public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwork> partners, LearningNetwork yardstick)
+/// <param name="partners">Earlier networks who sit at most of the tables. A network that only meets itself becomes good at nothing
+/// else.</param>
+/// <param name="rival">The network it is compared with now and then.</param>
+public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwork> partners, LearningNetwork rival)
 {
     private const int Halls = 3;
     private const int TablesPerHall = 4096;
@@ -30,7 +31,7 @@ public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwo
 
     private IReadOnlyList<LearningNetwork> Partners { get; } = partners;
 
-    private LearningNetwork Yardstick { get; } = yardstick;
+    private LearningNetwork Rival { get; } = rival;
 
     /// <summary>Learns until time is up, and tells every twentieth of it how good it is.</summary>
     public void Learn(TimeSpan time, Action<Report> tell)
@@ -58,7 +59,7 @@ public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwo
             {
                 reports++;
                 Bidding.Follow(Network);
-                tell(new Report(clock.Elapsed.TotalMinutes, rounds, lesson, Arena.Compare(Bidding, Yardstick, RuleSet.House, RoundsPerReport)));
+                tell(new Report(clock.Elapsed.TotalMinutes, rounds, lesson, Arena.Compare(Bidding, Rival, RuleSet.House, RoundsPerReport)));
             }
         }
     }
@@ -73,7 +74,9 @@ public sealed class Learner(LearningNetwork network, IReadOnlyList<LearningNetwo
 
             while (own.Count < MemoriesPerLesson / Halls)
             {
-                own.AddRange(hall.Step(who => who == PracticeRound.Learner ? Bidding : Partners[who], curiosity));
+                own.AddRange(hall.Step(
+                    (who, sights) => (who == PracticeRound.Learner ? Bidding : Partners[who]).Values(sights),
+                    curiosity));
             }
 
             lock (memories)

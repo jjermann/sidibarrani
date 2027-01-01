@@ -1,13 +1,15 @@
-import { RoomScreen, TableScreen } from '../api/types';
+import { ResultScreen, RoomScreen, TableScreen } from '../api/types';
 import {
   createExampleContract,
+  createExampleBid,
   createExamplePlay,
+  createExampleResult,
   createExampleRoom,
   createExampleRoomWith,
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { announcementOf, soundsOf } from './news';
+import { announcementOf, sentencesOf, soundsOf } from './news';
 
 const OTHERS_TURN: Partial<TableScreen> = { isMyTurn: false };
 
@@ -77,9 +79,72 @@ describe('soundsOf', () => {
     expect(soundsOf(before, after)).toEqual(['double']);
   });
 
+  it.each<{ sound: string; result: Partial<ResultScreen> }>([
+    { sound: 'roundWon', result: { isRoundWon: true } },
+    { sound: 'roundLost', result: { isRoundWon: false } },
+    { sound: 'gameWon', result: { isRoundWon: false, hasWon: true } },
+    { sound: 'gameLost', result: { isRoundWon: true, hasWon: false } },
+  ])('should sound $sound at the end', ({ sound, result }) => {
+    const before: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, question: 'None' }));
+    const after: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, question: 'None', result: createExampleResult(result) }));
+
+    expect(soundsOf(before, after)).toEqual([sound]);
+    expect(soundsOf(after, after)).toEqual([]);
+  });
+
   it('should stay silent when nothing has happened', () => {
     const room: RoomScreen = roomWith(createExamplePlay({ trick: createExampleTrick().slice(0, 2) }));
 
     expect(soundsOf(room, structuredClone(room))).toEqual([]);
+  });
+});
+
+describe('sentencesOf', () => {
+  it.each([
+    {
+      said: { lastCall: { number: 2, kind: 'Bid' }, lastBid: createExampleBid({ points: 60, type: 'Spades' }) },
+      words: 'Heidi bietet 60 Schaufel.',
+    },
+    { said: { lastCall: { number: 2, kind: 'Pass' } }, words: 'Heidi sagt weiter.' },
+  ] as const)('should say "$words"', ({ said, words }) => {
+    const table: TableScreen = createExampleTable(OTHERS_TURN);
+
+    expect(sentencesOf(roomWith(table), createExampleRoomWith('Left', said, { table }))).toEqual([words]);
+  });
+
+  it.each([
+    { call: 'Sidi', next: createExampleTable, words: 'Heidi sagt Sidi!' },
+    { call: 'Sidi', next: createExamplePlay, words: 'Heidi sagt Sidi!' },
+    { call: 'SidiAndBarrani', next: createExamplePlay, words: 'Heidi sagt Barrani!' },
+  ] as const)('should say "$words", also when it ends the bidding', ({ call, next, words }) => {
+    const before: RoomScreen = roomWith(createExampleTable({ ...OTHERS_TURN, contract: createExampleContract() }));
+    const after: RoomScreen = roomWith(next({ ...OTHERS_TURN, contract: createExampleContract({ doubled: call, doubledBy: 'Left' }) }));
+
+    expect(sentencesOf(before, after)).toEqual([words]);
+  });
+
+  it.each([
+    { by: 'Right', words: 'Trudi spielt 90 Ecke.' },
+    { by: 'Me', words: 'Du spielst 90 Ecke.' },
+  ] as const)('should say what is played in the end: "$words"', ({ by, words }) => {
+    const contract = createExampleContract({ by });
+
+    expect(sentencesOf(roomWith(createExampleTable({ contract })), roomWith(createExamplePlay({ contract })))).toEqual([words]);
+  });
+
+  it('should name a card with its player, and who takes the trick', () => {
+    const [mine, trudis, uelis, heidis] = createExampleTrick('Left');
+    const before: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, trick: [mine!, trudis!, uelis!] }));
+    const after: RoomScreen = roomWith(createExamplePlay({ ...OTHERS_TURN, trick: [mine!, trudis!, uelis!, heidis!], isTrickFull: true }));
+
+    expect(sentencesOf(before, after)).toEqual(['Heidi spielt Herz Ass.', 'Stich für Heidi.']);
+  });
+
+  it('should not repeat what this person has done, only that the trick is theirs', () => {
+    const [mine, ...others] = createExampleTrick('Me');
+    const before: RoomScreen = roomWith(createExamplePlay({ trick: others }));
+    const after: RoomScreen = roomWith(createExamplePlay({ trick: [...others, mine!], isTrickFull: true }));
+
+    expect(sentencesOf(before, after)).toEqual(['Dein Stich.']);
   });
 });

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace SidiBarrani.Game.Rooms;
+namespace SidiBarrani.Players;
 
 /// <summary>A name for a combination of AI settings.</summary>
 public enum AiLevel

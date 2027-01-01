@@ -15,7 +15,7 @@ The maintainer is away for some hours. In this order:
    Linux, the latter in CI; macOS untried); which review findings are open.
 2. **The network of the long training:** `artifacts/training/night.network`, saved every 24 minutes, its log and page beside it. When it is done:
    `compare night app` and `compare second app`; the better one goes into the app as `docs/training.md` says.
-3. **The reviews,** see 1 below. Finished: `code.md` 8 and 14, and of 13 all but a look at the running container.
+3. **The reviews** of code, app and AI are worked in.
 4. **Training on Linux and macOS:** the packages are in, nothing has been tried. A short `learn` in a Linux container shows it.
 5. **Alone on the phone,** see below: Android and iPhone.
 
@@ -26,22 +26,14 @@ The maintainer is away for some hours. In this order:
 
 Commits carry no co-author line. Those already on GitHub do; taking them out would rewrite `develop` and is for the maintainer to decide.
 
-From the maintainer's last look at the app: the header and footer, and the end of a game (won or lost), are a bit confusing; the sounds could
-be better. The findings on the new AI lie in `work/reviews/ai.md`; its tests (1) come first.
 
 ## Next, in this order
 
-1. **Work in the reviews,** `work/reviews/code.md` and `ux.md`, first what stands in the way of showing the app to others: joining and
-   sharing by link (`ux.md` 3 and 9), the container (`code.md` 13), wrong input (`code.md` 14). Then the rest, and these four:
-   - A frozen phone counts as present: whoever is asked for a minute without answering should count as away.
-   - "Ready" should name the settings it agrees to, so that nobody agrees to rules that changed a moment before.
-   - `Rooms` belongs in the server, `AiSettings` and levels in `Players`: `Game` should not know people or AIs.
-   - AIs wait a little longer after a bid while a person may still call out a Sidi.
-2. **Alone on the phone, without internet,** on its own branch, see below.
-3. **The AI,** see below.
-4. **Hosting,** see below.
+1. **Alone on the phone, without internet,** on its own branch, see below.
+2. **The AI,** see below.
+3. **Hosting,** see below.
 
-Later: the score sheet at the side on tablet and computer, spoken bids, own AI settings with their measured strength, how rounds are summed
+Later: a successor for `openapi-typescript`, which gets no more updates; the score sheet at the side on tablet and computer, spoken bids, own AI settings with their measured strength, how rounds are summed
 and rounded, when a team may declare victory, a limit of 90 % for the C# coverage, Weisen and Stöck (extra points only), login, team names,
 Swiss cards.
 
@@ -53,10 +45,14 @@ Swiss cards.
   how to help the partner). The AI has found its own meaning of bids. If your round speaks such a language, a player who bids like that
   joins the training, and the AI learns to understand and to speak it.
 - **Play against the new AI:** what looks weak, a bid, a Sidi or a card, and in which trick?
-- **Words in the app:** "Gebot 157" and "Sidi ist möglich" were not understood.
+- **Do these read better now?** The head of the table (how it stands on the left, who plays what on the right), the line above the hand, the
+  end of a game, the sounds. "Gebot 157: alle Punkte, nicht alle Stiche" and "Bis wann darf man Sidi sagen?" for the two settings that were
+  not understood.
+- **Coming later:** somebody new gets the seat of an AI at once and plays from the next deal on. The others are not asked. Fine like that?
+- **The lobby shows every table for friends** unless one switches that off under "Einladen". On the internet the other way round?
 - **Sidi among people:** whoever is faster wins. To be tried with two people.
 - **Alone against AIs** one cannot choose the rules first; that takes a table for friends.
-- **For hosting:** whose account, which address? And the three questions at the end of `work/reviews/code.md`.
+- **For hosting:** whose account, which address?
 
 ## Alone on the phone, without internet
 
@@ -94,6 +90,8 @@ One container behind a web server that ends HTTPS. Caddy gets its certificate al
 
 - **Streams:** the web server in front must not collect them (nginx: `proxy_buffering off`, long `proxy_read_timeout`), or the
   others' moves arrive late.
+- **HTTP/2 at the web server in front:** without it a browser keeps six connections to a server, every open tab holds one for its stream,
+  and with six tabs nothing gets through any more (tried).
 - **HTTPS ends in front of our server,** which has to be told (`UseForwardedHeaders`), or the cookie that identifies a person
   goes out without `Secure`.
 - **Page policy** (Content-Security-Policy, own files only): needs `inlineCritical: false` in `angular.json`, because the

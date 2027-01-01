@@ -131,6 +131,14 @@ input[role='switch'] {
   }
 }
 
+summary {
+  min-height: 44px;
+  padding: 10px 4px;
+  color: var(--on-felt-soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 // One setting: what it is on the left, its value on the right.
 .option {
   display: flex;
@@ -141,7 +149,9 @@ input[role='switch'] {
 
   select {
     width: auto;
-    max-width: 62%;
+    max-width: 70%;
+    padding: 0 8px 0 12px;
+    text-overflow: ellipsis;
   }
 }
 

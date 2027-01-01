@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { RoomScreen, RuleCatalog, RuleOption, RuleSet } from '../api/types';
+import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
-
-type RuleKey = keyof typeof TEXTS.rules.names;
+import { RuleKey, valueText } from './rule-texts';
 
 interface RuleRow {
   readonly key: RuleKey;
@@ -12,6 +12,8 @@ interface RuleRow {
   /** Empty for a setting that is on or off. */
   readonly options: { readonly value: string; readonly label: string }[];
   readonly value: string;
+  /** The value in words. */
+  readonly text: string;
   readonly isOn: boolean;
 }
 
@@ -20,7 +22,7 @@ interface RuleGroup {
   readonly rows: RuleRow[];
 }
 
-/** The settings of the table: a preset with one touch, the rest behind "adjust". Which ones there are, the server says. */
+/** The settings of the table: a preset with one touch, the rest behind "adjust"; or only to read. Which ones there are, the server says. */
 @Component({
   selector: 'app-rule-editor',
   templateUrl: './rule-editor.component.html',
@@ -35,6 +37,9 @@ export class RuleEditorComponent {
   public readonly changed: OutputEmitterRef<RuleSet> = output<RuleSet>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
+  protected readonly title: Signal<string> = computed(() =>
+    fill(TEXTS.rules.titleWithName, { preset: TEXTS.rules.presets[this.preset()] }),
+  );
   protected readonly groups: Signal<RuleGroup[]> = computed(() => {
     const options: RuleOption[] = this.catalog()?.settings ?? [];
     const groups: RuleOption['group'][] = [...new Set(options.map((option: RuleOption) => option.group))];
@@ -76,15 +81,16 @@ export class RuleEditorComponent {
 
   private rowOf(option: RuleOption): RuleRow {
     const key: RuleKey = option.key as RuleKey;
-    const value: RuleSet[RuleKey] = this.rules()[key];
-    const labels: Record<string, string> = (TEXTS.rules.choices as Record<string, Record<string, string>>)[key] ?? {};
+    const rules: RuleSet = this.rules();
+    const value: RuleSet[RuleKey] = rules[key];
 
     return {
       key,
       label: TEXTS.rules.names[key],
       isNumber: option.isNumber,
-      options: option.options.map((choice: string) => ({ value: choice, label: labels[choice] ?? choice })),
+      options: option.options.map((choice: string) => ({ value: choice, label: valueText(key, choice as RuleSet[RuleKey], rules) })),
       value: String(value),
+      text: valueText(key, value, rules),
       isOn: value === true,
     };
   }

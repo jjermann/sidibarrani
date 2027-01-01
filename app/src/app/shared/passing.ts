@@ -3,11 +3,11 @@ import { DestroyRef, inject, signal, Signal, WritableSignal } from '@angular/cor
 export interface Passing<T> {
   /** What is shown, or null once its time is over. */
   readonly current: Signal<T | null>;
-  show(value: T): void;
+  show(value: T, forMs: number): void;
 }
 
 /** Something that is shown for a while and then goes by itself; the next one replaces it. */
-export function passing<T>(visibleForMs: number): Passing<T> {
+export function passing<T>(): Passing<T> {
   const current: WritableSignal<T | null> = signal<T | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -17,12 +17,12 @@ export function passing<T>(visibleForMs: number): Passing<T> {
 
   return {
     current: current.asReadonly(),
-    show: (value: T): void => {
+    show: (value: T, forMs: number): void => {
       clearTimeout(timer);
       current.set(value);
       timer = setTimeout(() => {
         current.set(null);
-      }, visibleForMs);
+      }, forMs);
     },
   };
 }

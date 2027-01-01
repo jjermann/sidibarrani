@@ -31,5 +31,6 @@ public sealed class SidiTests
         with.Score.ShouldBe(new TeamPoints(without.Score.First * 2, without.Score.Second * 2));
     }
 
-    private static RoundResult PlayToTheEnd(GameState game) => game.AtRandom(new Random(11), current => !current.Round.IsOver).Round.Result!;
+    private static RoundResult PlayToTheEnd(GameState game) =>
+        game.AtRandom(new Random(11), current => !current.Round.IsOver).Round.Result!;
 }

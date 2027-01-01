@@ -19,6 +19,7 @@ function handWithOnlyPlayable(place: number): HandCard[] {
 describe('HandComponent', () => {
   let fixture: ComponentFixture<HandComponent>;
   let played: number[];
+  let lifted: (string | null)[];
 
   async function show(hand: HandCard[]): Promise<void> {
     fixture.componentRef.setInput('hand', hand);
@@ -27,11 +28,17 @@ describe('HandComponent', () => {
 
   beforeEach(() => {
     played = [];
+    lifted = [];
     TestBed.configureTestingModule({ providers: [createRoomApiStub().provider] });
     fixture = TestBed.createComponent(HandComponent);
     fixture.componentRef.setInput('hand', []);
     fixture.componentRef.setInput('isMyTurn', true);
+    fixture.componentRef.setInput('lifted', null);
     fixture.componentInstance.played.subscribe((answer: number) => played.push(answer));
+    fixture.componentInstance.lift.subscribe((card: string | null) => {
+      lifted.push(card);
+      fixture.componentRef.setInput('lifted', card);
+    });
   });
 
   it.each([
@@ -57,19 +64,7 @@ describe('HandComponent', () => {
 
     expect(afterOneTap).toEqual([]);
     expect(played).toEqual([17]);
-  });
-
-  it('should lay a lifted card down again when the turn is over', async () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
-    await show([createExampleHandCard('hearts-6', 0), createExampleHandCard('spades-ace', 17)]);
-    await press(page.getByRole('button', { name: 'Schaufel Ass' }));
-
-    fixture.componentRef.setInput('isMyTurn', false);
-    await fixture.whenStable();
-    fixture.componentRef.setInput('isMyTurn', true);
-    await press(page.getByRole('button', { name: 'Schaufel Ass' }));
-
-    expect(played).toEqual([]);
+    expect(lifted).toEqual(['spades-ace', null]);
   });
 
   it('should play a card with one click of a mouse', async () => {

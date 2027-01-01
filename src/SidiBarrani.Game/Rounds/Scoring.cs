@@ -56,7 +56,9 @@ public static class Scoring
         };
     }
 
-    /// <summary>The way to the score, line by line. After the card points, and their rounding if the settings ask for it, every line adds.</summary>
+    /// <summary>
+    /// The way to the score, line by line. After the card points, and their rounding if the settings ask for it, every line adds.
+    /// </summary>
     public static IReadOnlyList<ScoreLine> LinesOf(RuleSet rules, RoundResult result)
     {
         TeamPoints written = new(Written(rules, result.CardPoints.First), Written(rules, result.CardPoints.Second));

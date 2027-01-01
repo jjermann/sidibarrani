@@ -55,7 +55,8 @@ public sealed class PerfectPlayTests
     {
         if (play.IsOver)
         {
-            return (play.Winners & 0b1010) == 0 ? RuleSet.MatchPoints : (play.Winners & 0b0101) == 0 ? -PerfectPlay.MatchBonus : play.Points.First;
+            return (play.Winners & 0b1010) == 0 ? RuleSet.MatchPoints : (play.Winners & 0b0101) == 0 ? -PerfectPlay.MatchBonus
+                : play.Points.First;
         }
 
         bool isFirst = play.Turn.Team == Team.First;

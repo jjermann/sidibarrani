@@ -6,6 +6,7 @@ using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
+using SidiBarrani.Players.Networks;
 
 namespace SidiBarrani.Training;
 
@@ -21,7 +22,9 @@ public sealed class PracticeHall(int tables, Func<Random, (RuleSet Rules, TeamPo
     public List<PracticeRound> Finished { get; } = [];
 
     /// <summary>Lets everybody answer who is asked. Returns what the learner can learn from now.</summary>
-    public List<Memory> Step(Func<int, LearningNetwork> networkOf, double curiosity)
+    /// <param name="valuesOf">What somebody expects of every call, for all their sights at once.</param>
+    /// <param name="curiosity">How often somebody makes any call instead of the best one.</param>
+    public List<Memory> Step(Func<int, IReadOnlyList<short[]>, float[]> valuesOf, double curiosity)
     {
         bool[] goesOn = new bool[rounds.Length];
         IReadOnlyList<Memory>[] settled = new IReadOnlyList<Memory>[rounds.Length];
@@ -37,8 +40,8 @@ public sealed class PracticeHall(int tables, Func<Random, (RuleSet Rules, TeamPo
         foreach (IGrouping<int, int> asked in Enumerable.Range(0, open.Length).GroupBy(i => open[i].WhoIsAsked))
         {
             int[] waiting = [.. asked];
-            float[] values = networkOf(asked.Key).Values([.. waiting.Select(i => open[i].Seen)]);
-            Parallel.For(0, waiting.Length, i => branches[waiting[i]] = Say(open[waiting[i]], values.AsSpan(i * LearningNetwork.Calls, LearningNetwork.Calls), curiosity));
+            float[] values = valuesOf(asked.Key, [.. waiting.Select(i => open[i].Seen)]);
+            Parallel.For(0, waiting.Length, i => branches[waiting[i]] = Say(open[waiting[i]], values.AsSpan(i * Network.Calls, Network.Calls), curiosity));
         }
 
         PracticeRound[] added = new PracticeRound[tables - open.Count(round => round.IsMain)];

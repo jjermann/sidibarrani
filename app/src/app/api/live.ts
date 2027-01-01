@@ -3,6 +3,7 @@ import { DestroyRef, effect, inject, Signal, signal, untracked, WritableSignal }
 const RETRY_AFTER_MS: number = 1500;
 // The server repeats the newest value every 20 seconds: longer silence means that the connection is dead.
 const SILENCE_MS: number = 45_000;
+const NETWORK_CHANGES: string[] = ['online', 'offline'];
 
 export interface Live<T> {
   /** The newest value, or null as long as there is none. */
@@ -10,11 +11,14 @@ export interface Live<T> {
   readonly isConnected: Signal<boolean>;
   /** The server does not know the address: trying again would not help. */
   readonly isGone: Signal<boolean>;
+  /** Opens the stream anew, which also tells the server that somebody is there. */
+  reopen(): void;
 }
 
 /**
  * Listens to a stream of whole values for as long as the component lives. The browser reconnects after a short interruption
- * by itself; this adds what it does not do: a phone that was locked, and a stream the server ended.
+ * by itself; this adds what it does not do: a phone that was locked, a line that died without a word, and a stream the server
+ * ended.
  */
 export function live<T>(url: () => string | null): Live<T> {
   const value: WritableSignal<T | null> = signal<T | null>(null);
@@ -36,16 +40,21 @@ export function live<T>(url: () => string | null): Live<T> {
   const open: (address: string) => void = (address: string) => {
     close();
     const opened: EventSource = new EventSource(address);
+    const expectNews: () => void = () => {
+      clearTimeout(silence);
+      silence = setTimeout(() => {
+        open(address);
+      }, SILENCE_MS);
+    };
+
     source = opened;
+    expectNews();
     opened.onopen = (): void => {
       isConnected.set(true);
     };
     opened.onmessage = (event: MessageEvent<string>): void => {
       isConnected.set(true);
-      clearTimeout(silence);
-      silence = setTimeout(() => {
-        open(address);
-      }, SILENCE_MS);
+      expectNews();
       value.set(JSON.parse(event.data) as T);
     };
     opened.onerror = (): void => {
@@ -72,12 +81,18 @@ export function live<T>(url: () => string | null): Live<T> {
     }
   };
 
-  // A stream that lived through a locked phone may look open and be dead, so it is always opened again.
-  const wakeUp: () => void = () => {
+  const reopen: () => void = () => {
     const address: string | null = untracked(url);
 
-    if (document.visibilityState === 'visible' && address !== null) {
+    if (address !== null) {
       open(address);
+    }
+  };
+
+  // A stream that lived through a locked phone or a change of the network may look open and be dead, so it is always opened again.
+  const wakeUp: () => void = () => {
+    if (document.visibilityState === 'visible') {
+      reopen();
     }
   };
 
@@ -94,10 +109,16 @@ export function live<T>(url: () => string | null): Live<T> {
   });
 
   document.addEventListener('visibilitychange', wakeUp);
+  NETWORK_CHANGES.forEach((change: string) => {
+    window.addEventListener(change, wakeUp);
+  });
   inject(DestroyRef).onDestroy(() => {
     document.removeEventListener('visibilitychange', wakeUp);
+    NETWORK_CHANGES.forEach((change: string) => {
+      window.removeEventListener(change, wakeUp);
+    });
     close();
   });
 
-  return { value, isConnected, isGone };
+  return { value, isConnected, isGone, reopen };
 }

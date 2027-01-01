@@ -5,13 +5,8 @@
     <span>{{ texts.table.sounds }}</span>
     <input type="checkbox" role="switch" [checked]="hasSounds()" (change)="toggleSounds()" />
   </label>
-  <label class="option">
-    <span>{{ texts.table.deck }}</span>
-    <select (change)="chooseDeck($event)">
-      @for (choice of deckChoices(); track choice.key) {
-        <option [value]="choice.key" [selected]="choice.key === deck()">{{ choice.name }}</option>
-      }
-    </select>
-  </label>
+  <app-deck-select />
+  <app-rule-help [rules]="room().rules" />
+  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="false" />
   <button type="button" class="danger" (click)="leave.emit()">{{ texts.table.leave }}</button>
 </div>

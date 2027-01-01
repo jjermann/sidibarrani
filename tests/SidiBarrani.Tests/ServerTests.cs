@@ -4,8 +4,8 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -26,7 +26,8 @@ public sealed class ServerTests
     private static readonly DirectoryInfo AppFiles = Directory.CreateTempSubdirectory("sidibarrani");
 
     /// <summary>The same server with a tiny app to hand out.</summary>
-    private static readonly WebApplicationFactory<Program> WithApp = Factory.WithWebHostBuilder(host => host.UseSetting("webroot", AppFiles.FullName));
+    private static readonly WebApplicationFactory<Program> WithApp =
+        Factory.WithWebHostBuilder(host => host.UseSetting("webroot", AppFiles.FullName));
 
     [ClassInitialize]
     public static void BuildApp(TestContext _)
@@ -43,19 +44,68 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task Rules_ShouldBeOfferedWithWhatIsInForceAtANewTable()
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+
+        // Act
+        JsonNode rules = (await client.GetFromJsonAsync<JsonNode>("/api/rules"))!;
+
+        // Assert
+        JsonArray settings = rules["settings"]!.AsArray();
+        settings.Count.ShouldBeGreaterThan(10);
+
+        foreach (JsonNode setting in settings.OfType<JsonNode>())
+        {
+            string inForce = rules["house"]![setting["key"]!.GetValue<string>()].ShouldNotBeNull().ToString();
+            string[] options = [.. setting["options"]!.AsArray().Select(option => option!.ToString())];
+            (options.Length == 0 ? ["true", "false"] : options).ShouldContain(inForce);
+        }
+    }
+
+    [TestMethod]
+    public async Task Decks_ShouldBeListedWithTheirPicturesAndTheDefaultFirst()
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+
+        // Act
+        JsonNode[] decks = (await client.GetFromJsonAsync<JsonNode[]>("/api/decks"))!;
+        HttpResponseMessage picture = await client.GetAsync($"/decks/{decks[0]["key"]}/hearts-6.webp");
+
+        // Assert
+        decks[0]["key"]!.ToString().ShouldBe("french-jass");
+        decks.ShouldAllBe(deck => deck["name"]!.ToString() != "" && deck["licence"]!.ToString() != "");
+        picture.StatusCode.ShouldBe(HttpStatusCode.OK);
+        picture.Headers.CacheControl!.MaxAge.ShouldBe(TimeSpan.FromDays(1));
+    }
+
+    [TestMethod]
     [DataRow("PUT", "me", """{ "name": "Anna", "seat": 7 }""", HttpStatusCode.BadRequest, "there is no seat 7")]
     [DataRow("PUT", "me", """{ "seat": 1 }""", HttpStatusCode.BadRequest, "the name is missing")]
     [DataRow("PUT", "rules", """{ "doubling": 17 }""", HttpStatusCode.BadRequest, "17 is no choice")]
     [DataRow("PUT", "seats/2/ai", """{ "level": "Genius" }""", HttpStatusCode.BadRequest, "there is no such level")]
-    [DataRow("POST", "me/answers", """{ "answer": 5, "moment": 0 }""", HttpStatusCode.Conflict, "a card during the bidding is against the rules")]
+    [DataRow(
+        "POST",
+        "me/answers",
+        """{ "answer": 5, "moment": 0 }""",
+        HttpStatusCode.Conflict,
+        "a card during the bidding is against the rules")]
     [DataRow("POST", "me/answers", """{ "answer": 99999, "moment": 0 }""", HttpStatusCode.Conflict, "there is no such answer")]
-    public async Task Server_WhenSomebodySendsWhatTheAppNeverWould_ShouldRefuseIt(string method, string path, string body, HttpStatusCode expected, string why)
+    public async Task Server_WhenSomebodySendsWhatTheAppNeverWould_ShouldRefuseIt(
+        string method,
+        string path,
+        string body,
+        HttpStatusCode expected,
+        string why)
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
         HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" });
         string code = (await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code;
-        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/rooms/{code}/{path}") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        using HttpRequestMessage request = new(new HttpMethod(method), $"/api/rooms/{code}/{path}")
+        { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
         // Act
         HttpResponseMessage response = await client.SendAsync(request);
@@ -70,7 +120,8 @@ public sealed class ServerTests
     {
         // Arrange
         using HttpClient client = Factory.CreateClient();
-        JsonNode opened = (await (await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" })).Content.ReadFromJsonAsync<JsonNode>())!;
+        JsonNode opened = (await (await client.PostAsJsonAsync("/api/rooms/alone", new { name = "Anna" })).Content
+            .ReadFromJsonAsync<JsonNode>())!;
         string room = $"/api/rooms/{opened["code"]}";
         using StreamReader stream = new(await client.GetStreamAsync(new Uri($"{room}/stream", UriKind.Relative)));
 
@@ -93,7 +144,8 @@ public sealed class ServerTests
             }
             else if (table is not null && result is null && (bool)table["isMyTurn"]!)
             {
-                JsonNode? answer = table["pass"] ?? table["nothing"] ?? table["hand"]!.AsArray().Select(card => card!["answer"]).First(number => number is not null);
+                JsonNode? answer = table["pass"] ?? table["nothing"]
+                    ?? table["hand"]!.AsArray().Select(card => card!["answer"]).First(number => number is not null);
                 await client.PostAsJsonAsync($"{room}/me/answers", new { answer = (int)answer!, moment = (int)table["moment"]! });
             }
         }

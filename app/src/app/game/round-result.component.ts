@@ -1,4 +1,15 @@
-import { Component, computed, input, InputSignal, output, OutputEmitterRef, Signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  InputSignal,
+  output,
+  OutputEmitterRef,
+  Signal,
+} from '@angular/core';
 import { Bid, ContractScreen, ResultLine, ResultScreen, UsAndThem } from '../api/types';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
@@ -11,7 +22,10 @@ interface ResultRow {
   readonly them: string;
 }
 
-/** After the last trick, seen from the own side: won or lost, and every step from the card points to what is written down. */
+/**
+ * After the last trick, seen from the own side: won or lost, and every step from the card points to what is written down. At the end of
+ * a game it says first of all who has won it.
+ */
 @Component({
   selector: 'app-round-result',
   imports: [BidTextComponent],
@@ -28,12 +42,15 @@ export class RoundResultComponent {
   public readonly target: InputSignal<number> = input.required<number>();
   public readonly isReady: InputSignal<boolean> = input.required<boolean>();
   public readonly waitingFor: InputSignal<string[]> = input.required<string[]>();
+  /** What somebody has changed about the rules for the next game, in words, or empty. */
+  public readonly ruleNews: InputSignal<string> = input.required<string>();
   public readonly goOn: OutputEmitterRef<void> = output();
   /** After a game: other rules or seats, or enough for today. */
   public readonly toSetup: OutputEmitterRef<void> = output();
   public readonly toLobby: OutputEmitterRef<void> = output();
 
   protected readonly texts: typeof TEXTS = TEXTS;
+  protected readonly isOver: Signal<boolean> = computed(() => this.result().hasWon !== null);
   protected readonly bid: Signal<Bid | null> = computed(() => this.contract()?.bid ?? null);
   protected readonly title: Signal<string> = computed(() => {
     const { hasWon, isRoundWon }: ResultScreen = this.result();
@@ -54,6 +71,7 @@ export class RoundResultComponent {
       : fill(this.result().isMade ? TEXTS.result.made : TEXTS.result.failed, { bid: BID_PLACE, name: this.by() }),
   );
   protected readonly rows: Signal<ResultRow[]> = computed(() => this.result().lines.map((line: ResultLine) => this.rowOf(line)));
+  protected readonly reached: Signal<string> = computed(() => fill(TEXTS.result.reached, { target: this.target() }));
   protected readonly total: Signal<string> = computed(() => fill(TEXTS.result.total, { target: this.target() }));
   protected readonly button: Signal<string> = computed(() =>
     this.isReady()
@@ -62,6 +80,15 @@ export class RoundResultComponent {
         ? TEXTS.result.next
         : TEXTS.result.again,
   );
+
+  public constructor() {
+    const host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+    // Whoever plays with keys or a screen reader is led here; everybody else notices nothing.
+    afterNextRender(() => {
+      host.querySelector<HTMLElement>('[role=dialog]')?.focus();
+    });
+  }
 
   private rowOf({ kind, points }: ResultLine): ResultRow {
     switch (kind) {

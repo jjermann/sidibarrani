@@ -4,21 +4,17 @@
     <p class="claim">{{ texts.lobby.claim }}</p>
   </header>
 
-  <label class="name">
-    <span>{{ texts.lobby.name }}</span>
-    <input
-      type="text"
-      autocomplete="nickname"
-      maxlength="20"
-      enterkeyhint="done"
-      [placeholder]="texts.lobby.namePlaceholder"
-      [value]="me.name()"
-      (input)="rename($event)"
-    />
-  </label>
+  @if (lastTable(); as code) {
+    <button type="button" class="start primary" (click)="goTo(code)">
+      <span class="start__title">{{ texts.lobby.goOn }}</span>
+      <span class="start__hint">{{ goOnHint() }}</span>
+    </button>
+  }
+
+  <app-name-field />
 
   <div class="starts">
-    <button type="button" class="start primary" [disabled]="isBusy()" (click)="playAlone()">
+    <button type="button" class="start" [class.primary]="lastTable() === null" [disabled]="isBusy()" (click)="playAlone()">
       <span class="start__title">{{ texts.lobby.alone }}</span>
       <span class="start__hint">{{ texts.lobby.aloneHint }}</span>
     </button>
@@ -38,5 +34,10 @@
     } @empty {
       <p class="empty">{{ texts.lobby.noTables }}</p>
     }
+  </section>
+
+  <section>
+    <app-deck-select />
+    <app-rule-help />
   </section>
 </main>

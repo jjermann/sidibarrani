@@ -11,11 +11,12 @@ import { TrickComponent } from './trick.component';
 @Component({
   selector: 'app-felt',
   imports: [TrickComponent],
-  template: `<main [style]="felt"><app-trick [cards]="cards" /></main>`,
+  template: `<main [style]="felt"><app-trick [cards]="cards" [names]="names" /></main>`,
 })
 class FeltComponent {
   public felt: string = '';
   public cards: TrickCard[] = createExampleTrick();
+  public names: Record<Place, string> = { Me: 'dir', Right: 'Trudi', Partner: 'Ueli', Left: 'Heidi' };
 }
 
 describe('TrickComponent', () => {
@@ -28,7 +29,10 @@ describe('TrickComponent', () => {
   }
 
   function box(name: string): DOMRect {
-    return page.getByRole('img', { name }).element().getBoundingClientRect();
+    return page
+      .getByRole('img', { name: new RegExp(`^${name} von`) })
+      .element()
+      .getBoundingClientRect();
   }
 
   beforeEach(() => {
@@ -69,6 +73,15 @@ describe('TrickComponent', () => {
     expect(box('Herz 7').left).toBeGreaterThan(own.left);
     expect(box('Herz Ass').left).toBeLessThan(own.left);
     expect(box('Herz König').top).toBeLessThan(own.top);
-    expect(reachableWidth(page.getByRole('img', { name: 'Herz 10' }).element())).toBe(Math.floor(own.width));
+    expect(reachableWidth(page.getByRole('img', { name: 'Herz 10 von dir' }).element())).toBe(Math.floor(own.width));
+  });
+
+  it('should lay the cards next to each other and larger where the felt is wide and low', async () => {
+    await layOn(734, 187);
+
+    const cards: DOMRect[] = ['Herz Ass', 'Herz König', 'Herz 10', 'Herz 7'].map(box);
+    expect(cards.map((card: DOMRect) => card.left)).toEqual(cards.map((card: DOMRect) => card.left).toSorted((a, b) => a - b));
+    expect(cards.slice(1).every((card: DOMRect, i: number) => card.left >= cards[i]!.right)).toBe(true);
+    expect(cards[0]!.width).toBeGreaterThan(70);
   });
 });

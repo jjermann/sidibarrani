@@ -20,7 +20,14 @@ public readonly record struct Person(Guid Id)
         context.Response.Cookies.Append(
             CookieName,
             person.Id.ToString(),
-            new CookieOptions { HttpOnly = true, IsEssential = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(365) });
+            new CookieOptions
+            {
+                HttpOnly = true,
+                IsEssential = true,
+                SameSite = SameSiteMode.Lax,
+                Secure = context.Request.IsHttps,
+                MaxAge = TimeSpan.FromDays(365),
+            });
 
         return ValueTask.FromResult(person);
     }

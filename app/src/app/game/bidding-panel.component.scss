@@ -55,9 +55,10 @@
   }
 }
 
+// Wide enough for "Match ♣ bieten" in one line on a phone.
 .decide {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 1fr;
+  grid-template-columns: 1fr 1.6fr 1fr;
   gap: 8px;
 
   button {

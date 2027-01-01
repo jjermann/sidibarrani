@@ -1,4 +1,5 @@
 import { Locator } from '@playwright/test';
+import { fill } from '../src/app/texts/fill';
 import { TEXTS } from '../src/app/texts/texts';
 import { expect, Person, test } from './fixtures';
 import { SetupPage } from './pages/setup.page';
@@ -32,13 +33,28 @@ test('a Sidi is seen by everybody and stays until the round is written down', as
   test.slow();
   const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
 
-  await Promise.all([annas.playUntil(annas.head.getByText(DOUBLED), 'bid'), beats.playUntil(beats.head.getByText(DOUBLED), 'sidi')]);
+  await Promise.all([annas.playUntil(annas.doubled, 'bid'), beats.playUntil(beats.doubled, 'sidi')]);
 
   const played: string = (await beats.head.getByRole('img').getAttribute('aria-label')) ?? '';
   await expect(annas.head.getByRole('img', { name: played })).toBeVisible();
   await Promise.all([annas.playRound(), beats.playRound()]);
   await expect(annas.result).toContainText(DOUBLED);
-  await expect(beats.head).toContainText(DOUBLED);
+  await expect(beats.doubled).toBeVisible();
+});
+
+test('somebody who comes later finds the way back and plays from the next deal on', async ({ anna, beat }) => {
+  const annas: TablePage = await anna.lobby.playAlone();
+  const link: string = anna.page.url();
+  const invited: SetupPage = await beat.lobby.follow(link);
+  await expect(beat.page.getByRole('heading', { name: fill(TEXTS.setup.invitation, { names: 'Anna' }) })).toBeVisible();
+
+  await invited.takeOver();
+  await beat.lobby.goOn();
+  await expect(beat.page).toHaveURL(link);
+  await annas.playRound();
+  await annas.goOn();
+
+  await Promise.all([invited.start(), expect(annas.hand.getByRole('button')).toHaveCount(9)]);
 });
 
 test('the last trick can be looked at while the next one is played', async ({ anna }) => {

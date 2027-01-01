@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SidiBarrani.Game.Cards;
+using SidiBarrani.Game.Rounds;
 
 namespace SidiBarrani.Players.Networks;
 
@@ -20,6 +21,12 @@ public sealed class Network
     // What it says about the table: what the four other calls bring, and the bids without trump.
     public const int OtherCalls = 4;
     public const int OfTable = OtherCalls + (2 * Heights);
+
+    /// <summary>All answers but the cards.</summary>
+    public static readonly int Calls = Answer.Count - Card.Count;
+
+    /// <summary>All suits together count so much where they are added up, or they would drown the table.</summary>
+    public const float ShareOfSuits = 0.5f;
 
     private const int LayersPerExchange = 3;
 

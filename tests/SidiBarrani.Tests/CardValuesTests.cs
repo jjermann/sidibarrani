@@ -16,7 +16,12 @@ public sealed class CardValuesTests
     [DataRow(GameType.Obenabe, "ace king queen jack 10 9 8 7 6")]
     [DataRow(GameType.Undenufe, "6 7 8 9 10 jack queen king ace")]
     public void Hearts_InEveryGameType_ShouldHaveTheirOrder(GameType type, string highestFirst) =>
-        string.Join(' ', CardSet.AllOf(Suit.Hearts).ToList().OrderByDescending(card => CardValues.Strength(type, card)).Select(card => card.Code.Split('-')[1]))
+        string.Join(
+                ' ',
+                CardSet.AllOf(Suit.Hearts)
+                    .ToList()
+                    .OrderByDescending(card => CardValues.Strength(type, card))
+                    .Select(card => card.Code.Split('-')[1]))
             .ShouldBe(highestFirst);
 
     [TestMethod]
@@ -34,7 +39,9 @@ public sealed class CardValuesTests
     {
         foreach (GameType type in GameTypes.All)
         {
-            CardSet.Full.ToList().Sum(card => CardValues.Points(type, card, ElevenInUndenufe.Six)).ShouldBe(CardValues.AllPoints - CardValues.LastTrick);
+            CardSet.Full.ToList()
+                .Sum(card => CardValues.Points(type, card, ElevenInUndenufe.Six))
+                .ShouldBe(CardValues.AllPoints - CardValues.LastTrick);
         }
     }
 }

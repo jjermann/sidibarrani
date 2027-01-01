@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SidiBarrani.Game.Rooms;
 
 namespace SidiBarrani.Server.Rooms;
 
@@ -73,9 +72,9 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
         }
     }
 
-    private void OnChange(RoomHost host)
+    private void OnChange(Room before, Room after)
     {
-        if (host.Room.IsListed)
+        if (before.IsListed || after.IsListed)
         {
             lists.Send(_ => List());
         }

@@ -3,9 +3,10 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Cards;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
+using SidiBarrani.Players;
+using SidiBarrani.Server.Rooms;
 using SidiBarrani.Server.Screens;
 using static SidiBarrani.Tests.Examples;
 
@@ -18,9 +19,127 @@ public sealed class ScreenTests
     [TestMethod]
     public void Seats_ShouldLieAroundTheOwnOne()
     {
-        RoomScreen screen = RoomScreenMapper.Map(RoomView.Of(Running(), Friend), left: null);
+        RoomScreen screen = RoomScreenMapper.Map(Running(), Friend, left: null);
 
-        screen.Seats.Select(seat => (seat.Place, seat.Seat)).ShouldBe([(Place.Me, Beat), (Place.Right, Carla), (Place.Partner, Dario), (Place.Left, Anna)]);
+        screen.Seats.Select(seat => (seat.Place, seat.Seat))
+            .ShouldBe([(Place.Me, Beat), (Place.Right, Carla), (Place.Partner, Dario), (Place.Left, Anna)]);
+    }
+
+    [TestMethod]
+    public void Screen_OfAVisitor_ShouldShowWhoPlaysButNothingOfTheGame()
+    {
+        RoomScreen screen = RoomScreenMapper.Map(Running(), Guid.NewGuid(), left: null);
+
+        screen.IsPlaying.ShouldBeTrue();
+        screen.IsSeated.ShouldBeFalse();
+        screen.Table.ShouldBeNull();
+        screen.Seats.ShouldAllBe(seat => !seat.IsMe && !seat.IsAsked && seat.LastCall == null);
+        screen.Seats.Select(seat => seat.CanSit).ShouldBe([false, false, true, true], "the seats of the AIs can be taken over");
+    }
+
+    [TestMethod]
+    public void Screen_OfSomebodyWhoTakesOverWithTheNextDeal_ShouldShowNothingOfTheGameAndTheOthersThatAnAiStillPlays()
+    {
+        // Arrange
+        Guid eva = Guid.NewGuid();
+        Room joined = Running().Sit(eva, "Eva", Carla);
+
+        // Act
+        RoomScreen hers = RoomScreenMapper.Map(joined, eva, left: null);
+        SeatScreen forOthers = SeatOf(ScreenOf(joined), Place.Partner);
+
+        // Assert
+        (hers.IsSeated, hers.IsPlaying, hers.Table).ShouldBe((true, true, null));
+        (forOthers.Name, forOthers.Kind, forOthers.HasStandIn, forOthers.CanStandIn).ShouldBe(("Eva", HolderKind.Person, true, false));
+    }
+
+    [TestMethod]
+    public void RulesChangedBy_ShouldNameWhoeverDidItToTheOthersOnly()
+    {
+        // Arrange
+        Room changed = Table().Agree(Friend, RuleSet.Published);
+
+        // Assert
+        ScreenOf(Table()).RulesChangedBy.ShouldBeNull();
+        ScreenOf(changed).RulesChangedBy.ShouldBe("Beat");
+        RoomScreenMapper.Map(changed, Friend, left: null).RulesChangedBy.ShouldBeNull();
+        ScreenOf(changed.Leave(Friend)).RulesChangedBy.ShouldBe("Beat", "the rules stay, also when he goes");
+    }
+
+    [TestMethod]
+    public void Seat_LeftInARunningGame_ShouldBeMarkedForWhoeverHasItsCards()
+    {
+        // Arrange
+        Room left = Running().Leave(Friend);
+
+        // Act
+        RoomScreen his = RoomScreenMapper.Map(left, Friend, left: null);
+        RoomScreen afterEva = RoomScreenMapper.Map(left.Sit(Guid.NewGuid(), "Eva", Beat), Friend, left: null);
+
+        // Assert
+        his.Seats.Where(seat => seat.CanSit).Select(seat => (seat.Seat, seat.IsLeftByMe))
+            .ShouldBe([(Beat, true), (Carla, false), (Dario, false)], ignoreOrder: true);
+        afterEva.Seats.ShouldAllBe(seat => !seat.IsLeftByMe);
+    }
+
+    [TestMethod]
+    public void WaitingFor_BeforeTheFirstRound_ShouldAlsoNameSomebodyWhoIsAway() =>
+        ScreenOf(Table().SetPresence(Friend, isPresent: false).Ready(Me)).WaitingFor.ShouldBe(["Beat"]);
+
+    [TestMethod]
+    public void Screen_InEveryState_ShouldOfferExactlyWhatTheRoomCarriesOut()
+    {
+        // Arrange
+        Guid visitor = Guid.NewGuid();
+        Room over = Running().AfterBidding().AfterCards(36);
+        Room[] rooms =
+        [
+            Room.Open("ABC234", isListed: true).Sit(Me, "Anna", Anna),
+            Table(),
+            Table().SetPresence(Friend, isPresent: false),
+            Running(),
+            Running().Leave(Friend),
+            Running().SetPresence(Friend, isPresent: false),
+            Running().SetPresence(Friend, isPresent: false).StandIn(Me, Beat),
+            over,
+            over.SetPresence(Friend, isPresent: false),
+            Table().SetPresence(Me, isPresent: false),
+            Running().GiveUpWaiting(),
+            Running().Sit(visitor, "Eva", Carla),
+            over.Sit(visitor, "Eva", Carla),
+        ];
+
+        foreach ((Room room, Guid person) in rooms.SelectMany(room => new[] { Me, Friend, visitor }.Select(person => (room, person))))
+        {
+            // Act
+            RoomScreen screen = RoomScreenMapper.Map(room, person, left: null);
+
+            // Assert
+            screen.CanGetReady.ShouldBe(IsCarriedOut(() => room.GetReady(person, isReady: true, room.Rules)));
+            screen.CanChangeRules.ShouldBe(IsCarriedOut(() => room.Agree(person, RuleSet.Published)));
+
+            foreach (SeatScreen seat in screen.Seats)
+            {
+                seat.CanSit.ShouldBe(IsCarriedOut(() => room.Sit(person, "Eva", seat.Seat)));
+                seat.CanPutAi.ShouldBe(IsCarriedOut(() => room.PutAi(person, seat.Seat, AiSettings.Default)));
+                seat.CanClear.ShouldBe(IsCarriedOut(() => room.Clear(person, seat.Seat)));
+                seat.CanStandIn.ShouldBe(IsCarriedOut(() => room.StandIn(person, seat.Seat)));
+            }
+        }
+
+        static bool IsCarriedOut(Action command)
+        {
+            try
+            {
+                command();
+
+                return true;
+            }
+            catch (RefusedException)
+            {
+                return false;
+            }
+        }
     }
 
     [TestMethod]
@@ -33,7 +152,8 @@ public sealed class ScreenTests
         SeatOf(screen, Place.Me).LastCall.ShouldBe(new CallScreen(1, AnswerKind.Bid));
         SeatOf(screen, Place.Me).PlaysFirst.ShouldBeTrue("by the house rules whoever spoke first leads");
         SeatOf(screen, Place.Right).LastBid.ShouldBe(new Bid(60, GameType.Hearts));
-        SeatOf(screen, Place.Left).LastCall.ShouldBe(new CallScreen(4, AnswerKind.Pass), "a \"nothing\" does not count, or its number would tell");
+        SeatOf(screen, Place.Left)
+            .LastCall.ShouldBe(new CallScreen(4, AnswerKind.Pass), "a \"nothing\" does not count, or its number would tell");
     }
 
     [TestMethod]
@@ -101,7 +221,9 @@ public sealed class ScreenTests
         // Assert
         bidding.Contract.ShouldBe(new ContractScreen(new Bid(80, GameType.Hearts), Place.Me, Doubling.Sidi, Place.Right));
         playing.Contract.ShouldBe(bidding.Contract);
-        ScreenOf(called.After(Answer.Nothing, Answer.Barrani)).Table!.Contract!.DoubledBy.ShouldBe(Place.Partner, "Carla has called the Barrani");
+        ScreenOf(called.After(Answer.Nothing, Answer.Barrani)).Table!.Contract!.DoubledBy.ShouldBe(
+            Place.Partner,
+            "Carla has called the Barrani");
     }
 
     [TestMethod]
@@ -145,7 +267,7 @@ public sealed class ScreenTests
 
         // Act
         ResultScreen mine = ScreenOf(over.Cleared()).Table!.Result!;
-        ResultScreen others = RoomScreenMapper.Map(RoomView.Of(over.Cleared(), Friend), left: null).Table!.Result!;
+        ResultScreen others = RoomScreenMapper.Map(over.Cleared(), Friend, left: null).Table!.Result!;
 
         // Assert
         ScreenOf(over).Table!.Result.ShouldBeNull("the last trick is still there");
@@ -169,10 +291,10 @@ public sealed class ScreenTests
         // Assert
         over.Game.Winner.ShouldNotBeNull();
         ScreenOf(over).Table!.Result!.HasWon.ShouldBe(isAnnasTeam);
-        RoomScreenMapper.Map(RoomView.Of(over, Friend), left: null).Table!.Result!.HasWon.ShouldBe(!isAnnasTeam);
+        RoomScreenMapper.Map(over, Friend, left: null).Table!.Result!.HasWon.ShouldBe(!isAnnasTeam);
     }
 
-    private static RoomScreen ScreenOf(Room room) => RoomScreenMapper.Map(RoomView.Of(room, Me), left: null);
+    private static RoomScreen ScreenOf(Room room) => RoomScreenMapper.Map(room, Me, left: null);
 
     private static SeatScreen SeatOf(RoomScreen screen, Place place) => screen.Seats.Single(seat => seat.Place == place);
 }

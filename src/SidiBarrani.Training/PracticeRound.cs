@@ -62,13 +62,17 @@ public sealed class PracticeRound(Playout round, PracticeDeal deal, int[] seats,
         return branch;
     }
 
-    /// <summary>After the end: the questions for which both outcomes are known now, and what the learner sees of the hidden hands.</summary>
+    /// <summary>
+    /// After the end: the questions for which both outcomes are known now, and what the learner sees of the hidden hands.
+    /// </summary>
     public IReadOnlyList<Memory> Settle()
     {
         Outcome end = Round.HasContract ? deal.EndOf(Round.Play) : default;
-        IEnumerable<Memory> known = memories.Where(memory => memory.Memory.Note(Round.GainOf(memory.Memory.Seat.Team, end), memory.IsFirst)).Select(memory => memory.Memory);
+        IEnumerable<Memory> known = memories.Where(memory => memory.Memory.Note(Round.GainOf(memory.Memory.Seat.Team, end), memory.IsFirst))
+            .Select(memory => memory.Memory);
         IEnumerable<Memory> readings = IsMain && Round.HasContract
-            ? Seat.All.Where(seat => seats[seat.Number] == Learner).Select(seat => new Memory(SightOf(seat), HoldersFor(seat), seat, null, null))
+            ? Seat.All.Where(seat => seats[seat.Number] == Learner)
+                .Select(seat => new Memory(SightOf(seat), HoldersFor(seat), seat, null, null))
             : [];
 
         return [.. known, .. readings];

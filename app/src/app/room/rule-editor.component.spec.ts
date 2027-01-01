@@ -53,11 +53,16 @@ describe('RuleEditorComponent', () => {
     await expect.element(noTrump).toBeChecked();
   });
 
-  it('should only show the rules to somebody without a seat', async () => {
+  it('should only name the rules to somebody who cannot change them', async () => {
     fixture.componentRef.setInput('isEditable', false);
-    await openSettings();
 
-    await expect.element(page.getByRole('button', { name: 'Hausregeln' })).toBeDisabled();
-    await expect.element(page.getByRole('combobox', { name: 'Schreiben' })).toBeDisabled();
+    await press(page.getByText('Alle Regeln ansehen'));
+
+    await expect.element(page.getByRole('heading', { name: 'Regeln: Hausregeln' })).toBeVisible();
+    await expect
+      .element(page.getByRole('group', { name: 'Bieten' }))
+      .toMatchTextContent(/Schritte beim Bieten\s*10\s*Obenabe und Undenufe\s*ja/);
+    await expect.element(page.getByRole('group', { name: 'Zählen' })).toMatchTextContent(/Schreiben\s*in Zehnern, gerundet/);
+    expect(page.getByRole('combobox').elements()).toEqual([]);
   });
 });

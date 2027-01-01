@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rooms/{code}/listing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ChangeListing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rooms/{code}/rules": {
         parameters: {
             query?: never;
@@ -320,6 +336,9 @@ export interface components {
             /** Format: int32 */
             moment: number;
         };
+        CommandRefused: {
+            refusal: components["schemas"]["Refusal"];
+        };
         ContractScreen: {
             bid: components["schemas"]["Bid"];
             by: components["schemas"]["Place"];
@@ -333,6 +352,7 @@ export interface components {
             name: string;
             origin: string;
             licence: string;
+            needsCorners: boolean;
         };
         /** @enum {unknown} */
         Doubling: "None" | "Sidi" | "SidiAndBarrani";
@@ -351,6 +371,9 @@ export interface components {
         };
         /** @enum {unknown} */
         HolderKind: "Nobody" | "Person" | "Ai";
+        ListingRequest: {
+            isListed: boolean;
+        };
         /** @enum {unknown} */
         Multiplies: "WholeResult" | "BidOnly";
         /** @enum {unknown} */
@@ -367,19 +390,14 @@ export interface components {
         PlayAloneRequest: {
             name: string;
         };
-        ProblemDetails: {
-            type: null | string;
-            title: null | string;
-            /** Format: int32 */
-            status: null | number;
-            detail: null | string;
-            instance: null | string;
-        };
         /** @enum {unknown} */
         Question: "None" | "Speak" | "SidiOrNothing" | "BarraniOrNothing" | "PlayCard";
         ReadyRequest: {
             isReady: boolean;
+            rules: components["schemas"]["RuleSet"];
         };
+        /** @enum {unknown} */
+        Refusal: "RoomNotFound" | "NameMissing" | "SeatTaken" | "NoSeat" | "GameIsRunning" | "SettingNotPossible" | "TooLate" | "NotAllowedNow";
         ResultLine: {
             kind: components["schemas"]["ScoreLineKind"];
             points: components["schemas"]["UsAndThem"];
@@ -396,11 +414,16 @@ export interface components {
         };
         RoomScreen: {
             code: string;
+            isListed: boolean;
             rules: components["schemas"]["RuleSet"];
             preset: components["schemas"]["RulePreset"];
+            rulesChangedBy: null | string;
             pace: components["schemas"]["Pace"];
+            isPlaying: boolean;
             isSeated: boolean;
             isReady: boolean;
+            canChangeRules: boolean;
+            canGetReady: boolean;
             hasFreeSeat: boolean;
             waitingFor: string[];
             seats: components["schemas"]["SeatScreen"][];
@@ -470,6 +493,7 @@ export interface components {
             lastBid: null | components["schemas"]["Bid"];
             playsFirst: boolean;
             canSit: boolean;
+            isLeftByMe: boolean;
             canPutAi: boolean;
             canClear: boolean;
             canStandIn: boolean;
@@ -689,7 +713,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -698,7 +722,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -729,7 +753,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -738,7 +762,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -771,7 +795,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -780,7 +804,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -809,7 +833,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -818,7 +842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -851,7 +875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -860,7 +884,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -893,7 +917,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -902,7 +926,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -935,7 +959,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -944,7 +968,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -977,7 +1001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -986,7 +1010,49 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+        };
+    };
+    ChangeListing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -1019,7 +1085,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -1028,7 +1094,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -1062,7 +1128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -1071,7 +1137,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -1100,7 +1166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -1109,7 +1175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -1139,7 +1205,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -1148,7 +1214,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };
@@ -1178,7 +1244,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
             /** @description Conflict */
@@ -1187,7 +1253,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/json": components["schemas"]["CommandRefused"];
                 };
             };
         };

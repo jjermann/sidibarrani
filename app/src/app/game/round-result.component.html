@@ -1,13 +1,23 @@
-<section class="sheet" role="dialog" [attr.aria-label]="title()">
+<section class="sheet" role="dialog" tabindex="-1" [class.sheet--over]="isOver()" [attr.aria-label]="title()">
   <div>
     <h2>{{ title() }}</h2>
-    <p class="sheet__subtitle"><app-bid-text [text]="subtitle()" [bid]="bid()" /></p>
+    @if (isOver()) {
+      <p class="final" [class.final--won]="result().hasWon">
+        <span>{{ texts.common.us }}</span>
+        <strong>{{ score().us }}</strong>
+        <strong>{{ score().them }}</strong>
+        <span>{{ texts.common.them }}</span>
+      </p>
+      <p class="sheet__subtitle">{{ reached() }}</p>
+    } @else {
+      <p class="sheet__subtitle"><app-bid-text [text]="subtitle()" [bid]="bid()" /></p>
+    }
   </div>
   @if (rows().length > 0) {
     <table>
       <thead>
         <tr>
-          <td></td>
+          <th scope="col" class="caption">{{ isOver() ? texts.result.lastRound : '' }}</th>
           <th scope="col">{{ texts.common.us }}</th>
           <th scope="col">{{ texts.common.them }}</th>
         </tr>
@@ -25,18 +35,27 @@
           <td>{{ result().written.us }}</td>
           <td>{{ result().written.them }}</td>
         </tr>
-        <tr>
-          <th scope="row">{{ total() }}</th>
-          <td>{{ score().us }}</td>
-          <td>{{ score().them }}</td>
-        </tr>
+        @if (!isOver()) {
+          <tr>
+            <th scope="row">{{ total() }}</th>
+            <td>{{ score().us }}</td>
+            <td>{{ score().them }}</td>
+          </tr>
+        }
       </tbody>
     </table>
-    <button type="button" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
   }
-  <button type="button" class="primary" [disabled]="isReady()" (click)="goOn.emit()">{{ button() }}</button>
-  @if (result().hasWon !== null) {
-    <button type="button" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
-    <button type="button" (click)="toLobby.emit()">{{ texts.result.lobby }}</button>
-  }
+  <div class="actions">
+    @if (ruleNews()) {
+      <p class="news" role="status">{{ ruleNews() }}</p>
+    }
+    <button type="button" class="primary" [disabled]="isReady()" (click)="goOn.emit()">{{ button() }}</button>
+    @if (rows().length > 0) {
+      <button type="button" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
+    }
+    @if (isOver()) {
+      <button type="button" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
+      <button type="button" (click)="toLobby.emit()">{{ texts.result.lobby }}</button>
+    }
+  </div>
 </section>

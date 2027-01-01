@@ -7,7 +7,9 @@ using Aspire.Hosting.Dotnet;
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 string sources = Path.Combine(builder.AppHostDirectory, "..", "..");
 
-IResourceBuilder<DotnetProjectResource> server = builder.AddDotnetProject("server", Path.Combine(sources, "src", "SidiBarrani.Server", "SidiBarrani.Server.csproj"));
+IResourceBuilder<DotnetProjectResource> server = builder.AddDotnetProject(
+    "server",
+    Path.Combine(sources, "src", "SidiBarrani.Server", "SidiBarrani.Server.csproj"));
 
 builder.AddJavaScriptApp("app", Path.Combine(sources, "app"), "start")
     .WithNpm()

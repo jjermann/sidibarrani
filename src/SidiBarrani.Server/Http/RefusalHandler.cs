@@ -1,18 +1,15 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using SidiBarrani.Game.Rooms;
+using SidiBarrani.Server.Rooms;
 
 namespace SidiBarrani.Server.Http;
 
-/// <summary>Turns a refused command into a problem response with its code; the app has the words for it.</summary>
-public sealed class RefusalHandler(IProblemDetailsService problems) : IExceptionHandler
+/// <summary>Turns a refused command into an answer with its reason.</summary>
+public sealed class RefusalHandler : IExceptionHandler
 {
-    private IProblemDetailsService Problems { get; } = problems;
-
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         if (exception is not RefusedException refused)
@@ -20,12 +17,10 @@ public sealed class RefusalHandler(IProblemDetailsService problems) : IException
             return false;
         }
 
-        httpContext.Response.StatusCode = refused.Refusal == Refusal.RoomNotFound ? StatusCodes.Status404NotFound : StatusCodes.Status409Conflict;
+        httpContext.Response.StatusCode =
+            refused.Refusal == Refusal.RoomNotFound ? StatusCodes.Status404NotFound : StatusCodes.Status409Conflict;
+        await httpContext.Response.WriteAsJsonAsync(new CommandRefused(refused.Refusal), cancellationToken);
 
-        return await Problems.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = httpContext,
-            ProblemDetails = { Extensions = new Dictionary<string, object?> { ["refusal"] = refused.Refusal.ToString() } },
-        });
+        return true;
     }
 }

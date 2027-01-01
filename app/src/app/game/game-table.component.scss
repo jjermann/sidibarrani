@@ -3,47 +3,57 @@
   // minmax: the hand has to shrink to the screen, not the screen to grow with the hand.
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: 'score' 'felt' 'prompt' 'panel' 'hand';
+  grid-template-areas: 'head' 'felt' 'prompt' 'panel' 'hand';
   height: 100dvh;
   max-width: 900px;
   margin: 0 auto;
   overflow: hidden;
 }
 
-.score {
-  position: relative;
-  grid-area: score;
-  display: grid;
-  grid-template-columns: 1fr minmax(0, auto) 1fr;
-  gap: 10px;
+// How it stands on the left, what is played on the right: two things that are never mixed up.
+.head {
+  grid-area: head;
+  display: flex;
+  gap: 14px;
   align-items: center;
-  min-height: 54px;
-  padding: calc(4px + env(safe-area-inset-top)) 56px 4px 16px;
+  min-height: 56px;
+  padding: calc(4px + env(safe-area-inset-top)) 4px 4px 14px;
   background: rgb(0 0 0 / 22%);
   font-variant-numeric: tabular-nums;
 
-  &__team {
-    display: grid;
-    line-height: 1.15;
+  &__contract {
+    flex: 1;
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
 
-    &:last-of-type {
-      text-align: right;
-    }
+  &__menu {
+    margin-left: auto;
+  }
+}
+
+.board {
+  display: flex;
+  gap: 14px;
+
+  &__cell {
+    display: grid;
+    line-height: 1.2;
 
     strong {
       font-size: 1.35rem;
+    }
+
+    &--target {
+      align-content: space-between;
+      padding-bottom: 3px;
+      color: var(--on-felt-soft);
     }
   }
 
   &__name {
     color: var(--on-felt-soft);
     font-size: 0.8rem;
-  }
-
-  &__menu {
-    position: absolute;
-    right: 4px;
-    bottom: 3px;
   }
 }
 
@@ -60,7 +70,11 @@ app-trick {
   isolation: isolate;
 }
 
+// A name stays where it is, whatever appears below it, and also when the panel goes at the end of the bidding: that is why the height
+// of the screen decides, and not that of the felt.
 .seat {
+  --side: min(22dvh, 100% - 100px);
+
   position: absolute;
   z-index: 1;
   max-width: 36%;
@@ -72,17 +86,15 @@ app-trick {
   }
 
   &--left {
-    top: 50%;
+    top: var(--side);
     left: 8px;
     justify-items: start;
-    transform: translateY(-50%);
   }
 
   &--right {
-    top: 50%;
+    top: var(--side);
     right: 8px;
     justify-items: end;
-    transform: translateY(-50%);
   }
 
   // While cards are played the own one lies here, and whose turn it is stands right below.
@@ -90,11 +102,9 @@ app-trick {
     display: none;
 
     .table--bidding & {
-      bottom: 4px;
-      left: 50%;
+      inset: auto 8px 4px;
       display: grid;
       max-width: none;
-      transform: translateX(-50%);
     }
   }
 }
@@ -153,7 +163,7 @@ app-trick {
   gap: 12px;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 12px;
   text-align: center;
 
@@ -162,7 +172,7 @@ app-trick {
     font-weight: 700;
   }
 
-  &__clear {
+  &__button {
     min-height: 44px;
   }
 }
@@ -176,30 +186,60 @@ app-trick {
 
 .hand {
   grid-area: hand;
-  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
 
-// A phone on its side: the table on the left, what to say on the right, down to the edge while there is much to say.
+// Only to be heard.
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// A phone on its side is wide and low. While one bids: the table on the left, what to say on the right, down to the edge. Then the
+// table takes the full width, its cards lie next to each other, and whose turn it is moves up into the head.
 @media (height < 520px) and (orientation: landscape) {
   .table {
     --card-width: 58px;
 
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'head' 'felt' 'hand';
     grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'score score' 'felt prompt' 'hand hand';
     max-width: none;
 
-    &--bidding {
-      grid-template-rows: auto auto minmax(0, 1fr) auto;
-      grid-template-areas: 'score score' 'felt prompt' 'felt panel' 'hand panel';
+    &:not(&--bidding) .prompt {
+      grid-area: head;
+      align-self: end;
+      justify-self: end;
+      margin: 0 56px 4px 0;
     }
 
-    &:not(&--bidding) .seat--partner {
-      left: 66%;
+    &--bidding {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'head head' 'felt prompt' 'felt panel' 'hand panel';
+    }
+  }
+
+  .head {
+    min-height: 48px;
+  }
+
+  .prompt {
+    min-height: 40px;
+
+    &__button {
+      min-height: 38px;
     }
   }
 
   .panel {
     align-self: start;
+  }
+
+  .hand {
+    padding-bottom: calc(2px + env(safe-area-inset-bottom));
   }
 }

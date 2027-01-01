@@ -28,7 +28,7 @@ public sealed record GameView
 
     public required Seat Opener { get; init; }
 
-    /// <inheritdoc cref="Round.FirstLeader"/>
+    /// <inheritdoc cref="Bidding.FirstLeader"/>
     public required Seat? FirstLeader { get; init; }
 
     public required IReadOnlyList<Card> Hand { get; init; }
@@ -68,10 +68,13 @@ public sealed record GameView
             Score = game.Score,
             Target = game.Target,
             Winner = game.Winner,
-            Results = [.. game.Finished.Select(finished => finished.Result), .. round.IsOver ? [round.Result] : Enumerable.Empty<RoundResult?>()],
+            Results =
+            [
+                .. game.Finished.Select(finished => finished.Result), .. round.IsOver ? [round.Result] : Enumerable.Empty<RoundResult?>()
+            ],
             RoundNumber = game.Finished.Count + 1,
             Opener = round.Opener,
-            FirstLeader = round.FirstLeader,
+            FirstLeader = round.Bidding.FirstLeader,
             Hand = round.HandOf(seat).ToList(),
             Calls = [.. round.Steps.Where(step => step.Answer.Kind is not (AnswerKind.Card or AnswerKind.Nothing))],
             HighestBid = round.Bidding.Highest,

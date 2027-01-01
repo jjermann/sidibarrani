@@ -47,7 +47,11 @@ public sealed class NetworkTests
     public void Network_WrittenAndReadAgain_ShouldBeTheSame()
     {
         // Arrange
-        NetworkLayer[] layers = [.. Enumerable.Range(1, 7).Select(number => new NetworkLayer(number, [.. Row(number).Take(number * 2)], [.. Row(0.25f).Take(number)]))];
+        NetworkLayer[] layers =
+        [
+            .. Enumerable.Range(1, 7)
+                .Select(number => new NetworkLayer(number, [.. Row(number).Take(number * 2)], [.. Row(0.25f).Take(number)]))
+        ];
         MemoryStream file = new();
 
         // Act

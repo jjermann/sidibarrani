@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
+using SidiBarrani.Players;
+using SidiBarrani.Server.Rooms;
 
 namespace SidiBarrani.Tests;
 
@@ -23,6 +24,9 @@ public static class Examples
 
     public static Answer Bid(int points, GameType type = GameType.Hearts) => Answer.Say(new Bid(points, type));
 
+    /// <summary>`hearts-6 clubs-ace`</summary>
+    public static CardSet Cards(string codes) => CardSet.Of(codes.Split(' ').Select(Card.Parse));
+
     public static Deal SomeDeal(int seed = 1) => Deal.Shuffled(new Random(seed));
 
     public static Round SomeRound(RuleSet? rules = null) => Round.Start(rules ?? RuleSet.House, SomeDeal(), Anna);
@@ -32,8 +36,20 @@ public static class Examples
     {
         yield return RuleSet.House;
         yield return RuleSet.Published;
-        yield return RuleSet.House with { Doubling = Doubling.None, General = General.None, BidStep = 5, Counting = Counting.Points, NoTrumpGames = false };
-        yield return RuleSet.House with { SidiChance = SidiChance.InTurn, AfterPassing = AfterPassing.OutForThisRound, NobodyBids = NobodyBids.SameSeatOpens };
+        yield return RuleSet.House with
+        {
+            Doubling = Doubling.None,
+            General = General.None,
+            BidStep = 5,
+            Counting = Counting.Points,
+            NoTrumpGames = false
+        };
+        yield return RuleSet.House with
+        {
+            SidiChance = SidiChance.InTurn,
+            AfterPassing = AfterPassing.OutForThisRound,
+            NobodyBids = NobodyBids.SameSeatOpens
+        };
         yield return RuleSet.Published with { MatchBonus = false, Bid157 = false, Undertrumping = Undertrumping.Always };
     }
 
@@ -43,17 +59,24 @@ public static class Examples
         int seed = Enumerable.Range(1, 10_000).First(fits ?? (_ => true));
 
         return GameState.Start(RuleSet.House, SomeDeal(seed), Anna)
-            .With(Anna, Bid(60, type)).With(Beat, Answer.Pass).With(Dario, Answer.Nothing).With(Carla, Answer.Pass).With(Dario, Answer.Pass);
+            .With(Anna, Bid(60, type))
+            .With(Beat, Answer.Pass)
+            .With(Dario, Answer.Nothing)
+            .With(Carla, Answer.Pass)
+            .With(Dario, Answer.Pass);
     }
 
     /// <summary>Two people and two AIs, partners of different kinds.</summary>
     public static Room Table() => Room.Open("ABC234", isListed: true)
         .Sit(Me, "Anna", Anna).Sit(Friend, "Beat", Beat).FillWithAi(Me, AiSettings.Default);
 
-    public static Room Running() => Table().GetReady(Me, isReady: true).GetReady(Friend, isReady: true).Deal(SomeDeal(), Anna);
+    public static Room Running() => Table().Ready(Me).Ready(Friend).Deal(SomeDeal(), Anna);
 
     extension(Room room)
     {
+        /// <summary>This person agrees to the rules as they are.</summary>
+        public Room Ready(Guid person) => room.GetReady(person, isReady: true, room.Rules);
+
         /// <summary>Lets the seats answer that are asked, whoever holds them.</summary>
         public Room After(params Answer[] answers)
         {

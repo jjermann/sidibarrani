@@ -2,8 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import { Me } from '../shared/me';
-import { Notices } from '../shared/notices';
 import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
+import { createExampleRoom } from '../testing/example-factories';
 import { press } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { LobbyPage } from './lobby.page';
@@ -14,10 +14,18 @@ describe('LobbyPage', () => {
   let streams: EventSourceStub[];
   let visited: unknown[];
 
+  /** The lobby as it looks to somebody who sat at this table last. */
+  async function comeBackFrom(code: string): Promise<void> {
+    TestBed.inject(Me).table.set(code);
+    fixture.destroy();
+    fixture = TestBed.createComponent(LobbyPage);
+    await fixture.whenStable();
+  }
+
   beforeEach(async () => {
     streams = stubEventSource();
     visited = [];
-    api = createRoomApiStub();
+    api = createRoomApiStub([createExampleRoom(), createExampleRoom({ code: 'LEFT23', isSeated: false })]);
     TestBed.configureTestingModule({ providers: [api.provider, provideRouter([])] });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
       visited.push(commands);
@@ -76,11 +84,40 @@ describe('LobbyPage', () => {
     expect(api.calls).toEqual([['playAlone', 'Beat']]);
   });
 
-  it('should ask for a name first', async () => {
+  it('should lead to the field for the name when there is none', async () => {
     await press(page.getByRole('button', { name: /Allein gegen KI/ }));
 
-    expect(TestBed.inject(Notices).current()).toContain('Bitte gib einen Namen');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Wie heisst du?');
+    await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
     expect(api.calls).toEqual([]);
+  });
+
+  it('should not go to the field again on a later visit, once there is a name', async () => {
+    await press(page.getByRole('button', { name: /Allein gegen KI/ }));
+    TestBed.inject(Me).name.set('Anna');
+
+    await comeBackFrom('');
+
+    await expect.element(page.getByLabelText('Dein Name')).toHaveValue('Anna');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('should lead back to the table where the own seat still waits', async () => {
+    await comeBackFrom('ABC234');
+
+    await press(page.getByRole('button', { name: /Weiterspielen/ }));
+
+    expect(visited).toEqual([['/tisch', 'ABC234']]);
+  });
+
+  it.each([
+    { why: 'the table is gone', code: 'GONE23' },
+    { why: 'the seat is somebody else’s', code: 'LEFT23' },
+  ])('should offer no way back when $why', async ({ code }) => {
+    await comeBackFrom(code);
+
+    await expect.element(page.getByRole('button', { name: /Allein gegen KI/ })).toHaveClass('primary');
+    expect(page.getByRole('button', { name: /Weiterspielen/ }).elements()).toEqual([]);
   });
 
   it('should list the open tables as they come', async () => {

@@ -10,8 +10,10 @@ export type Wish = 'bid' | 'sidi' | null;
 
 /** The table during a game, as one person sees and touches it. */
 export class TablePage {
-  /** What counts: the score, the highest bid, whether it is doubled. */
+  /** What counts: the score and the highest bid. */
   public readonly head: Locator;
+  /** The stamp of a Sidi or Barrani beside the bid. */
+  public readonly doubled: Locator;
   public readonly felt: Locator;
   public readonly hand: Locator;
   public readonly bidding: Locator;
@@ -20,8 +22,9 @@ export class TablePage {
   public readonly lastTrick: Locator;
   private readonly leaveIt: Locator;
   private readonly bid: Locator;
+  /** One button that wants two taps: it changes its name after the first. */
   private readonly sidi: Locator;
-  private readonly sayAgain: Locator;
+  private readonly nextRound: Locator;
   private readonly playable: Locator;
   private readonly tapAgain: Locator;
 
@@ -30,6 +33,9 @@ export class TablePage {
     private readonly isTouch: boolean,
   ) {
     this.head = page.getByRole('banner');
+    this.doubled = this.head
+      .getByText(new RegExp(`${TEXTS.calls.doubled.Sidi}|${TEXTS.calls.doubled.SidiAndBarrani}`))
+      .filter({ visible: true });
     this.felt = page.getByRole('main');
     this.hand = page.getByRole('group', { name: TEXTS.table.hand });
     this.bidding = page.getByRole('group', { name: TEXTS.table.bidding });
@@ -38,10 +44,10 @@ export class TablePage {
     this.lastTrick = page.getByRole('button', { name: TEXTS.table.lastTrick });
     this.leaveIt = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.Pass}|${TEXTS.calls.Nothing})$`), ...ENABLED });
     this.bid = this.bidding.getByRole('button', { name: /bieten$/, ...ENABLED }).last();
-    this.sidi = this.bidding.getByRole('button', { name: TEXTS.calls.saySidi, ...ENABLED });
-    this.sayAgain = this.bidding.getByRole('button', { name: TEXTS.calls.sayAgain });
+    this.sidi = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.saySidi}|${TEXTS.calls.sayAgain})$`), ...ENABLED });
+    this.nextRound = this.result.getByRole('button', { name: TEXTS.result.next });
     this.playable = this.hand.getByRole('button', ENABLED);
-    this.tapAgain = page.getByText(TEXTS.table.tapAgain);
+    this.tapAgain = page.getByText(TEXTS.table.tapAgain.replace('{card}', ''));
   }
 
   public static async of(page: Page): Promise<TablePage> {
@@ -55,10 +61,15 @@ export class TablePage {
     await this.playUntil(this.result);
   }
 
+  /** From the result to the next round. */
+  public async goOn(): Promise<void> {
+    await this.nextRound.click();
+  }
+
   /** Does what is possible, the wish first, otherwise as little as possible, until `goal` is there. */
   public async playUntil(goal: Locator, wish: Wish = null): Promise<void> {
     while (!(await goal.isVisible())) {
-      await goal.or(this.clearTrick).or(this.leaveIt).or(this.bid).or(this.sidi).or(this.playable).first().waitFor();
+      await goal.or(this.clearTrick).or(this.leaveIt).or(this.bid).or(this.sidi).or(this.playable).or(this.nextRound).first().waitFor();
 
       // Somebody else may have been faster than this hand: then look again.
       await this.act(wish).catch(() => undefined);
@@ -79,9 +90,10 @@ export class TablePage {
       await this.touch(this.bid);
     } else if (wish === 'sidi' && (await this.sidi.isVisible())) {
       await this.touch(this.sidi);
-      await this.touch(this.sayAgain);
     } else if (await this.leaveIt.isVisible()) {
       await this.touch(this.leaveIt);
+    } else if (await this.nextRound.isVisible()) {
+      await this.touch(this.nextRound);
     } else if (await this.playable.first().isVisible()) {
       await this.touch(this.playable.first());
 

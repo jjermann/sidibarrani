@@ -68,10 +68,30 @@ describe('live', () => {
     expect(streams[0]!.readyState).toBe(EventSourceStub.CLOSED);
   });
 
-  it('should open the stream again when the phone wakes up', () => {
-    document.dispatchEvent(new Event('visibilitychange'));
+  it('should also try again when a new stream never says anything', () => {
+    vi.advanceTimersByTime(90_000);
 
-    expect(streams.length).toBe(2);
+    expect(streams.length).toBe(3);
+  });
+
+  it.each([
+    { when: 'the phone wakes up', happen: () => document.dispatchEvent(new Event('visibilitychange')) },
+    { when: 'the line is gone', happen: () => window.dispatchEvent(new Event('offline')) },
+    { when: 'the line is back', happen: () => window.dispatchEvent(new Event('online')) },
+    {
+      when: 'somebody wants it',
+      happen: () => {
+        room.reopen();
+      },
+    },
+  ])('should open the stream again when $when', ({ happen }) => {
+    streams[0]!.send(1);
+
+    happen();
+
+    expect(streams.map((stream) => stream.readyState)).toEqual([EventSourceStub.CLOSED, 1]);
+    expect(room.isConnected()).toBe(false);
+    expect(room.value()).toBe(1);
   });
 
   it('should not open a stream again for a page that was left in the meantime', async () => {

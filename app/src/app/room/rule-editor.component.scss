@@ -15,20 +15,6 @@ h2 {
   button {
     flex: 1;
   }
-
-  &__custom {
-    padding: 0 6px;
-    color: var(--gold);
-    font-weight: 600;
-  }
-}
-
-summary {
-  min-height: 44px;
-  padding: 10px 4px;
-  color: var(--on-felt-soft);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 fieldset {
@@ -43,6 +29,10 @@ fieldset {
 legend {
   padding: 0 6px;
   color: var(--on-felt-soft);
+}
+
+.value {
+  text-align: right;
 }
 
 .option--wide {

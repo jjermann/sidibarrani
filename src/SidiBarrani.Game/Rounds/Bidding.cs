@@ -23,9 +23,12 @@ public sealed record Bidding
     private Bidding(RuleSet rules, Seat opener)
     {
         Rules = rules;
+        Opener = opener;
         Asked = opener;
         Question = Question.Speak;
     }
+
+    public Seat Opener { get; }
 
     public Seat Asked { get; private init; }
 
@@ -38,6 +41,9 @@ public sealed record Bidding
     public Doubling Doubled { get; private init; }
 
     public bool IsOver => Question == Question.None;
+
+    /// <summary>Who plays the first card, or would if the bidding ended now; null as long as that depends on a first bid.</summary>
+    public Seat? FirstLeader => Rules.FirstCard == FirstCard.Opener ? Opener : Highest is null ? null : HighestBy;
 
     private RuleSet Rules { get; }
 
@@ -77,9 +83,12 @@ public sealed record Bidding
                 this with { Doubled = Doubling.Sidi, Asked = HighestBy, Question = Question.BarraniOrNothing },
             AnswerKind.Sidi => Over() with { Doubled = Doubling.Sidi },
             AnswerKind.Barrani => Over() with { Doubled = Doubling.SidiAndBarrani },
-            AnswerKind.Nothing when Question == Question.BarraniOrNothing => seat == HighestBy ? this with { Asked = seat.Partner } : Over(),
+            AnswerKind.Nothing when Question == Question.BarraniOrNothing =>
+                seat == HighestBy ? this with { Asked = seat.Partner } : Over(),
             // "Nothing" to the question about a Sidi: whoever was to speak next does so, or still is if it was called early.
-            _ => Question == Question.SidiOrNothing ? (this with { ChanceGiven = true }).Speak(NextToSpeak()) : this with { ChanceGiven = true },
+            _ => Question == Question.SidiOrNothing
+                ? (this with { ChanceGiven = true }).Speak(NextToSpeak())
+                : this with { ChanceGiven = true },
         };
 
     private Bidding AskAfter(Seat seat)
@@ -130,7 +139,8 @@ public sealed record Bidding
     /// <summary>The bids a seat could make if it were asked now.</summary>
     public IEnumerable<Answer> BidsOf(Seat seat)
     {
-        bool isOut = IsOver || Doubled != Doubling.None || (Rules.AfterPassing == AfterPassing.OutForThisRound && (Passed & (1 << seat.Number)) != 0);
+        bool isOut = IsOver || Doubled != Doubling.None
+            || (Rules.AfterPassing == AfterPassing.OutForThisRound && (Passed & (1 << seat.Number)) != 0);
         int lowest = Highest?.Points ?? 0;
 
         return isOut

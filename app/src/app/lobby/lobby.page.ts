@@ -2,9 +2,11 @@ import { Component, computed, inject, Signal, signal, WritableSignal } from '@an
 import { Router } from '@angular/router';
 import { live, Live } from '../api/live';
 import { RoomApi } from '../api/room-api';
-import { Pace, RoomSummary } from '../api/types';
+import { Pace, RoomScreen, RoomSummary } from '../api/types';
+import { DeckSelectComponent } from '../cards/deck-select.component';
+import { NameFieldComponent } from '../name-field.component';
+import { RuleHelpComponent } from '../rule-help.component';
 import { Me } from '../shared/me';
-import { Notices } from '../shared/notices';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 
@@ -16,18 +18,21 @@ interface RoomRow {
 
 @Component({
   selector: 'app-lobby-page',
+  imports: [DeckSelectComponent, NameFieldComponent, RuleHelpComponent],
   templateUrl: './lobby.page.html',
   styleUrl: './lobby.page.scss',
 })
 export class LobbyPage {
   private readonly api: RoomApi = inject(RoomApi);
-  private readonly notices: Notices = inject(Notices);
+  private readonly me: Me = inject(Me);
   private readonly router: Router = inject(Router);
   private readonly rooms: Live<RoomSummary[]> = live<RoomSummary[]>(() => '/api/rooms/stream');
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  protected readonly me: Me = inject(Me);
   protected readonly isBusy: WritableSignal<boolean> = signal(false);
+  /** The table where a seat still waits for this person, or null. */
+  protected readonly lastTable: WritableSignal<string | null> = signal<string | null>(null);
+  protected readonly goOnHint: Signal<string> = computed(() => fill(TEXTS.lobby.goOnHint, { code: this.lastTable() ?? '' }));
   protected readonly openRooms: Signal<RoomRow[]> = computed(() =>
     (this.rooms.value() ?? []).map((room: RoomSummary) => ({
       code: room.code,
@@ -36,8 +41,8 @@ export class LobbyPage {
     })),
   );
 
-  protected rename(event: Event): void {
-    this.me.name.set((event.target as HTMLInputElement).value);
+  public constructor() {
+    void this.lookForLastTable();
   }
 
   /** You and three AIs, straight into the game. */
@@ -65,6 +70,16 @@ export class LobbyPage {
     await this.router.navigate(['/tisch', code]);
   }
 
+  // One swipe back leads here in the middle of a game, and so does opening the app again. The seat is still there.
+  private async lookForLastTable(): Promise<void> {
+    const code: string = this.me.table();
+    const room: RoomScreen | null = code === '' ? null : await this.api.find(code);
+
+    if (room?.isSeated === true) {
+      this.lastTable.set(code);
+    }
+  }
+
   /** To the own new table, which plays at the pace this person is used to. */
   private async arrive(code: string): Promise<void> {
     const pace: Pace | null = this.me.pace();
@@ -77,16 +92,12 @@ export class LobbyPage {
   }
 
   private async withName(action: (name: string) => Promise<void>): Promise<void> {
-    const name: string = this.me.name().trim();
+    const name: string | null = this.me.nameOrAsk();
 
-    if (name === '') {
-      this.notices.show(TEXTS.refusals.NameMissing);
-
-      return;
+    if (name !== null) {
+      this.isBusy.set(true);
+      await action(name);
+      this.isBusy.set(false);
     }
-
-    this.isBusy.set(true);
-    await action(name);
-    this.isBusy.set(false);
   }
 }

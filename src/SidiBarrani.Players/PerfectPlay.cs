@@ -18,7 +18,9 @@ namespace SidiBarrani.Players;
 /// </remarks>
 public sealed class PerfectPlay
 {
-    /// <summary>What a Match counts more than all points: the round is worth 257 to the first team, or -100 if the others make it.</summary>
+    /// <summary>
+    /// What a Match counts more than all points: the round is worth 257 to the first team, or -100 if the others make it.
+    /// </summary>
     public const int MatchBonus = RuleSet.MatchPoints - CardValues.AllPoints;
 
     private const int Suits = 4;
@@ -50,40 +52,16 @@ public sealed class PerfectPlay
         shift = 64 - tableBits;
     }
 
-    /// <summary>How many positions it has looked at, for measuring.</summary>
-    public long Looked { get; private set; }
-
-    /// <summary>
-    /// How the nine tricks end if from here on everybody plays perfectly. Whether the bid is made is exact, the points may be off by half
-    /// the tolerance.
-    /// </summary>
-    public Outcome EndOf(CardPlay play, Bid bid, Team bidders, int tolerance)
-    {
-        int first = PointsOfFirst(play, FirstNeeds(bid, bidders), tolerance);
-        int winners = first > CardValues.AllPoints ? 0b0101 : first < 0 ? 0b1010 : 0b1111;
-
-        // Whoever has taken all tricks alone so far is expected to go on like that.
-        bool isAlone = play.Tricks > 0 && BitOperations.PopCount((uint)play.Winners) == 1;
-        int own = Math.Clamp(first, 0, CardValues.AllPoints);
-
-        return new Outcome(new TeamPoints(own, CardValues.AllPoints - own), winners != 0b1111 && isAlone ? play.Winners : winners);
-    }
-
-    /// <summary>Card points of the first team at the end, with a Match, if from here on everybody plays perfectly.</summary>
-    public int PointsOfFirst(CardPlay play) => PointsOfFirst(play, CardValues.AllPoints / 2, tolerance: 0);
-
     /// <summary>Necessary for every new deal, because what was worked out is remembered only by which cards are left.</summary>
     public void Forget() => deal++;
 
-    // The points of the first team that decide about the bid.
-    private static int FirstNeeds(Bid bid, Team bidders) =>
-        bidders == Team.First ? Math.Min(bid.Points, RuleSet.MatchPoints)
-        : bid.Points > CardValues.AllPoints ? 0
-        : CardValues.AllPoints + 1 - bid.Points;
-
     // For every card its place in the order of its suit.
     private static byte[] NumbersOf(GameType type) =>
-        [.. Enumerable.Range(0, Card.Count).Select(number => new Card(number)).Select(card => (byte)(((int)card.Suit * Ranks) + Ranks - 1 - CardValues.Stronger(type, card).Count))];
+    [
+        .. Enumerable.Range(0, Card.Count)
+            .Select(number => new Card(number))
+            .Select(card => (byte)(((int)card.Suit * Ranks) + Ranks - 1 - CardValues.Stronger(type, card).Count))
+    ];
 
     // The same the other way round: what the card with this place counts.
     private static byte[] PointsOf(GameType type, ElevenInUndenufe eleven)
@@ -98,7 +76,8 @@ public sealed class PerfectPlay
         return points;
     }
 
-    private int PointsOfFirst(CardPlay play, int question, int tolerance)
+    /// <summary>Card points of the first team at the end, with a Match, if from here on everybody plays perfectly.</summary>
+    public int PointsOfFirst(CardPlay play)
     {
         TakeUp(play);
         int left = CardValues.AllPoints - play.Points.First - play.Points.Second;
@@ -106,12 +85,23 @@ public sealed class PerfectPlay
         int low = play.Points.First - ((takers & FirstTakes) != 0 ? 0 : MatchBonus);
         int high = play.Points.First + left + ((takers & SecondTakes) != 0 ? 0 : MatchBonus);
 
-        for (int target = Math.Clamp(question, low + 1, Math.Max(low + 1, high)); high - low > tolerance; target = (low + high + 1) / 2)
+        for (int target = Math.Clamp(CardValues.AllPoints / 2, low + 1, Math.Max(low + 1, high)); high > low; target = (low + high + 1) / 2)
         {
             int needed = target - play.Points.First;
             bool isReached = play.CardsInTrick == 0
                 ? Reaches(play.Leader.Number, needed, left, takers)
-                : Try(play.Turn.Number, play.CardsInTrick, (int)play.Led, Numbers[(int)play.Type][play.Best.Number], play.BestBy.Number, play.PointsInTrick, needed, left, takers, NoCard, out _);
+                : Try(
+                    play.Turn.Number,
+                    play.CardsInTrick,
+                    (int)play.Led,
+                    Numbers[(int)play.Type][play.Best.Number],
+                    play.BestBy.Number,
+                    play.PointsInTrick,
+                    needed,
+                    left,
+                    takers,
+                    NoCard,
+                    out _);
 
             if (isReached)
             {
@@ -124,10 +114,12 @@ public sealed class PerfectPlay
 
             // Nobody makes 158 to 256 points: there is a Match or there is none.
             low = low > CardValues.AllPoints ? RuleSet.MatchPoints : low is > -MatchBonus and < 0 ? 0 : low;
-            high = high is > CardValues.AllPoints and < RuleSet.MatchPoints ? CardValues.AllPoints : high is > -MatchBonus and < 0 ? -MatchBonus : high;
+            high = high is > CardValues.AllPoints and < RuleSet.MatchPoints ? CardValues.AllPoints
+                : high is > -MatchBonus and < 0 ? -MatchBonus
+                : high;
         }
 
-        return (low + high) / 2;
+        return low;
     }
 
     private void TakeUp(CardPlay play)
@@ -183,7 +175,6 @@ public sealed class PerfectPlay
             hint = entry.Best;
         }
 
-        Looked++;
         bool isReached = Try(leader, 0, 0, 0, leader, 0, needed, left, takers, hint, out int best);
 
         // The place may have been taken in the meantime.
@@ -252,7 +243,18 @@ public sealed class PerfectPlay
     }
 
     // Tries the cards of the seat whose turn it is. The first team wants "yes", the second "no".
-    private bool Try(int seat, int count, int led, int best, int bestSeat, int inTrick, int needed, int left, int takers, int hint, out int move)
+    private bool Try(
+        int seat,
+        int count,
+        int led,
+        int best,
+        int bestSeat,
+        int inTrick,
+        int needed,
+        int left,
+        int takers,
+        int hint,
+        out int move)
     {
         bool isFirst = (seat & 1) == 0;
         ulong hand = hands[seat];
@@ -280,7 +282,18 @@ public sealed class PerfectPlay
             }
             else
             {
-                isReached = Try((seat + 1) & 3, count + 1, count == 0 ? SuitOf[card] : led, winning, winner, sum, needed, left, takers, NoCard, out _);
+                isReached = Try(
+                    (seat + 1) & 3,
+                    count + 1,
+                    count == 0 ? SuitOf[card] : led,
+                    winning,
+                    winner,
+                    sum,
+                    needed,
+                    left,
+                    takers,
+                    NoCard,
+                    out _);
             }
 
             if (isReached == isFirst)
@@ -353,7 +366,9 @@ public sealed class PerfectPlay
                 continue;
             }
 
-            int promise = card == hint ? 1000 : count == 0 ? PromiseOfLead(seat, card, others) : PromiseOfCard(seat, count, card, best, bestSeat);
+            int promise = card == hint ? 1000
+                : count == 0 ? PromiseOfLead(seat, card, others)
+                : PromiseOfCard(seat, count, card, best, bestSeat);
             int move = ((promise + 512) << 6) | card;
             int at = length++;
 
@@ -386,11 +401,15 @@ public sealed class PerfectPlay
         int strength = (card % Ranks) + (SuitOf[card] == trump ? Ranks : 0);
 
         return Beats(card, best)
-            ? isPartnerAhead ? (isLast ? 0 : 20) + points[card] - strength : 200 + (isLast ? points[card] : strength) - (SuitOf[card] == trump ? 30 : 0)
+            ? isPartnerAhead
+                ? (isLast ? 0 : 20) + points[card] - strength
+                : 200 + (isLast ? points[card] : strength) - (SuitOf[card] == trump ? 30 : 0)
             : isPartnerAhead ? 100 + (4 * points[card]) - strength : -(4 * points[card]) - strength;
     }
 
-    /// <summary>What is known about the beginning of a trick: the first team gets at least and at most so many points, and the best card.</summary>
+    /// <summary>
+    /// What is known about the beginning of a trick: the first team gets at least and at most so many points, and the best card.
+    /// </summary>
     private struct Known
     {
         public ulong Key;

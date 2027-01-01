@@ -6,19 +6,27 @@ import {
   AiRequest,
   AnswerRequest,
   ClearTableRequest,
+  CommandRefused,
   Deck,
+  ListingRequest,
   OpenRoomRequest,
   Pace,
   PlayAloneRequest,
   ReadyRequest,
   Refusal,
   RoomOpened,
+  RoomScreen,
   RuleCatalog,
   RuleSet,
   SitRequest,
 } from './types';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+/** Longer than any answer takes: then the line is dead, whatever the browser thinks. */
+const PATIENCE_MS: number = 8000;
+// A new reason of the server does not build here before it has its words.
+const REASONS: Record<Refusal, string> = TEXTS.refusals;
 
 /**
  * The commands of the server. What they change arrives with the next view; a refusal becomes a notice. What is sent has to
@@ -41,6 +49,13 @@ export class RoomApi {
     return opened?.code ?? null;
   }
 
+  /** The table as this person sees it, or null if it is gone. Only a question: nobody is told that it failed. */
+  public async find(code: string): Promise<RoomScreen | null> {
+    const response: Response | null = await fetch(`/api/rooms/${code}`).catch(() => null);
+
+    return response?.ok === true ? ((await response.json()) as RoomScreen) : null;
+  }
+
   public async sit(code: string, name: string, seat: number): Promise<boolean> {
     return this.do('PUT', `/${code}/me`, { name, seat } satisfies SitRequest);
   }
@@ -49,8 +64,9 @@ export class RoomApi {
     return this.do('DELETE', `/${code}/me`);
   }
 
-  public async getReady(code: string, isReady: boolean): Promise<boolean> {
-    return this.do('PUT', `/${code}/me/ready`, { isReady } satisfies ReadyRequest);
+  /** Ready to play by these rules: if they have just changed, the server refuses. */
+  public async getReady(code: string, isReady: boolean, rules: RuleSet): Promise<boolean> {
+    return this.do('PUT', `/${code}/me/ready`, { isReady, rules } satisfies ReadyRequest);
   }
 
   public async answer(code: string, answer: number, moment: number): Promise<boolean> {
@@ -68,6 +84,11 @@ export class RoomApi {
 
   public async changeRules(code: string, rules: RuleSet): Promise<boolean> {
     return this.do('PUT', `/${code}/rules`, rules);
+  }
+
+  /** Whether the lobby shows the table to everybody. */
+  public async changeListing(code: string, isListed: boolean): Promise<boolean> {
+    return this.do('PUT', `/${code}/listing`, { isListed } satisfies ListingRequest);
   }
 
   public async putAi(code: string, seat: number, level: AiLevel): Promise<boolean> {
@@ -108,14 +129,15 @@ export class RoomApi {
         method,
         headers: body === undefined ? {} : { 'content-type': 'application/json' },
         body: body === undefined ? null : JSON.stringify(body),
+        signal: AbortSignal.timeout(PATIENCE_MS),
       });
 
       if (response.ok) {
         return response.status === 204 ? (true as T) : ((await response.json()) as T);
       }
 
-      const problem: { refusal?: Refusal } = (await response.json()) as { refusal?: Refusal };
-      this.notices.show(problem.refusal === undefined ? TEXTS.errors.unexpected : TEXTS.refusals[problem.refusal]);
+      const { refusal }: Partial<CommandRefused> = (await response.json()) as Partial<CommandRefused>;
+      this.notices.show(refusal === undefined ? TEXTS.errors.unexpected : REASONS[refusal]);
     } catch {
       this.notices.show(TEXTS.errors.noConnection);
     }

@@ -21,11 +21,16 @@ import {
 export function createExampleRoom(overrides: Partial<RoomScreen> = {}): RoomScreen {
   return {
     code: 'ABC234',
+    isListed: true,
     rules: createExampleRules(),
     preset: 'House',
+    rulesChangedBy: null,
     pace: { speed: 'Normal', clearByHand: true },
+    isPlaying: false,
     isSeated: true,
     isReady: false,
+    canChangeRules: true,
+    canGetReady: true,
     hasFreeSeat: false,
     waitingFor: [],
     seats: [
@@ -63,6 +68,7 @@ export function createExampleSeat(overrides: Partial<SeatScreen> = {}): SeatScre
     lastBid: null,
     playsFirst: false,
     canSit: false,
+    isLeftByMe: false,
     canPutAi: false,
     canClear: false,
     canStandIn: false,

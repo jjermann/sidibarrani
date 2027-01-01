@@ -9,14 +9,14 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
    what one sees  ◄── views ─────  rooms, people,    AI players     AIs play and learn
                                    time, network        │               │
                                        └────────► Game ◄┴───────────────┘
-                                     rules, rounds, rooms, views: pure
+                                         rules, rounds, views: pure
 ```
 
 | Part | Knows | Does not know |
 | --- | --- | --- |
-| `Game` (C# library) | rules and settings, a round, a game, a room with its seats, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
-| `Players` (C# library) | how an AI answers a question, from the view of its seat only | rooms, network, other players' cards |
-| `Server` (ASP.NET Core) | rooms in use, people and their connections, everything that takes time | any rule of the game |
+| `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
+| `Players` (C# library) | how an AI answers a question, from the view of its seat only; its settings and levels | rooms, network, other players' cards |
+| `Server` (ASP.NET Core) | rooms with their seats, people and their connections, everything that takes time | any rule of the game |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
 
@@ -38,6 +38,8 @@ the house rules:
 1. The next player speaks as usual: bid, pass or Sidi.
 2. If they passed, the other opponent is asked "Sidi or nothing", before the bidder's partner may outbid.
 3. The bidder's partner speaks, then the other opponent as usual, again with Sidi.
+
+If a Sidi is only allowed right after the bid, the other opponent is asked first, before the next player speaks.
 
 After a Sidi, the bidder and then the partner are asked "Barrani or nothing". A person may also call out a Sidi or Barrani
 without being asked, as long as the settings allow it (`AllowedEarly`); an AI only answers when asked. "Nothing" is not
@@ -63,7 +65,8 @@ An AI sees the present round completely and the score, not the cards of earlier 
 
 **The app stays simple.** From the view the server makes a `RoomScreen`: everything seen from one's own seat and already
 decided (is it my turn, who is missing, which cards may be played, every step of the result), each possible action with the
-number that triggers it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi) it reads from
+number that triggers it. Whether somebody may take a seat, free one or let an AI stand in is asked in `Room` alone: the command
+refuses by the answer, and the screen offers by it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi) it reads from
 two screens in a row: so it can show a movement, a sound or an announcement, and none of it to somebody who only opens the
 page.
 
@@ -71,16 +74,17 @@ page.
 of the app are generated:
 
 - **Commands** are HTTP requests: open a room, take a seat, change a setting, answer. They return nothing but success or
-  the reason for a refusal.
+  the reason for a refusal. The reasons are part of the description: a new one does not build in the app before it has its words.
 - **Views** come over one open stream per person (server-sent events). The browser reconnects by itself.
 
 Every answer names the **moment** it was meant for (a number that changes with every bid and card). If someone calls Sidi
-while a higher bid arrives, the server refuses it instead of applying it to the wrong bid.
+while a higher bid arrives, the server refuses it instead of applying it to the wrong bid. In the same way "ready" names the rules it
+agrees to, and counts for exactly those.
 
 ## Settings in one place
 
-`RuleSet` holds every setting, with the presets as ready-made values and a check for combinations that make no sense. The
-game asks the setting where the difference arises, each in one place. `RuleCatalog` in the
+`RuleSet` holds every setting, with the presets as ready-made values and a check for combinations that make no sense. When somebody
+changes a setting, what does not go with it gives way (`ChangedFrom`), so a table can mix freely. The game asks the setting where the difference arises, each in one place. `RuleCatalog` in the
 server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
 its texts in the app.
 
@@ -89,8 +93,8 @@ its network is trained with changing settings.
 
 ## A room
 
-A room is pure as well: seats, settings, pace, who is ready, the running game. A seat is held by a person or an AI, or is
-empty. The server keeps the rooms in use, puts one change after the other and sends the views. The log of a game (settings,
+A room (`Room`) is as pure as the game: seats, settings, pace, who is ready, the running game. A seat is held by a person or an AI, or
+is empty. The server keeps the rooms in use, puts one change after the other and sends the views. The log of a game (settings,
 dealt cards, answers) is enough to repeat it.
 
 **A full trick lies on the table until somebody puts it away.** There is one table: whoever does it does it for all, and
@@ -100,17 +104,20 @@ the last trick can be looked at again at any time. A person who leads the next t
 
 | What | After |
 | --- | --- |
-| an AI answers | a short, always equal pause: its pace tells nothing |
-| silence after "Sidi or nothing" counts as "nothing" | some seconds; the person who is asked sees how many are left |
-| a full trick goes | some seconds, unless the table clears by hand |
+| an AI answers | a short pause, twice as long while a person could still call out a Sidi: it depends only on what everybody sees, so it tells nothing |
+| silence after "Sidi or nothing" counts as "nothing" | some seconds; everybody sees how many are left |
+| a full trick goes | some seconds, unless the table clears by hand: then a hand is needed, but somebody new who does not see it waits a minute at most |
+| whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is and nobody is missing | a minute: a frozen phone still looks connected |
 
 Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand) belongs to
 the room and not to `RuleSet`: it changes nothing about the game, so it can change in the middle of one and nobody has to
 agree again.
 
 - **People** have a name, no account. A secret cookie recognises them; others only ever see the seat.
-- **Someone disappears:** the seat stays theirs. As long as they are away, anyone at the table can let an AI stand in. Only
-  whoever is gone for some seconds counts as away, so reloading the page is nothing.
+- **Someone disappears:** the seat stays theirs as long as the game runs. While they are away, anyone at the table can let an AI stand
+  in; it stops with the first thing they do. Only whoever is gone for some seconds counts as away, so reloading the page is nothing.
+- **Someone comes later:** they get the seat of an AI at once, and cards with the next deal; the AI plays the round to its end. If they
+  saw its cards or could play them, anybody with a second browser could do that with the hand of every AI.
 
 ## Development, test and operation use the same program
 
@@ -134,7 +141,7 @@ Each question is answered at the lowest level that can answer it.
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
   objects (`e2e/pages`), which find everything by the words people read, taken from `texts.ts`.
-- The limits for the app's coverage (`angular.json`) only go up. For C# there are none: what counts is that a
+- Coverage has its limits, for the app in `angular.json`, for C# in `check.sh`, and they only go up. But what counts is that a
   deliberate fault turns a test red.
 
 ## Technology at a glance
@@ -161,14 +168,17 @@ Each question is answered at the lowest level that can answer it.
 - **Alone and without internet** works on the computer, where the server runs locally.
 - **No database.** Rooms live in memory; a restart ends them.
 - **Texts** are all in the app, in one file (`texts.ts`). `Game` and `Server` send codes, never sentences.
+- **The QR code** of a link is drawn by 140 lines of our own (`qr-code.ts`): only what a link needs. A library would ship with the app for
+  something that never changes; the spec compares ours with one.
 
 ### Card decks are exchangeable
 
 Each player picks a deck. A deck is a folder with 36 pictures and a back, named the same in every deck, plus a
-`deck.json` with its display name, origin and licence:
+`deck.json` with its display name, origin and licence. If its own numbers are too small to be read on a phone, the app writes number
+and suit into the corner:
 
 ```json
-{ "name": "Französische Jasskarten", "origin": "…", "licence": "…" }
+{ "name": "Französische Jasskarten", "origin": "…", "licence": "…", "needsCorners": true }
 ```
 
 A new deck is a new folder and needs no code; the server lists what it finds. The folder name starts with the suits:

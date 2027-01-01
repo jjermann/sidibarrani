@@ -1,8 +1,8 @@
-#pragma warning disable IDE0130 // the parts of one screen, only used together
 using System.Collections.Generic;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
+using SidiBarrani.Players;
+using SidiBarrani.Server.Rooms;
 
 namespace SidiBarrani.Server.Screens;
 
@@ -22,31 +22,53 @@ public enum RulePreset
     Custom,
 }
 
+public enum HolderKind
+{
+    Nobody,
+    Person,
+    Ai,
+}
+
 /// <summary>
-/// What the app shows of a room: everything decided and seen from one's own place, so that the app only draws. Made from
-/// <see cref="RoomView"/> alone and therefore never more than its person may know.
+/// What the app shows of a room: everything decided and seen from one's own place, so that the app only draws.
 /// </summary>
 public sealed record RoomScreen
 {
     public required string Code { get; init; }
 
+    /// <summary>Whether the lobby shows this table to everybody.</summary>
+    public required bool IsListed { get; init; }
+
     public required RuleSet Rules { get; init; }
 
     public required RulePreset Preset { get; init; }
 
+    /// <summary>The name of the other person who has changed the rules last, or null: nobody has, or this person themselves.</summary>
+    public required string? RulesChangedBy { get; init; }
+
     public required Pace Pace { get; init; }
+
+    /// <summary>A game is running, also for somebody who has no seat and sees nothing of it.</summary>
+    public required bool IsPlaying { get; init; }
 
     public required bool IsSeated { get; init; }
 
     public required bool IsReady { get; init; }
 
+    public required bool CanChangeRules { get; init; }
+
+    public required bool CanGetReady { get; init; }
+
     public required bool HasFreeSeat { get; init; }
 
-    /// <summary>The names of those who still have to say that they are ready.</summary>
+    /// <summary>The names of the others who still have to say that they are ready.</summary>
     public required IReadOnlyList<string> WaitingFor { get; init; }
 
     public required IReadOnlyList<SeatScreen> Seats { get; init; }
 
+    /// <summary>
+    /// The table, for those who were dealt cards; null for everybody else, also for somebody who takes over with the next deal.
+    /// </summary>
     public required TableScreen? Table { get; init; }
 }
 
@@ -66,6 +88,7 @@ public sealed record SeatScreen
 
     public required bool IsReady { get; init; }
 
+    /// <summary>An AI answers for the person who holds the seat.</summary>
     public required bool HasStandIn { get; init; }
 
     public required bool IsAsked { get; init; }
@@ -82,6 +105,9 @@ public sealed record SeatScreen
     public required bool PlaysFirst { get; init; }
 
     public required bool CanSit { get; init; }
+
+    /// <summary>This person had the seat in the running game and has left it: its cards are still theirs.</summary>
+    public required bool IsLeftByMe { get; init; }
 
     public required bool CanPutAi { get; init; }
 
@@ -108,7 +134,7 @@ public sealed record TableScreen
 
     public required bool IsMyTurn { get; init; }
 
-    /// <summary>How long the question to this person stays before silence counts as "nothing", or null if it stays.</summary>
+    /// <summary>How long the question about a Sidi stays before silence counts as "nothing"; null for every other question.</summary>
     public required int? MillisecondsLeft { get; init; }
 
     /// <summary>The highest bid so far, later what is played; null before the first bid.</summary>

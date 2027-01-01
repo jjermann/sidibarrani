@@ -5,7 +5,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
@@ -22,7 +21,8 @@ public sealed class GameTests
     {
         GameState game = GameState.Start(rules, SomeDeal(), Anna).AtRandom(new Random(3), game => game.Winner is null);
 
-        game.Finished.Where(round => round.Result is not null).ShouldAllBe(round => round.Play.Points.First + round.Play.Points.Second == CardValues.AllPoints);
+        game.Finished.Where(round => round.Result is not null)
+            .ShouldAllBe(round => round.Play.Points.First + round.Play.Points.Second == CardValues.AllPoints);
     }
 
     [TestMethod]
@@ -38,7 +38,11 @@ public sealed class GameTests
         AllPass(RuleSet.House with { NobodyBids = NobodyBids.SameSeatOpens }).NextRound(SomeDeal()).Round.Opener.ShouldBe(Beat);
 
         static GameState AllPass(RuleSet rules) =>
-            GameState.Start(rules, SomeDeal(), Beat).With(Beat, Answer.Pass).With(Carla, Answer.Pass).With(Dario, Answer.Pass).With(Anna, Answer.Pass);
+            GameState.Start(rules, SomeDeal(), Beat)
+                .With(Beat, Answer.Pass)
+                .With(Carla, Answer.Pass)
+                .With(Dario, Answer.Pass)
+                .With(Anna, Answer.Pass);
     }
 
     [TestMethod]
@@ -99,7 +103,8 @@ public sealed class GameTests
                 GameView view = GameView.Of(game, seat);
                 view.Hand.ShouldBe(game.Round.HandOf(seat).ToList());
                 view.Calls.ShouldAllBe(call => call.Answer != Answer.Nothing);
-                IEnumerable<Card> visible = view.Hand.Concat(view.Tricks.SelectMany(trick => trick.Cards)).Concat(view.CurrentTrick?.Cards ?? []);
+                IEnumerable<Card> visible = view.Hand.Concat(view.Tricks.SelectMany(trick => trick.Cards))
+                    .Concat(view.CurrentTrick?.Cards ?? []);
                 CardSet hidden = CardSet.Of(Seat.All.Where(other => other != seat).SelectMany(other => game.Round.HandOf(other).ToList()));
                 visible.ShouldAllBe(card => !hidden.Contains(card));
             }

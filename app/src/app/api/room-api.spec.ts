@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Notices } from '../shared/notices';
+import { createExampleRules } from '../testing/example-factories';
 import { RoomApi } from './room-api';
 
 describe('RoomApi', () => {
   let sent: { url: string; method: string | undefined; body: unknown }[];
 
   function serverAnswers(answer: () => Response): void {
-    vi.stubGlobal('fetch', (url: string, request: RequestInit) => {
-      sent.push({ url, method: request.method, body: request.body === null ? null : JSON.parse(request.body as string) });
+    vi.stubGlobal('fetch', (url: string, request: RequestInit = {}) => {
+      sent.push({ url, method: request.method, body: JSON.parse((request.body as string | null | undefined) ?? 'null') });
 
       return new Promise((resolve) => {
         resolve(answer());
@@ -21,6 +22,7 @@ describe('RoomApi', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('should send an answer with the moment it is meant for', async () => {
@@ -30,6 +32,35 @@ describe('RoomApi', () => {
 
     expect(isDone).toBe(true);
     expect(sent).toEqual([{ url: '/api/rooms/ABC234/me/answers', method: 'POST', body: { answer: 38, moment: 107 } }]);
+  });
+
+  it('should be ready for the rules this person sees', async () => {
+    serverAnswers(() => new Response(null, { status: 204 }));
+
+    await TestBed.inject(RoomApi).getReady('ABC234', true, createExampleRules({ target: 500 }));
+
+    expect(sent).toEqual([
+      { url: '/api/rooms/ABC234/me/ready', method: 'PUT', body: { isReady: true, rules: createExampleRules({ target: 500 }) } },
+    ]);
+  });
+
+  it('should give up on a line that is dead without saying so', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal('fetch', (_: string, request: RequestInit) =>
+      request.signal?.aborted === true ? Promise.reject(new DOMException('Timeout')) : new Promise(() => undefined),
+    );
+
+    const isDone: boolean = await TestBed.inject(RoomApi).leave('ABC234');
+
+    expect(isDone).toBe(false);
+    expect(TestBed.inject(Notices).current()).toBe('Keine Verbindung zum Server.');
+  });
+
+  it('should only ask whether a table is still there, without a word when it is not', async () => {
+    serverAnswers(() => Response.json({ refusal: 'RoomNotFound' }, { status: 404 }));
+
+    expect(await TestBed.inject(RoomApi).find('ABC234')).toBeNull();
+    expect(TestBed.inject(Notices).current()).toBeNull();
   });
 
   it.each([

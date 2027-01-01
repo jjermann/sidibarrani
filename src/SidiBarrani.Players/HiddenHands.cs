@@ -20,10 +20,10 @@ public sealed class HiddenHands
 
     private readonly Card[] cards;
     private readonly Seat[] others;
-    private readonly int[] room;
+    private readonly int[] sizes;
     private readonly double[] weights;
 
-    // For the cards from a certain one on: the sum over all ways to deal them when the first two of the others still have so much room.
+    // For the cards from a certain one on: the sum over all ways to deal them when the first two of the others still get so many.
     private readonly double[] ways;
 
     public HiddenHands(GameView view, Func<Card, Seat, double> weightOf)
@@ -32,7 +32,7 @@ public sealed class HiddenHands
         CardSet[] missing = MissingAfter(tricks, view.HighestBid?.Type);
         cards = [.. CardSet.Full.Except(CardSet.Of(view.Hand)).Except(CardSet.Of(tricks.SelectMany(trick => trick.Cards))).ToList()];
         others = [view.Seat.Next, view.Seat.Partner, view.Seat.Previous];
-        room = [.. others.Select(seat => CardsPerHand - tricks.Count(trick => seat.StepsAfter(trick.Leader) < trick.Cards.Count))];
+        sizes = [.. others.Select(seat => CardsPerHand - tricks.Count(trick => seat.StepsAfter(trick.Leader) < trick.Cards.Count))];
         weights = [.. cards.SelectMany(card => others.Select(seat => missing[seat.Number].Contains(card) ? 0 : weightOf(card, seat)))];
         ways = new double[(cards.Length + 1) * Places * Places];
         ways[WaysAt(cards.Length, 0, 0)] = 1;
@@ -47,8 +47,8 @@ public sealed class HiddenHands
     public CardSet[] Guess(Random random)
     {
         CardSet[] hands = new CardSet[Seat.Count];
-        int first = room[0];
-        int second = room[1];
+        int first = sizes[0];
+        int second = sizes[1];
 
         for (int card = 0; card < cards.Length; card++)
         {
@@ -73,7 +73,9 @@ public sealed class HiddenHands
         foreach (Trick trick in tricks)
         {
             Suit led = trick.Cards[0].Suit;
-            CardSet suit = type is { HasTrump: true } trump && led == (Suit)trump ? CardSet.AllOf(led).Without(Card.Of(led, Rank.Jack)) : CardSet.AllOf(led);
+            CardSet suit = type is { HasTrump: true } trump && led == (Suit)trump
+                ? CardSet.AllOf(led).Without(Card.Of(led, Rank.Jack))
+                : CardSet.AllOf(led);
             Seat seat = trick.Leader;
 
             foreach (Card card in trick.Cards)
@@ -93,11 +95,11 @@ public sealed class HiddenHands
     {
         int left = cards.Length - card;
 
-        for (int first = 0; first <= Math.Min(left, room[0]); first++)
+        for (int first = 0; first <= Math.Min(left, sizes[0]); first++)
         {
-            for (int second = 0; second <= Math.Min(left - first, room[1]); second++)
+            for (int second = 0; second <= Math.Min(left - first, sizes[1]); second++)
             {
-                if (left - first - second <= room[2])
+                if (left - first - second <= sizes[2])
                 {
                     ways[WaysAt(card, first, second)] =
                         (first > 0 ? weights[card * Others] * ways[WaysAt(card + 1, first - 1, second)] : 0)

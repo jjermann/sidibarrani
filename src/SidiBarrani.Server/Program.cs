@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using SidiBarrani.Server.Decks;
 using SidiBarrani.Server.Http;
@@ -41,7 +40,7 @@ app.UseAppFiles();
 
 if (Directory.Exists(decks))
 {
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(decks), RequestPath = "/decks" });
+    app.UseDecks(decks);
 }
 
 app.MapOpenApi();

@@ -12,7 +12,6 @@ namespace SidiBarrani.Players.Networks;
 public sealed class Look
 {
     private const int Suits = 4;
-    private const float ShareOfSuits = 0.5f;
 
     private readonly Network network;
     private readonly Sight sight = new();
@@ -85,7 +84,8 @@ public sealed class Look
     public double LikelihoodOf(Card card, int stepsAfter)
     {
         int first = Network.Heights + ((int)card.Rank * Network.Others);
-        float[] three = [.. Enumerable.Range(first, Network.Others).Select(output => network.LastOfSuit.Output(suits[(int)card.Suit], output))];
+        float[] three =
+            [.. Enumerable.Range(first, Network.Others).Select(output => network.LastOfSuit.Output(suits[(int)card.Suit], output))];
 
         return Math.Exp(three[stepsAfter - 1] - three.Max());
     }
@@ -116,7 +116,7 @@ public sealed class Look
     {
         foreach (float[] suit in suits)
         {
-            NetworkLayer.Add(suit, ShareOfSuits, values);
+            NetworkLayer.Add(suit, Network.ShareOfSuits, values);
         }
     }
 

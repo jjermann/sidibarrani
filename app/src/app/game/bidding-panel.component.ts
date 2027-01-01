@@ -57,7 +57,7 @@ export class BiddingPanelComponent {
   protected readonly types: Signal<TypeButton[]> = computed(() =>
     (this.step()?.types ?? []).map((typed: TypedAnswer) => ({ type: typed.type, name: TEXTS.gameTypes[typed.type] })),
   );
-  protected readonly points: Signal<string> = computed(() => pointsLabel(this.step()?.points ?? 0));
+  protected readonly points: Signal<string> = computed(() => (this.step() === null ? '–' : pointsLabel(this.step()?.points ?? 0)));
   protected readonly canPrepare: Signal<boolean> = computed(() => this.table().bids !== null);
   protected readonly canLower: Signal<boolean> = computed(() => this.canPrepare() && this.index() > 0);
   protected readonly canRaise: Signal<boolean> = computed(() => this.canPrepare() && this.index() < this.steps().length - 1);

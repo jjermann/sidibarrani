@@ -6,7 +6,7 @@ describe('passing', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    message = TestBed.runInInjectionContext(() => passing<string>(1000));
+    message = TestBed.runInInjectionContext(() => passing<string>());
   });
 
   afterEach(() => {
@@ -14,7 +14,7 @@ describe('passing', () => {
   });
 
   it('should go by itself after its time', () => {
-    message.show('first');
+    message.show('first', 1000);
 
     vi.advanceTimersByTime(999);
     const before: string | null = message.current();
@@ -25,10 +25,10 @@ describe('passing', () => {
   });
 
   it('should give the next one its full time', () => {
-    message.show('first');
+    message.show('first', 1000);
     vi.advanceTimersByTime(900);
 
-    message.show('second');
+    message.show('second', 1000);
     vi.advanceTimersByTime(900);
 
     expect(message.current()).toBe('second');

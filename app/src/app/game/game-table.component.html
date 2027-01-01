@@ -1,39 +1,45 @@
 <div class="table" [class.table--bidding]="isBidding()">
-  <header class="score">
-    <span class="score__team">
-      <span class="score__name">{{ texts.common.us }}</span>
-      <strong>{{ table().score.us }}</strong>
-    </span>
+  <header class="head">
+    <div class="board">
+      <span class="board__cell">
+        <span class="board__name">{{ texts.common.us }}</span>
+        <strong>{{ table().score.us }}</strong>
+      </span>
+      <span class="board__cell">
+        <span class="board__name">{{ texts.common.them }}</span>
+        <strong>{{ table().score.them }}</strong>
+      </span>
+      <span class="board__cell board__cell--target">
+        <span class="board__name">{{ texts.table.target }}</span>
+        {{ table().target }}
+      </span>
+    </div>
     @if (table().contract; as contract) {
-      <app-contract [contract]="contract" [by]="bidder()" />
-    } @else {
-      <span class="score__name">{{ target() }}</span>
+      <app-contract class="head__contract" [contract]="contract" [by]="bidder()" />
     }
-    <span class="score__team">
-      <span class="score__name">{{ texts.common.them }}</span>
-      <strong>{{ table().score.them }}</strong>
-    </span>
-    <app-table-menu class="score__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave()" />
+    <app-table-menu class="head__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave()" />
   </header>
 
   <main class="felt">
-    <app-trick [cards]="table().trick" [inert]="isCovered()" (click)="clear()" />
+    <app-trick [cards]="table().trick" [names]="names()" [inert]="isCovered()" (click)="clear()" />
     @for (seat of room().seats; track seat.seat) {
       <app-seat
         class="seat seat--{{ places[seat.place] }}"
         [seat]="seat"
         [isHighest]="seat.place === table().contract?.by"
+        [highestCall]="highestCall()"
+        [isBidding]="isBidding()"
         (standIn)="standIn(seat.seat)"
       />
     }
-    @if (table().lastTrick.length > 0) {
+    @if (lastTrick().length > 0) {
       <button type="button" class="pile quiet" popovertarget="last-trick">
         <app-playing-card class="pile__card" aria-hidden="true" />
         {{ texts.table.lastTrick }}
       </button>
-      <div id="last-trick" class="lastTrick" popover (toggle)="cover($event)">
+      <div id="last-trick" class="lastTrick" popover (beforetoggle)="keepLastTrick($event)" (toggle)="cover($event)">
         <h2>{{ texts.table.lastTrick }}</h2>
-        <app-trick [cards]="table().lastTrick" />
+        <app-trick [cards]="lastTrick()" [names]="names()" />
         <button type="button" class="lastTrick__close" popovertarget="last-trick" popovertargetaction="hide">
           {{ texts.common.close }}
         </button>
@@ -45,8 +51,10 @@
   </main>
 
   <div class="prompt" [inert]="isCovered()" [class.prompt--mine]="table().isMyTurn" role="status">
-    @if (clearText(); as text) {
-      <button type="button" class="prompt__clear primary" (click)="clear()">{{ text }}</button>
+    @if (isAway()) {
+      <button type="button" class="prompt__button primary" (click)="back.emit()">{{ texts.table.comeBack }}</button>
+    } @else if (clearText(); as text) {
+      <button type="button" class="prompt__button primary" (click)="clear()">{{ text }}</button>
     } @else {
       <span><app-bid-text [text]="prompt()" [bid]="table().contract?.bid ?? null" /></span>
       @if (table().millisecondsLeft; as milliseconds) {
@@ -59,7 +67,15 @@
     <app-bidding-panel class="panel" [inert]="isCovered()" [table]="table()" [hasDoubling]="hasDoubling()" (answered)="answer($event)" />
   }
 
-  <app-hand class="hand" [inert]="isCovered()" [hand]="table().hand" [isMyTurn]="canPlay()" (played)="answer($event)" />
+  <app-hand
+    class="hand"
+    [inert]="isCovered()"
+    [hand]="table().hand"
+    [isMyTurn]="canPlay()"
+    [lifted]="lifted()"
+    (lift)="lifted.set($event)"
+    (played)="answer($event)"
+  />
 
   @if (table().result; as result) {
     <app-round-result
@@ -70,9 +86,11 @@
       [target]="table().target"
       [isReady]="room().isReady"
       [waitingFor]="room().waitingFor"
+      [ruleNews]="ruleNews()"
       (goOn)="goOn()"
       (toSetup)="toSetup.emit()"
       (toLobby)="goHome()"
     />
   }
+  <p class="spoken" aria-live="polite">{{ spoken() }}</p>
 </div>

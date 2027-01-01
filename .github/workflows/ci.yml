@@ -26,7 +26,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - run: npm ci
+      # Aspire starts the app with `npm install`, which can fail on a lock file that `npm ci` accepts.
+      - run: npm ci && npm install --dry-run
         working-directory: app
       - run: npx playwright install --with-deps chromium webkit
         working-directory: app

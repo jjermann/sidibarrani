@@ -1,9 +1,9 @@
-using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
+using static SidiBarrani.Tests.Examples;
 
 namespace SidiBarrani.Tests;
 
@@ -21,7 +21,12 @@ public sealed class CardPlayTests
     // When trump is led nobody has to give away the Puur.
     [DataRow("hearts-6", "hearts-7", "hearts-jack clubs-7", Undertrumping.OnlyWithNothingElse, "hearts-jack clubs-7")]
     [DataRow("hearts-6", "hearts-7", "hearts-jack hearts-8 clubs-7", Undertrumping.OnlyWithNothingElse, "hearts-8 hearts-jack")]
-    public void Allowed_WithHeartsAsTrump_ShouldFollowTheRules(string first, string second, string hand, Undertrumping undertrumping, string expected)
+    public void Allowed_WithHeartsAsTrump_ShouldFollowTheRules(
+        string first,
+        string second,
+        string hand,
+        Undertrumping undertrumping,
+        string expected)
     {
         // Arrange
         CardSet third = Cards(hand);
@@ -38,6 +43,4 @@ public sealed class CardPlayTests
         // Assert
         play.Allowed().ShouldBe(Cards(expected));
     }
-
-    private static CardSet Cards(string codes) => CardSet.Of(codes.Split(' ').Select(Card.Parse));
 }

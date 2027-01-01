@@ -1,5 +1,4 @@
 using System;
-using SidiBarrani.Game.Rooms;
 
 namespace SidiBarrani.Server.Rooms;
 
@@ -15,6 +14,9 @@ public sealed class RoomOptions
     /// <summary>How long a person can think about a Sidi out of turn before "nothing" is assumed.</summary>
     public required TimeSpan SidiPause { get; init; }
 
+    /// <summary>How long the table waits for an answer before its person counts as away: a frozen phone still looks connected.</summary>
+    public required TimeSpan Patience { get; init; }
+
     /// <summary>How long a connection can be gone before its person counts as away: reloading the page is not leaving.</summary>
     public required TimeSpan AwayAfter { get; init; }
 
@@ -22,7 +24,7 @@ public sealed class RoomOptions
     public required TimeSpan EmptyRoomLife { get; init; }
 
     /// <summary>Binding leaves out what is missing without a word, and then rooms would vanish at once.</summary>
-    public bool IsComplete => AwayAfter > TimeSpan.Zero && EmptyRoomLife > TimeSpan.Zero;
+    public bool IsComplete => Patience > TimeSpan.Zero && AwayAfter > TimeSpan.Zero && EmptyRoomLife > TimeSpan.Zero;
 }
 
 public static class Speeds

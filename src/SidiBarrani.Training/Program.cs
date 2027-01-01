@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
 using SidiBarrani.Training;
@@ -75,7 +74,8 @@ switch (args)
 
 string FileOf(string name) => Path.Combine(folder, $"{name}.network");
 
-LearningNetwork NetworkOf(string name) => (name == InTheApp ? LearningNetwork.Of(AiPlayer.Bidding) : LearningNetwork.Load(FileOf(name))).Copy();
+LearningNetwork NetworkOf(string name) =>
+    (name == InTheApp ? LearningNetwork.Of(AiPlayer.Bidding) : LearningNetwork.Load(FileOf(name))).Copy();
 
 static TimeSpan Minutes(string number) => TimeSpan.FromMinutes(double.Parse(number, CultureInfo.InvariantCulture));
 

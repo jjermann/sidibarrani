@@ -49,14 +49,3 @@
     }
   }
 }
-
-.hint {
-  height: 1.4em;
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--on-felt-soft);
-
-  @media (hover: hover) {
-    display: none;
-  }
-}

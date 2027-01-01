@@ -3,23 +3,24 @@ import { ContractScreen } from '../api/types';
 import { TEXTS } from '../texts/texts';
 import { BidChipComponent } from './bid-chip.component';
 
-/** What counts at the moment, always in the same place: the highest bid, later what is played, by whom, and whether it is doubled. */
+/** What counts at the moment, always in the same place: who bids or plays, what, and whether it is doubled. */
 @Component({
   selector: 'app-contract',
   imports: [BidChipComponent],
   template: `
+    <span class="by">{{ by() }}</span>
     <div class="contract">
       <app-bid-chip [bid]="contract().bid" />
       @if (doubled(); as text) {
         <span class="stamp">{{ text }}</span>
       }
     </div>
-    <span class="by">{{ by() }}</span>
   `,
   styles: `
     :host {
       display: grid;
-      justify-items: center;
+      gap: 1px;
+      justify-items: start;
       min-width: 0;
     }
 
@@ -27,7 +28,7 @@ import { BidChipComponent } from './bid-chip.component';
       display: flex;
       gap: 8px;
       align-items: center;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
     }
 
     .stamp {
@@ -39,6 +40,7 @@ import { BidChipComponent } from './bid-chip.component';
       overflow: hidden;
       color: var(--on-felt-soft);
       font-size: 0.8rem;
+      line-height: 1.2;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
@@ -46,7 +48,7 @@ import { BidChipComponent } from './bid-chip.component';
 })
 export class ContractComponent {
   public readonly contract: InputSignal<ContractScreen> = input.required<ContractScreen>();
-  /** Whose bid it is. */
+  /** Whose bid it is, as the beginning of a sentence. */
   public readonly by: InputSignal<string> = input.required<string>();
 
   protected readonly doubled: Signal<string> = computed(() => TEXTS.calls.doubled[this.contract().doubled]);

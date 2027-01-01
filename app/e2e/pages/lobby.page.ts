@@ -23,6 +23,12 @@ export class LobbyPage {
     return SetupPage.of(this.page);
   }
 
+  /** Opens the app again and goes back to the table where the own seat still waits. */
+  public async goOn(): Promise<void> {
+    await this.page.goto('/');
+    await this.page.getByRole('button', { name: TEXTS.lobby.goOn }).click();
+  }
+
   /** As if somebody had sent the link. */
   public async follow(link: string): Promise<SetupPage> {
     await this.page.goto(link);

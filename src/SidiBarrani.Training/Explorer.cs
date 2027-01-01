@@ -10,7 +10,9 @@ public static class Explorer
 {
     private const int MostStepsUp = 14;
 
-    /// <summary>Any of the allowed answers, but no absurd bids all the time: a third of the calls are no bid, and high bids are rare.</summary>
+    /// <summary>
+    /// Any of the allowed answers, but no absurd bids all the time: a third of the calls are no bid, and high bids are rare.
+    /// </summary>
     public static Answer Any(IReadOnlyList<Answer> allowed, Random random)
     {
         int others = 0;

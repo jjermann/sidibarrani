@@ -13,9 +13,7 @@ namespace SidiBarrani.Training;
 /// </summary>
 public sealed class PracticeDeal(IReadOnlyList<CardSet> hands)
 {
-    private const int ExactTricks = 5;
-
-    private static readonly ThreadLocal<Foresight> Foresight = new(() => new Foresight(ExactTricks));
+    private static readonly ThreadLocal<Foresight> Foresight = new(() => new Foresight());
 
     private readonly Outcome?[] ends = new Outcome?[GameTypes.Count * Seat.Count];
 

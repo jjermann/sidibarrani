@@ -7,23 +7,24 @@
     <span class="name__note">{{ texts.table.away }}</span>
   }
 </div>
-@for (call of calls(); track call.number) {
-  <div class="call">
-    @if (call.kind === 'Sidi' || call.kind === 'Barrani') {
-      <span class="stamp">{{ texts.calls[call.kind] }}</span>
-    } @else {
-      @if (call.kind === 'Pass') {
-        <span class="call__pass">{{ texts.calls.Pass }}</span>
-      }
-      @if (seat().lastBid; as bid) {
-        <app-bid-chip class="call__bid" [class.call__bid--highest]="isHighest()" [class.call__bid--old]="!isHighest()" [bid]="bid" />
-      }
-    }
-  </div>
-}
-@if (seat().playsFirst) {
-  <span class="first">{{ seat().isMe ? texts.table.youPlayFirst : texts.table.playsFirst }}</span>
-}
 @if (seat().canStandIn) {
   <button type="button" class="standIn" (click)="standIn.emit()">{{ texts.table.standIn }}</button>
+} @else if (isBidding()) {
+  <div class="said">
+    @for (call of calls(); track call.number) {
+      <div class="call">
+        @if (call.kind === 'Sidi' || call.kind === 'Barrani') {
+          <span class="stamp">{{ texts.calls[call.kind] }}</span>
+        } @else {
+          @if (call.kind === 'Pass') {
+            <span class="call__pass" [class.call__pass--old]="call.number < highestCall()">{{ texts.calls.Pass }}</span>
+          }
+          @if (seat().lastBid; as bid) {
+            <app-bid-chip class="call__bid" [class.call__bid--highest]="isHighest()" [class.call__bid--old]="!isHighest()" [bid]="bid" />
+          }
+        }
+      </div>
+    }
+  </div>
+  <span class="first">{{ first() }}</span>
 }

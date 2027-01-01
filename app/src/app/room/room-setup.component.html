@@ -1,8 +1,14 @@
 <main class="setup">
   <header class="setup__header">
     <h1>{{ title() }}</h1>
-    <button type="button" (click)="share()">{{ texts.setup.share }}</button>
+    @if (room().isSeated) {
+      <app-invite [code]="room().code" [isListed]="room().isListed" />
+    }
   </header>
+
+  @if (canJoin()) {
+    <app-name-field />
+  }
 
   <section>
     <div class="seats">
@@ -22,12 +28,15 @@
             <span class="seatCard__hint">{{ row.hint }}</span>
           }
           @if (row.canSit) {
-            <button type="button" (click)="sit(row.seat)">{{ texts.setup.sitHere }}</button>
-            @if (row.canPutAi) {
-              <button type="button" class="quiet" (click)="putAi(row.seat, 'Strong')">{{ texts.setup.addAi }}</button>
-            }
+            <button type="button" (click)="sit(row.seat)">{{ row.sitLabel }}</button>
           }
-          @if (row.level; as level) {
+          @if (row.canStandIn) {
+            <button type="button" (click)="standIn(row.seat)">{{ texts.table.standIn }}</button>
+          }
+          @if (row.canPutAi && row.kind === 'Nobody') {
+            <button type="button" class="quiet" (click)="putAi(row.seat, 'Strong')">{{ texts.setup.addAi }}</button>
+          }
+          @if (row.canPutAi && row.level; as level) {
             <select [attr.aria-label]="texts.setup.level" [value]="level" (change)="changeLevel(row.seat, $event)">
               @for (option of levels; track option) {
                 <option [value]="option" [selected]="option === level">{{ texts.levels[option] }}</option>
@@ -53,14 +62,19 @@
     </section>
   }
 
-  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="room().isSeated" (changed)="changeRules($event)" />
+  <app-rule-editor [rules]="room().rules" [preset]="room().preset" [isEditable]="room().canChangeRules" (changed)="changeRules($event)" />
+  <app-rule-help [rules]="room().rules" />
 
-  <button type="button" class="quiet" (click)="leave()">{{ texts.setup.leave }}</button>
+  <button type="button" class="quiet" (click)="leave()">{{ room().isSeated ? texts.setup.leave : texts.result.lobby }}</button>
 </main>
 
 <footer class="bar">
-  <span class="bar__status" role="status">{{ status() }}</span>
-  <button type="button" [class.primary]="!room().isReady" [disabled]="!room().isSeated" (click)="toggleReady()">
-    {{ room().isReady ? texts.setup.notReady : texts.setup.ready }}
-  </button>
+  <span class="bar__status" [class.bar__status--news]="news() !== ''" role="status">{{ news() || status() }}</span>
+  @if (isAway()) {
+    <button type="button" class="primary" (click)="back.emit()">{{ texts.table.comeBack }}</button>
+  } @else if (room().canGetReady) {
+    <button type="button" [class.primary]="!room().isReady" (click)="toggleReady()">
+      {{ room().isReady ? texts.setup.notReady : texts.setup.ready }}
+    </button>
+  }
 </footer>

@@ -1,5 +1,9 @@
-import { Doubling, Place, RoomScreen, SeatScreen, TableScreen } from '../api/types';
+import { Bid, Doubling, Place, ResultScreen, RoomScreen, SeatScreen, TableScreen, TrickCard } from '../api/types';
+import { cardName } from '../cards/card-names';
 import { Sound } from '../shared/sounds';
+import { fill } from '../texts/fill';
+import { TEXTS } from '../texts/texts';
+import { bidLabel } from './labels';
 
 /** What everybody has to notice: a Sidi or Barrani, or what is played once the bidding is over. */
 export interface Announcement {
@@ -39,9 +43,73 @@ export function soundsOf(before: RoomScreen, after: RoomScreen): Sound[] {
     [isDoubled, 'double'],
     [!isDoubled && numberOfCalls(after) > numberOfCalls(before), 'call'],
     [now.isMyTurn && !earlier.isMyTurn, 'turn'],
+    [earlier.result === null && now.result !== null && now.contract !== null, soundOf(now.result)],
   ];
 
   return happened.filter(([hasHappened]: [boolean, Sound]) => hasHappened).map(([, sound]: [boolean, Sound]) => sound);
+}
+
+function soundOf(result: ResultScreen | null): Sound {
+  return result?.hasWon === true
+    ? 'gameWon'
+    : result?.hasWon === false
+      ? 'gameLost'
+      : result?.isRoundWon === true
+        ? 'roundWon'
+        : 'roundLost';
+}
+
+/** The same in words, for somebody who does not see the table: what the others say and play, and who takes the trick. */
+export function sentencesOf(before: RoomScreen, after: RoomScreen): string[] {
+  const earlier: TableScreen | null = before.table;
+  const now: TableScreen | null = after.table;
+
+  if (earlier === null || now === null) {
+    return [];
+  }
+
+  const said: number = numberOfCalls(before);
+  const calls: string[] = after.seats
+    .filter(({ isMe, lastCall }: SeatScreen) => !isMe && lastCall !== null && lastCall.number > said)
+    .flatMap((seat: SeatScreen) => callInWords(seat));
+  const announced: string[] = announcementInWords(after, announcementOf(earlier, now), now.contract?.bid);
+  const played: TrickCard | undefined = now.trick.at(-1);
+  const cards: string[] =
+    played === undefined || played.place === 'Me' || played.card === earlier.trick.at(-1)?.card
+      ? []
+      : [fill(TEXTS.spoken.plays, { name: nameAt(after, played.place), card: cardName(played.card) })];
+  const winner: Place | undefined = now.trick.find((card: TrickCard) => card.isWinning)?.place;
+  const isTaken: boolean = now.isTrickFull && !earlier.isTrickFull && winner !== undefined;
+  const taken: string = winner === 'Me' ? TEXTS.spoken.takeYours : fill(TEXTS.spoken.takes, { name: nameAt(after, winner) });
+
+  return [...calls, ...announced, ...cards, ...(isTaken ? [taken] : [])];
+}
+
+/** A Sidi or Barrani is not among them: it may end the bidding, and then no seat shows a call any more. */
+function callInWords({ name, lastCall, lastBid }: SeatScreen): string[] {
+  return lastCall?.kind === 'Pass'
+    ? [fill(TEXTS.spoken.passes, { name: name ?? '' })]
+    : lastCall?.kind === 'Bid' && lastBid !== null
+      ? [fill(TEXTS.spoken.bids, { name: name ?? '', bid: bidLabel(lastBid) })]
+      : [];
+}
+
+function announcementInWords(room: RoomScreen, news: Announcement | null, bid: Bid | undefined): string[] {
+  if (news === null || bid === undefined) {
+    return [];
+  }
+
+  const { by, call }: Announcement = news;
+
+  return call === null
+    ? [fill(by === 'Me' ? TEXTS.spoken.youPlay : TEXTS.spoken.isPlayed, { name: nameAt(room, by), bid: bidLabel(bid) })]
+    : by === 'Me'
+      ? []
+      : [fill(TEXTS.spoken.doubles, { name: nameAt(room, by), call: call === 'Sidi' ? TEXTS.calls.Sidi : TEXTS.calls.Barrani })];
+}
+
+function nameAt(room: RoomScreen, place: Place | undefined): string {
+  return room.seats.find((seat: SeatScreen) => seat.place === place)?.name ?? '';
 }
 
 function isBidding(table: TableScreen): boolean {

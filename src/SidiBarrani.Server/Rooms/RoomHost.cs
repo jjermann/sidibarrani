@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Threading;
@@ -7,7 +8,6 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players;
 using SidiBarrani.Server.Screens;
@@ -18,8 +18,11 @@ namespace SidiBarrani.Server.Rooms;
 /// Keeps one room in use: carries out one command after the other, deals, sends everybody their own view, and lets time
 /// pass where the game needs it. Everything about the game itself is decided in <see cref="Room"/>.
 /// </summary>
-public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, ILogger logger, Action<RoomHost> changed) : IDisposable
+public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, ILogger logger, Action<Room, Room> changed) : IDisposable
 {
+    // So many times longer an AI waits while a person could still call out a Sidi before it speaks.
+    private const double LongerForASidi = 2;
+
     private readonly Lock gate = new();
     private readonly Broadcast<Guid, RoomScreen> screens = new();
     private readonly Dictionary<Guid, int> connections = [];
@@ -36,36 +39,53 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
     private ILogger Logger { get; } = logger;
 
-    private Action<RoomHost> Changed { get; } = changed;
+    private Action<Room, Room> Changed { get; } = changed;
 
-    public void Execute(Func<Room, Room> command)
+    /// <summary>
+    /// Carries out what a person wants. Whoever wants something is there, also if they were given up and it comes too late.
+    /// </summary>
+    public void ExecuteFor(Guid person, Func<Room, Room> command)
     {
+        if (Room.SeatOf(person) is { } seat && Room.HolderOf(seat) is PersonHolder { IsPresent: false })
+        {
+            Execute(room => room.SetPresence(person, isPresent: true));
+        }
+
+        Execute(command);
+    }
+
+    public RoomScreen ScreenFor(Guid person) => RoomScreenMapper.Map(Room, person, goesOnAt - Time.GetUtcNow());
+
+    private void Execute(Func<Room, Room> command)
+    {
+        Room before;
+        Room after;
+
         lock (gate)
         {
-            Room before = Room;
-            Room next = command(before);
-            Room = next.NeedsDeal ? next.Deal(Shuffle(), new Seat(RandomNumberGenerator.GetInt32(Seat.Count))) : next;
+            before = Room;
+            Room done = command(before);
+            after = done.NeedsDeal ? done.Deal(Shuffle(), new Seat(RandomNumberGenerator.GetInt32(Seat.Count))) : done;
+            Room = after;
 
-            if (!WaitsForTheSame(before, Room))
+            if (!WaitsForTheSame(before, after))
             {
                 waiting.Cancel();
                 waiting = new CancellationTokenSource();
                 goesOnAt = null;
 
-                if (PauseIn(Room) is { } pause)
+                if (NextOf(after) is { } next)
                 {
-                    goesOnAt = Time.GetUtcNow() + pause;
-                    _ = GoOn(Room, pause, waiting.Token);
+                    goesOnAt = Time.GetUtcNow() + next.Pause;
+                    _ = GoOn(next, waiting.Token);
                 }
             }
 
             screens.Send(ScreenFor);
         }
 
-        Changed(this);
+        Changed(before, after);
     }
-
-    public RoomScreen ScreenFor(Guid person) => RoomScreenMapper.Map(RoomView.Of(Room, person), goesOnAt - Time.GetUtcNow());
 
     /// <summary>The screens of one person, from now on. While somebody listens, the person counts as present.</summary>
     public async IAsyncEnumerable<RoomScreen> Watch(Guid person, [EnumeratorCancellation] CancellationToken ct)
@@ -101,28 +121,29 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         return Deal.FromPack(pack);
     }
 
-    // Somebody who comes or goes does not make the table wait longer.
-    private static bool WaitsForTheSame(Room before, Room after) =>
-        ReferenceEquals(before.Game, after.Game)
+    // Somebody who comes or goes does not make the table wait longer. Nor does a "nothing" that somebody has said without being asked:
+    // nobody else is to learn of it, not even from an AI that suddenly answers sooner.
+    private bool WaitsForTheSame(Room before, Room after) =>
+        QuestionOf(before) == QuestionOf(after)
         && before.HasFullTrick == after.HasFullTrick
         && before.Pace == after.Pace
-        && AiToAnswer(before) == AiToAnswer(after);
+        && (!after.HasFullTrick || TrickStays(before) == TrickStays(after))
+        && AiToAnswer(before) == AiToAnswer(after)
+        && (before.KeepWaiting.Intersect(after.KeepWaiting).Any() || (before.KeepWaiting.Count == 0 && after.KeepWaiting.Count == 0));
+
+    // The same seat is never asked the same twice in one moment.
+    private static (int? Moment, Question? Question, Seat? Asked) QuestionOf(Room room) =>
+        (room.Game?.Moment, room.Game?.Round.Question, room.Game?.Round.Asked);
 
     private static AiSettings? AiToAnswer(Room room) => room.Game is { Round.IsOver: false } game ? room.AiOf(game.Round.Asked) : null;
 
-    // What happens by itself: a full trick is put away, an AI answers, and whoever stays silent has said nothing.
-    private static Func<Room, Room> StepAfter(Room room)
-    {
-        if (room.HasFullTrick)
-        {
-            return current => current.Cleared();
-        }
-
-        Seat seat = room.Game!.Round.Asked;
-        Answer answer = AiToAnswer(room) is { } ai ? AiPlayer.For(ai, Random.Shared).Decide(GameView.Of(room.Game, seat)) : Answer.Nothing;
-
-        return current => current.AnswerFor(seat, answer);
-    }
+    // Somebody else may say "Sidi" or "nothing" to the newest bid before the one who is asked speaks. Everybody can see that, so an AI
+    // that leaves them the time does not tell anything.
+    private static bool CanCallOut(Room room) =>
+        Seat.All.Any(seat => seat != room.Game!.Round.Asked
+            && room.HolderOf(seat) is PersonHolder { IsPresent: true }
+            && room.AiOf(seat) is null
+            && room.Game.Round.AllowedFor(seat).Contains(Answer.Nothing));
 
     private void Connect(Guid person, int change)
     {
@@ -151,28 +172,48 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         Execute(current => current.SetPresence(person, connections.ContainsKey(person)));
     }
 
-    // How long until the table goes on by itself, or null if it waits for a person.
-    private TimeSpan? PauseIn(Room room)
+    // What the table does by itself if nobody is faster, or null if there is nothing to wait for.
+    private NextStep? NextOf(Room room)
     {
         double factor = room.Pace.Speed.Factor;
 
-        return room switch
+        if (room.HasFullTrick)
         {
-            { HasFullTrick: true } => room.Pace.ClearByHand ? null : Options.TrickPause * factor,
-            { Game: null or { Round.IsOver: true } } => null,
-            _ when AiToAnswer(room) is not null => Options.AiPause * factor,
-            { Game.Round.Question: Question.SidiOrNothing } => Options.SidiPause,
-            _ => null,
-        };
+            return TrickStays(room) is { } pause ? new NextStep(pause, () => current => current.Cleared()) : null;
+        }
+
+        if (AiToAnswer(room) is { } ai)
+        {
+            Seat seat = room.Game!.Round.Asked;
+
+            return new NextStep(Options.AiPause * factor * (CanCallOut(room) ? LongerForASidi : 1), () =>
+            {
+                Answer answer = AiPlayer.For(ai, Random.Shared).Decide(GameView.Of(room.Game, seat));
+
+                return current => current.AnswerFor(seat, answer);
+            });
+        }
+
+        return room.Game is { Round: { Question: Question.SidiOrNothing, Asked: Seat silent } }
+                ? new NextStep(Options.SidiPause, () => current => current.AnswerFor(silent, Answer.Nothing))
+            : room.KeepWaiting.Count > 0 ? new NextStep(Options.Patience, () => current => current.GiveUpWaiting())
+            : null;
     }
 
+    // How long a full trick lies there, or null if until somebody puts it away. Whoever does not see it cannot do that, and must not wait
+    // for ever for somebody who could.
+    private TimeSpan? TrickStays(Room room) =>
+        !room.Pace.ClearByHand || (room.HasNewcomers && !room.HasPlayers) ? Options.TrickPause * room.Pace.Speed.Factor
+        : room.HasNewcomers ? Options.Patience
+        : null;
+
     // Whatever changes what the table waits for first ends the waiting.
-    private async Task GoOn(Room room, TimeSpan pause, CancellationToken ct)
+    private async Task GoOn(NextStep next, CancellationToken ct)
     {
         try
         {
-            Task delay = Task.Delay(pause, Time, ct);
-            Func<Room, Room> step = await Task.Run(() => StepAfter(room), ct);
+            Task delay = Task.Delay(next.Pause, Time, ct);
+            Func<Room, Room> step = await Task.Run(next.WorkOut, ct);
             await delay;
             Execute(current => ct.IsCancellationRequested ? throw new OperationCanceledException(ct) : step(current));
         }
@@ -182,7 +223,12 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         }
         catch (Exception exception)
         {
-            Logger.LogError(exception, "The table {Code} cannot go on by itself.", room.Code);
+            Logger.LogError(exception, "The table {Code} cannot go on by itself.", Room.Code);
         }
     }
+
+    /// <summary>
+    /// What happens after a pause. Working it out can take a while, an AI has to think, so that happens during the pause.
+    /// </summary>
+    private sealed record NextStep(TimeSpan Pause, Func<Func<Room, Room>> WorkOut);
 }

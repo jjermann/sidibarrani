@@ -147,7 +147,8 @@ public sealed class PlayoutTests
         }
     }
 
-    private static CardSet Exchanged(CardSet cards) => CardSet.Of(cards.ToList().Select(card => Card.Of((Suit)Exchanged((GameType)card.Suit), card.Rank)));
+    private static CardSet Exchanged(CardSet cards) =>
+        CardSet.Of(cards.ToList().Select(card => Card.Of((Suit)Exchanged((GameType)card.Suit), card.Rank)));
 
     private static GameType Exchanged(GameType type) => type.HasTrump ? (GameType)(((int)type + 1) % 4) : type;
 

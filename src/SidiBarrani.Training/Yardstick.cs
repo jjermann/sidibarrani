@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Game.Rules;
 using SidiBarrani.Players;
@@ -75,7 +74,8 @@ public sealed class Yardstick
         public static Situation Parse(string line)
         {
             string[] parts = line.Split(';');
-            Deal deal = Deal.FromPack([.. parts[0].Split(',').SelectMany(bits => new CardSet(ulong.Parse(bits, CultureInfo.InvariantCulture)).ToList())]);
+            Deal deal = Deal.FromPack(
+                [.. parts[0].Split(',').SelectMany(bits => new CardSet(ulong.Parse(bits, CultureInfo.InvariantCulture)).ToList())]);
             GameState game = GameState.Start(RuleSet.House, deal, new Seat(Number(parts[1])));
 
             foreach (int[] step in parts[2].Split(',').Select(step => (int[])[.. step.Split(':').Select(Number)]))
@@ -92,7 +92,8 @@ public sealed class Yardstick
             GameState game = GameState.Start(RuleSet.House, Deal.Shuffled(Random.Shared), new Seat(Random.Shared.Next(Seat.Count)));
             int place = Random.Shared.Next(Seat.Count);
 
-            while (!game.Round.IsOver && !(game.Round.Bidding.IsOver && game.Round.Play.CardsInTrick == place && game.Round.HandOf(game.Round.Asked).Count == cards))
+            while (!game.Round.IsOver && !(game.Round.Bidding.IsOver && game.Round.Play.CardsInTrick == place
+                       && game.Round.HandOf(game.Round.Asked).Count == cards))
             {
                 game = game.With(game.Round.Asked, player.Decide(GameView.Of(game, game.Round.Asked)));
             }

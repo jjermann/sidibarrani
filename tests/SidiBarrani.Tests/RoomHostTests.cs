@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
-using SidiBarrani.Game.Rooms;
 using SidiBarrani.Game.Rounds;
+using SidiBarrani.Players;
 using SidiBarrani.Server.Rooms;
 using SidiBarrani.Server.Screens;
 using static SidiBarrani.Tests.Examples;
@@ -25,6 +25,7 @@ public sealed class RoomHostTests
         AiPause = TimeSpan.FromSeconds(1),
         TrickPause = TimeSpan.FromSeconds(3),
         SidiPause = TimeSpan.FromSeconds(10),
+        Patience = TimeSpan.FromMinutes(1),
         AwayAfter = TimeSpan.FromSeconds(5),
         EmptyRoomLife = TimeSpan.FromMinutes(30),
     };
@@ -42,7 +43,7 @@ public sealed class RoomHostTests
         // Act
         await Pass(TimeSpan.FromHours(1));
         bool isPatient = host.Room.HasFullTrick;
-        host.Execute(room => room.ClearTable(Friend, room.Game!.Moment));
+        host.ExecuteFor(Me, room => room.ClearTable(Friend, room.Game!.Moment));
         int before = host.Room.Game!.Moment;
         await Pass(Options.AiPause);
 
@@ -68,6 +69,54 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
+    public async Task FullTrick_ThatNobodySeesWhoIsThere_ShouldGoByItself()
+    {
+        // Arrange: Eva waits for the next deal, and the trick lies there for Anna and Beat
+        Guid eva = Guid.NewGuid();
+        RoomHost host = HostOf(WithTrickOfAnAi().Sit(eva, "Eva", Carla));
+
+        // Act
+        host.ExecuteFor(Me, room => room.Leave(Me));
+        await Pass(Options.Patience - Moment);
+        bool isStillThere = host.Room.HasFullTrick;
+        host.ExecuteFor(Friend, room => room.Leave(Friend));
+        await Pass(Options.TrickPause);
+
+        // Assert
+        isStillThere.ShouldBeTrue("Beat can put it away");
+        await Until(() => !host.Room.HasFullTrick, "nobody could put it away any more");
+    }
+
+    [TestMethod]
+    public async Task FullTrick_WhenSomebodyNewWaitsForAFrozenPhone_ShouldNotLieThereForEver()
+    {
+        // Arrange: Anna and Beat look connected, but nobody puts the trick away
+        Guid eva = Guid.NewGuid();
+        RoomHost host = HostOf(WithTrickOfAnAi());
+
+        // Act
+        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla));
+        await Pass(Options.Patience);
+
+        // Assert
+        await Until(() => !host.Room.HasFullTrick, "Eva waits for the next deal");
+    }
+
+    [TestMethod]
+    public async Task FullTrick_WhenEverybodyIsAway_ShouldWaitForThem()
+    {
+        // Arrange
+        RoomHost host = HostOf(WithTrickOfAnAi());
+
+        // Act
+        host.ExecuteFor(Me, room => room.SetPresence(Me, isPresent: false).SetPresence(Friend, isPresent: false));
+        await Pass(Options.TrickPause * 10);
+
+        // Assert
+        host.Room.HasFullTrick.ShouldBeTrue();
+    }
+
+    [TestMethod]
     public async Task Ai_WhenSomebodyElseComesAndGoes_ShouldNotThinkLonger()
     {
         // Arrange: Carla, an AI, is asked
@@ -76,7 +125,7 @@ public sealed class RoomHostTests
 
         // Act
         await Pass(Options.AiPause / 2);
-        host.Execute(room => room.SetPresence(Friend, isPresent: false));
+        host.ExecuteFor(Me, room => room.SetPresence(Friend, isPresent: false));
         await Pass(Options.AiPause / 2);
 
         // Assert
@@ -126,7 +175,7 @@ public sealed class RoomHostTests
 
         // Act: the old pause would end 1.6 s after the start, the new one after 1.1 + 0.5 s, both at the same moment
         await Pass(TimeSpan.FromSeconds(1.1));
-        host.Execute(room => room.ChangePace(Me, new Pace { Speed = Speed.Fast }));
+        host.ExecuteFor(Me, room => room.ChangePace(Me, new Pace { Speed = Speed.Fast }));
         bool isStillThinking = host.Room.Game!.Round.Steps.Length == 2;
         await Pass(TimeSpan.FromSeconds(0.5));
 
@@ -144,7 +193,7 @@ public sealed class RoomHostTests
         RoomHost host = HostOf(Running().After(Answer.Pass).SetPresence(Friend, isPresent: false));
 
         // Act
-        host.Execute(room => room.StandIn(Me, Beat));
+        host.ExecuteFor(Me, room => room.StandIn(Me, Beat));
         await Pass(Options.AiPause);
 
         // Assert
@@ -155,10 +204,23 @@ public sealed class RoomHostTests
     public async Task Table_ThatCannotGoOnByItself_ShouldSaySoInTheLog()
     {
         // Arrange: a pause no clock can keep
-        RoomHost host = new(Table(), new RoomOptions { AiPause = TimeSpan.FromSeconds(-5), TrickPause = default, SidiPause = default, AwayAfter = default, EmptyRoomLife = default }, Time, Log, _ => { });
+        RoomHost host = new(
+            Table(),
+            new RoomOptions
+            {
+                AiPause = TimeSpan.FromSeconds(-5),
+                TrickPause = default,
+                SidiPause = default,
+                Patience = default,
+                AwayAfter = default,
+                EmptyRoomLife = default
+            },
+            Time,
+            Log,
+            (_, _) => { });
 
         // Act
-        host.Execute(_ => Running().After(Answer.Pass, Answer.Pass));
+        host.ExecuteFor(Me, _ => Running().After(Answer.Pass, Answer.Pass));
 
         // Assert
         await Until(() => Log.Collector.Count > 0, "the error is in the log");
@@ -179,8 +241,183 @@ public sealed class RoomHostTests
 
         // Assert
         left.ShouldBe(6000);
-        othersSee.ShouldBeNull();
+        othersSee.ShouldBe(6000, "they wait as well");
         await Until(() => host.Room.Game!.Round.Asked == Anna, "silence counts as nothing, and Carla's partner is asked");
+    }
+
+    [TestMethod]
+    public async Task Ai_WhileAPersonCouldStillCallASidi_ShouldLeaveThemMoreTime()
+    {
+        // Arrange: Anna bids, Beat is an AI now and is asked, and Dario, a person now, may call out a Sidi
+        Guid dario = Guid.NewGuid();
+        RoomHost host = HostOf(WithTwoAisOnTheRight(dario).After(Bid(60)));
+
+        // Act
+        await Pass(Options.AiPause);
+        int afterTheUsualPause = host.Room.Game!.Round.Steps.Length;
+        await Pass(Options.AiPause);
+
+        // Assert
+        afterTheUsualPause.ShouldBe(1);
+        await Until(() => host.Room.Game.Round.Steps.Length > 1, "Beat has answered");
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenSomebodySaysNothingEarly_ShouldNotAnswerSoonerThanOtherwise()
+    {
+        // Arrange: as above, and Dario says that he does not want to
+        Guid dario = Guid.NewGuid();
+        RoomHost host = HostOf(WithTwoAisOnTheRight(dario).After(Bid(60)));
+        await Pass(Options.AiPause / 5);
+        host.ExecuteFor(dario, room => room.Answer(dario, Answer.Nothing, room.Game!.Moment));
+
+        // Act
+        await Pass(Options.AiPause * 1.5);
+        bool isStillThinking = host.Room.Game!.Round.Asked == Beat;
+        await Pass(Options.AiPause * 0.3);
+
+        // Assert
+        isStillThinking.ShouldBeTrue("or everybody would learn that Dario has said something");
+        await Until(() => host.Room.Game.Round.Asked != Beat, "Beat has answered");
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenThePersonWhoCouldCallASidiIsAway_ShouldNotWaitForThem()
+    {
+        // Arrange
+        Guid dario = Guid.NewGuid();
+        RoomHost host = HostOf(WithTwoAisOnTheRight(dario).SetPresence(dario, isPresent: false).After(Bid(60)));
+
+        // Act
+        await Pass(Options.AiPause);
+
+        // Assert
+        await Until(() => host.Room.Game!.Round.Asked != Beat, "Beat has answered");
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenSomebodyNewSitsWhereASidiCouldBeCalled_ShouldNotWaitForThem()
+    {
+        // Arrange: Dario has just sat down and plays from the next deal on
+        Guid dario = Guid.NewGuid();
+        Room aisOnly = Table().Leave(Friend).FillWithAi(Me, AiSettings.Default).Ready(Me).Deal(SomeDeal(), Anna);
+        RoomHost host = HostOf(aisOnly.Sit(dario, "Dario", Dario).After(Bid(60)));
+
+        // Act
+        await Pass(Options.AiPause);
+
+        // Assert
+        await Until(() => host.Room.Game!.Round.Asked != Beat, "Beat has answered");
+    }
+
+    [TestMethod]
+    public async Task Person_WhoIsNotReady_ShouldNotKeepTheOthersFromTheNextRoundForEver()
+    {
+        // Arrange: Anna wants to go on, Beat's phone is frozen
+        RoomHost host = HostOf(Running().AfterBidding().AfterCards(36).Cleared());
+        host.ExecuteFor(Me, room => room.Ready(Me));
+
+        // Act
+        await Pass(Options.Patience);
+
+        // Assert
+        await Until(() => host.Room.Game!.Finished.Count == 1, "the next round is dealt");
+    }
+
+    [TestMethod]
+    public async Task Patience_WhenSomebodyElseComesAndGoes_ShouldNotBeginAgain()
+    {
+        // Arrange: two frozen phones, of which one loses the line for a moment
+        Guid dario = Guid.NewGuid();
+        Room table = Table().Clear(Me, Dario).Sit(dario, "Dario", Dario).Ready(Me);
+        RoomHost host = HostOf(table);
+        await Pass(Options.Patience / 2);
+        host.ExecuteFor(Me, room => room.SetPresence(Friend, isPresent: false));
+
+        // Act
+        await Pass(Options.Patience / 2);
+
+        // Assert
+        await Until(() => !IsPresent(host, Dario), "Dario is away");
+    }
+
+    [TestMethod]
+    public async Task Patience_WhenSomebodyNewComes_ShouldNotBeginAgain()
+    {
+        // Arrange: Anna is asked, and her phone is frozen
+        Guid eva = Guid.NewGuid();
+        RoomHost host = HostOf(Running());
+        await Pass(Options.Patience / 2);
+
+        // Act
+        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla));
+        await Pass(Options.Patience / 2);
+
+        // Assert
+        await Until(() => !IsPresent(host, Anna), "Anna is away");
+    }
+
+    [TestMethod]
+    public async Task Person_WhoPlaysAlone_ShouldHaveAllTheTimeInTheWorld()
+    {
+        RoomHost host = HostOf(Table().Leave(Friend).FillWithAi(Me, AiSettings.Default).Ready(Me).Deal(SomeDeal(), Anna));
+
+        await Pass(Options.Patience * 10);
+
+        IsPresent(host, Anna).ShouldBeTrue();
+    }
+
+    [TestMethod]
+    public void Command_ThatIsRefused_ShouldStillShowThatItsPersonIsThere()
+    {
+        // Arrange: an AI plays for Anna, and she answers just too late
+        RoomHost host = HostOf(Running());
+        host.ExecuteFor(Friend, room => room.GiveUpWaiting().StandIn(Friend, Anna));
+
+        // Act
+        Should.Throw<RefusedException>(() => host.ExecuteFor(Me, room => room.Answer(Me, Answer.Pass, moment: 99)));
+
+        // Assert
+        IsPresent(host, Anna).ShouldBeTrue();
+        host.Room.AiOf(Anna).ShouldBeNull();
+    }
+
+    [TestMethod]
+    public void Options_WithoutOneOfTheTimes_ShouldNotBeComplete()
+    {
+        Options.IsComplete.ShouldBeTrue();
+        With(patience: 0, awayAfter: 1, life: 1).IsComplete.ShouldBeFalse();
+        With(patience: 1, awayAfter: 0, life: 1).IsComplete.ShouldBeFalse();
+        With(patience: 1, awayAfter: 1, life: 0).IsComplete.ShouldBeFalse();
+
+        static RoomOptions With(int patience, int awayAfter, int life) => new()
+        {
+            AiPause = default,
+            TrickPause = default,
+            SidiPause = default,
+            Patience = TimeSpan.FromSeconds(patience),
+            AwayAfter = TimeSpan.FromSeconds(awayAfter),
+            EmptyRoomLife = TimeSpan.FromSeconds(life),
+        };
+    }
+
+    [TestMethod]
+    public async Task Person_WhoDoesNotAnswer_ShouldCountAsAwayUntilTheyDoSomething()
+    {
+        // Arrange: Anna is asked, and her phone still looks connected
+        RoomHost host = HostOf(Running());
+
+        // Act
+        await Pass(Options.Patience - Moment);
+        bool isStillThere = IsPresent(host, Anna);
+        await Pass(Moment);
+
+        // Assert
+        isStillThere.ShouldBeTrue();
+        await Until(() => !IsPresent(host, Anna), "Anna is away");
+        host.ExecuteFor(Me, room => room.Answer(Me, Answer.Pass, room.Game!.Moment));
+        IsPresent(host, Anna).ShouldBeTrue();
+        host.Room.Game!.Round.Asked.ShouldBe(Beat);
     }
 
     [TestMethod]
@@ -203,6 +440,16 @@ public sealed class RoomHostTests
         isStillThere.ShouldBeTrue();
         await Until(() => !IsPresent(host, Beat), "Beat is away");
     }
+
+    // Anna and Dario are people, Beat and Carla AIs.
+    private static Room WithTwoAisOnTheRight(Guid dario) => Table()
+        .Leave(Friend)
+        .FillWithAi(Me, AiSettings.Default)
+        .Clear(Me, Dario)
+        .Sit(dario, "Dario", Dario)
+        .Ready(Me)
+        .Ready(dario)
+        .Deal(SomeDeal(), Anna);
 
     private static bool IsPresent(RoomHost host, Seat seat) => host.Room.HolderOf(seat) is PersonHolder { IsPresent: true };
 
@@ -232,8 +479,8 @@ public sealed class RoomHostTests
     // The room is as it is from the first command on: only a change starts the clock.
     private RoomHost HostOf(Room room)
     {
-        RoomHost host = new(Table(), Options, Time, Log, _ => { });
-        host.Execute(_ => room);
+        RoomHost host = new(Table(), Options, Time, Log, (_, _) => { });
+        host.ExecuteFor(Me, _ => room);
 
         return host;
     }

@@ -196,9 +196,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -206,9 +206,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -260,9 +260,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -270,9 +270,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -313,9 +313,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -323,9 +323,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -354,9 +354,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -364,9 +364,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -407,9 +407,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -417,9 +417,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -460,9 +460,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -470,9 +470,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -513,9 +513,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -523,9 +523,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -566,9 +566,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -576,9 +576,62 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{code}/listing": {
+      "put": {
+        "tags": [
+          "Rooms"
+        ],
+        "operationId": "ChangeListing",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -619,9 +672,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -629,9 +682,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -683,9 +736,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -693,9 +746,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -726,9 +779,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -736,9 +789,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -780,9 +833,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -790,9 +843,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -834,9 +887,9 @@
           "404": {
             "description": "Not Found",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -844,9 +897,9 @@
           "409": {
             "description": "Conflict",
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CommandRefused"
                 }
               }
             }
@@ -995,6 +1048,17 @@
           }
         }
       },
+      "CommandRefused": {
+        "required": [
+          "refusal"
+        ],
+        "type": "object",
+        "properties": {
+          "refusal": {
+            "$ref": "#/components/schemas/Refusal"
+          }
+        }
+      },
       "ContractScreen": {
         "required": [
           "bid",
@@ -1036,7 +1100,8 @@
           "key",
           "name",
           "origin",
-          "licence"
+          "licence",
+          "needsCorners"
         ],
         "type": "object",
         "properties": {
@@ -1051,6 +1116,9 @@
           },
           "licence": {
             "type": "string"
+          },
+          "needsCorners": {
+            "type": "boolean"
           }
         }
       },
@@ -1116,6 +1184,17 @@
           "Ai"
         ]
       },
+      "ListingRequest": {
+        "required": [
+          "isListed"
+        ],
+        "type": "object",
+        "properties": {
+          "isListed": {
+            "type": "boolean"
+          }
+        }
+      },
       "Multiplies": {
         "enum": [
           "WholeResult",
@@ -1173,49 +1252,6 @@
           }
         }
       },
-      "ProblemDetails": {
-        "required": [
-          "type",
-          "title",
-          "status",
-          "detail",
-          "instance"
-        ],
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "title": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "status": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "detail": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "instance": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
       "Question": {
         "enum": [
           "None",
@@ -1227,14 +1263,30 @@
       },
       "ReadyRequest": {
         "required": [
-          "isReady"
+          "isReady",
+          "rules"
         ],
         "type": "object",
         "properties": {
           "isReady": {
             "type": "boolean"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RuleSet"
           }
         }
+      },
+      "Refusal": {
+        "enum": [
+          "RoomNotFound",
+          "NameMissing",
+          "SeatTaken",
+          "NoSeat",
+          "GameIsRunning",
+          "SettingNotPossible",
+          "TooLate",
+          "NotAllowedNow"
+        ]
       },
       "ResultLine": {
         "required": [
@@ -1298,11 +1350,16 @@
       "RoomScreen": {
         "required": [
           "code",
+          "isListed",
           "rules",
           "preset",
+          "rulesChangedBy",
           "pace",
+          "isPlaying",
           "isSeated",
           "isReady",
+          "canChangeRules",
+          "canGetReady",
           "hasFreeSeat",
           "waitingFor",
           "seats",
@@ -1313,19 +1370,37 @@
           "code": {
             "type": "string"
           },
+          "isListed": {
+            "type": "boolean"
+          },
           "rules": {
             "$ref": "#/components/schemas/RuleSet"
           },
           "preset": {
             "$ref": "#/components/schemas/RulePreset"
           },
+          "rulesChangedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "pace": {
             "$ref": "#/components/schemas/Pace"
+          },
+          "isPlaying": {
+            "type": "boolean"
           },
           "isSeated": {
             "type": "boolean"
           },
           "isReady": {
+            "type": "boolean"
+          },
+          "canChangeRules": {
+            "type": "boolean"
+          },
+          "canGetReady": {
             "type": "boolean"
           },
           "hasFreeSeat": {
@@ -1560,6 +1635,7 @@
           "lastBid",
           "playsFirst",
           "canSit",
+          "isLeftByMe",
           "canPutAi",
           "canClear",
           "canStandIn"
@@ -1630,6 +1706,9 @@
             "type": "boolean"
           },
           "canSit": {
+            "type": "boolean"
+          },
+          "isLeftByMe": {
             "type": "boolean"
           },
           "canPutAi": {

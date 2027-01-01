@@ -1,9 +1,10 @@
-import { Component, computed, inject, input, InputSignal, linkedSignal, Signal, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, InputSignal, linkedSignal, Signal, WritableSignal } from '@angular/core';
 import { Router } from '@angular/router';
 import { live, Live } from '../api/live';
 import { RoomScreen, TableScreen } from '../api/types';
 import { GameTableComponent } from '../game/game-table.component';
 import { HeldRoom, holdTrick } from '../game/hold-trick';
+import { Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
 import { RoomSetupComponent } from './room-setup.component';
 
@@ -19,9 +20,16 @@ import { RoomSetupComponent } from './room-setup.component';
       </main>
     } @else if (room(); as current) {
       @if (table(); as running) {
-        <app-game-table [room]="current" [table]="running" (left)="goHome()" (cleared)="held.release()" (toSetup)="isAtSetup.set(true)" />
+        <app-game-table
+          [room]="current"
+          [table]="running"
+          (left)="leaveForGood()"
+          (cleared)="held.release()"
+          (back)="stream.reopen()"
+          (toSetup)="isAtSetup.set(true)"
+        />
       } @else {
-        <app-room-setup [room]="current" (left)="goHome()" />
+        <app-room-setup [room]="current" (left)="leaveForGood()" (back)="stream.reopen()" />
       }
     }
     @if (room() !== null && !stream.isConnected()) {
@@ -51,6 +59,7 @@ import { RoomSetupComponent } from './room-setup.component';
 })
 export class RoomPage {
   private readonly router: Router = inject(Router);
+  private readonly me: Me = inject(Me);
 
   public readonly code: InputSignal<string> = input.required<string>();
 
@@ -65,6 +74,23 @@ export class RoomPage {
     computation: () => false,
   });
   protected readonly table: Signal<TableScreen | null> = computed(() => (this.isAtSetup() ? null : (this.room()?.table ?? null)));
+
+  public constructor() {
+    effect(() => {
+      if (this.room()?.isSeated === true) {
+        this.me.table.set(this.code());
+      }
+    });
+  }
+
+  /** Somebody has given their seat back, or was only looking: then a seat at another table still waits for them. */
+  protected leaveForGood(): void {
+    if (this.me.table() === this.code()) {
+      this.me.table.set('');
+    }
+
+    this.goHome();
+  }
 
   protected goHome(): void {
     void this.router.navigate(['/']);

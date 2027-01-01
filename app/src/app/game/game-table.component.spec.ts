@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page, userEvent } from 'vitest/browser';
+import { Title } from '@angular/platform-browser';
 import { RoomScreen, TableScreen } from '../api/types';
 import { Sounds } from '../shared/sounds';
 import {
@@ -136,6 +137,16 @@ describe('GameTableComponent', () => {
       await expect.element(page.getByRole('banner')).toMatchTextContent('Sidi ×2');
     });
 
+    it('should not let the announcement cover the first card at a quick table', async () => {
+      const quick: RoomScreen = createExampleRoom({ pace: { speed: 'Fast', clearByHand: true } });
+      await show(createExampleTable({ isMyTurn: false, contract: createExampleContract() }), quick);
+
+      await show(DOUBLED, quick);
+      await expect.element(page.getByRole('main')).toMatchTextContent('Sidi!');
+
+      await expect.poll(() => page.getByRole('main').element().textContent, { timeout: 1200 }).not.toContain('Sidi!');
+    });
+
     it('should ask the bidder about a Barrani with the name of the caller', async () => {
       await show(createExampleTable({ ...DOUBLED, isMyTurn: true, pass: null, nothing: 37, barrani: 39 }));
 
@@ -181,7 +192,12 @@ describe('GameTableComponent', () => {
 
     await press(page.getByRole('button', { name: 'Letzter Stich' }));
 
-    await expect.element(page.getByRole('img', { name: 'Herz König' })).toBeVisible();
+    await expect.element(page.getByRole('img', { name: 'Herz König von Ueli' })).toBeVisible();
+    await show(createExamplePlay({ lastTrick: [{ card: 'clubs-6', place: 'Me', isWinning: true }], trick: [], moment: 9 }));
+    await expect.element(page.getByRole('img', { name: 'Herz König von Ueli' })).toBeVisible();
+    await press(page.getByRole('button', { name: 'Schliessen' }));
+    await press(page.getByRole('button', { name: 'Letzter Stich' }));
+    await expect.element(page.getByRole('img', { name: 'Kreuz 6 von Du' })).toBeVisible();
   });
 
   it('should name whoever has the highest bid and make that bid stand out', async () => {
@@ -194,7 +210,9 @@ describe('GameTableComponent', () => {
     const outbid: string = opacityOfTheBidAtTheTable();
 
     expect([highest, outbid]).toEqual(['1', '0.6']);
-    await expect.element(page.getByRole('banner')).toMatchTextContent('Heidi');
+    await expect.element(page.getByRole('banner')).toMatchTextContent(/Heidi bietet\s*90/);
+    await show(createExamplePlay({ contract: createExampleContract({ by: 'Me' }) }));
+    await expect.element(page.getByRole('banner')).toMatchTextContent(/Wir\s*0\s*Gegner\s*0\s*Ziel\s*200\s*Du spielst\s*90/);
   });
 
   it('should not darken the hand while one bids', async () => {
@@ -224,6 +242,27 @@ describe('GameTableComponent', () => {
     expect(TestBed.inject(Sounds).isOn()).toBe(false);
   });
 
+  it('should fetch all cards at once, so that none is white when it falls', async () => {
+    const fetched: string[] = [];
+    vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation((address: string) => fetched.push(address));
+
+    await show(createExamplePlay({ hand: [] }));
+
+    await expect.poll(() => new Set(fetched).size).toBeGreaterThanOrEqual(36);
+    expect(fetched).toContain('/decks/french-jass/clubs-queen.webp');
+  });
+
+  it('should tell of changed rules before one agrees to another game', async () => {
+    const over: TableScreen = createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) });
+    await show(over);
+
+    await show(over, createExampleRoom({ rules: createExampleRules({ target: 500 }), preset: 'Custom', rulesChangedBy: 'Beat' }));
+
+    await expect
+      .element(page.getByRole('dialog'))
+      .toMatchTextContent('Beat hat die Regeln geändert: Zielpunkte: 500 (geschrieben 50). Bereit?');
+  });
+
   it('should show the cards of the deck chosen in the menu', async () => {
     await show(createExamplePlay());
 
@@ -233,6 +272,60 @@ describe('GameTableComponent', () => {
     await expect
       .poll(() => page.getByRole('img', { name: 'Schaufel Ass' }).element().getAttribute('src'))
       .toBe('/decks/french-bellot/spades-ace.webp');
+  });
+
+  it('should name a card that was touched once, instead of the trick it clears away', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    await show(createExamplePlay({ trick: createExampleTrick('Me'), isTrickFull: true }));
+
+    await press(page.getByRole('button', { name: 'Schaufel Ass' }));
+    await expect.element(prompt()).toMatchTextContent('Schaufel Ass: nochmals tippen zum Spielen');
+    await show(createExamplePlay({ isMyTurn: false }));
+    await show(createExamplePlay());
+
+    await expect.element(prompt()).toMatchTextContent('Du bist an der Reihe');
+    expect(api.calls).toEqual([]);
+  });
+
+  it('should call for attention in the title of the page as long as it is the own turn', async () => {
+    const title: Title = TestBed.inject(Title);
+
+    await show(createExamplePlay());
+    const onTheOwnTurn: string = title.getTitle();
+    await show(createExamplePlay({ isMyTurn: false }));
+
+    expect([onTheOwnTurn, title.getTitle()]).toEqual(['Du bist an der Reihe!', 'Sidi Barrani']);
+  });
+
+  it('should tell somebody who only hears it what the others play', async () => {
+    await show(createExamplePlay({ isMyTurn: false }));
+
+    await show(createExamplePlay({ isMyTurn: false, moment: 2, trick: createExampleTrick().slice(1, 2) }));
+
+    await expect.element(page.getByText('Trudi spielt Herz 7.')).toBeInTheDocument();
+  });
+
+  it.each([{ seat: { isPresent: false } }, { seat: { hasStandIn: true } }])(
+    'should offer the way back to somebody the table has given up ($seat)',
+    async ({ seat }) => {
+      let back: number = 0;
+      fixture.componentInstance.back.subscribe(() => back++);
+      await show(createExamplePlay({ isMyTurn: false }), createExampleRoomWith('Me', seat));
+
+      await press(page.getByRole('button', { name: 'Ich bin wieder da' }));
+
+      expect(back).toBe(1);
+    },
+  );
+
+  it('should show the rules that are in force', async () => {
+    await show(createExamplePlay());
+
+    await press(page.getByRole('button', { name: 'Menü' }));
+    await press(page.getByText('Alle Regeln ansehen'));
+
+    await expect.element(page.getByRole('heading', { name: 'Regeln: Hausregeln' })).toBeVisible();
+    await expect.element(page.getByText('in Zehnern, gerundet')).toBeVisible();
   });
 
   it('should let the AI stand in for the person whose button it is', async () => {
@@ -252,6 +345,18 @@ describe('GameTableComponent', () => {
 
     expect(api.calls).toEqual([['leave', 'ABC234']]);
     expect(left).toBe(1);
+  });
+
+  it('should stay at the table when the seat could not be given back', async () => {
+    let left: number = 0;
+    fixture.componentInstance.left.subscribe(() => left++);
+    api.refused.add('leave');
+    await show(createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) }));
+
+    await press(page.getByRole('button', { name: 'Zurück zur Lobby' }));
+
+    expect(api.calls).toEqual([['leave', 'ABC234']]);
+    expect(left).toBe(0);
   });
 
   it('should only leave the game when that is really meant', async () => {
@@ -277,7 +382,7 @@ describe('GameTableComponent', () => {
     await press(page.getByRole('dialog').getByRole('button', { name: 'Weiter' }));
 
     await expect.element(page.getByRole('dialog')).toMatchTextContent('90 von dir geschafft');
-    expect(api.calls).toEqual([['getReady', 'ABC234', true]]);
+    expect(api.calls).toEqual([['getReady', 'ABC234', true, createExampleRules()]]);
   });
 
   it('should mark whose turn it is without repeating the bid', async () => {

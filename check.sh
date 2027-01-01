@@ -5,7 +5,12 @@ cd "$(dirname "$0")"
 
 echo "== C#: build and tests"
 dotnet build SidiBarrani.slnx --nologo -v q
-dotnet test --solution SidiBarrani.slnx --no-build
+dotnet test --solution SidiBarrani.slnx --no-build -- --coverage --coverage-output-format cobertura --coverage-output csharp.xml
+
+echo "== C#: at least 90 % of the methods are tested, not counting what is generated or only trains"
+awk '/<class / { counts = !/[\\\/]obj[\\\/]|SidiBarrani\.Training/ }
+  /<method / && counts { all++; tested += !/line-rate="0"/ }
+  END { print tested " of " all; exit !tested || tested < 0.9 * all }' TestResults/csharp.xml
 
 echo "== The app's types fit the server"
 (cd app && npm run --silent types && git diff --exit-code -- openapi.json src/app/api/schema.ts)

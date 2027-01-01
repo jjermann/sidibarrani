@@ -89,14 +89,20 @@ public sealed class ScoringTests
     [DataRow(Doubling.SidiAndBarrani)]
     public void Lines_ShouldAlwaysAddUpToTheScore(Doubling doubled)
     {
-        foreach (RuleSet rules in new[] { RuleSet.House, RuleSet.Published, RuleSet.House with { OthersKeepPointsAfterBarrani = true, BiddersKeepPointsWhenFailed = true } })
+        foreach (RuleSet rules in new[]
+                 {
+                     RuleSet.House, RuleSet.Published,
+                     RuleSet.House with { OthersKeepPointsAfterBarrani = true, BiddersKeepPointsWhenFailed = true }
+                 })
         {
             foreach (int cardPoints in new[] { 96, 113, Match })
             {
                 RoundResult result = ResultOf(rules, 100, cardPoints, doubled);
                 IReadOnlyList<ScoreLine> lines = Scoring.LinesOf(rules, result);
 
-                lines.Skip(rules.Counting == Counting.Tens ? 1 : 0).Aggregate(default(TeamPoints), (sum, line) => sum.Plus(line.Points)).ShouldBe(result.Score);
+                lines.Skip(rules.Counting == Counting.Tens ? 1 : 0)
+                    .Aggregate(default(TeamPoints), (sum, line) => sum.Plus(line.Points))
+                    .ShouldBe(result.Score);
             }
         }
     }
@@ -114,7 +120,11 @@ public sealed class ScoringTests
 
         for (int attempt = 0; attempt < MostAttempts; attempt++)
         {
-            CardPlay play = new(rules, GameType.Hearts, cardPoints > CardValues.AllPoints ? StrongHands(random).Hands : Deal.Shuffled(random).Hands, Anna);
+            CardPlay play = new(
+                rules,
+                GameType.Hearts,
+                cardPoints > CardValues.AllPoints ? StrongHands(random).Hands : Deal.Shuffled(random).Hands,
+                Anna);
 
             while (!play.IsOver)
             {

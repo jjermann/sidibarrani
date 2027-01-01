@@ -22,7 +22,8 @@ public readonly record struct Card(int Number)
 
     public static Card Of(Suit suit, Rank rank) => new(((int)suit * RanksPerSuit) + (int)rank);
 
-    public static Card Parse(string code) => Enumerable.Range(0, Count).Select(number => new Card(number)).Single(card => card.Code == code);
+    public static Card Parse(string code) =>
+        Enumerable.Range(0, Count).Select(number => new Card(number)).Single(card => card.Code == code);
 
     public override string ToString() => Code;
 }

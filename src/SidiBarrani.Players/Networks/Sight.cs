@@ -119,7 +119,7 @@ public sealed class Sight
             MarkTableIf(hasPassed[who], Passed + who);
         }
 
-        if (round.FirstLeader is { } leader)
+        if (round.Bidding.FirstLeader is { } leader)
         {
             MarkTable(FirstLeader + leader.StepsAfter(own));
         }

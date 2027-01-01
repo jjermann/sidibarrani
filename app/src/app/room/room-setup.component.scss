@@ -114,6 +114,10 @@ h1 {
 
   &__status {
     color: var(--on-felt-soft);
+
+    &--news {
+      color: var(--gold);
+    }
   }
 
   button {

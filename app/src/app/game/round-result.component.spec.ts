@@ -30,6 +30,7 @@ describe('RoundResultComponent', () => {
     fixture.componentRef.setInput('target', 200);
     fixture.componentRef.setInput('isReady', false);
     fixture.componentRef.setInput('waitingFor', []);
+    fixture.componentRef.setInput('ruleNews', '');
   });
 
   it('should call it a lost round when the others have made their bid', async () => {
@@ -90,13 +91,28 @@ describe('RoundResultComponent', () => {
   });
 
   it.each([
-    { hasWon: true, title: 'Ihr habt gewonnen!' },
-    { hasWon: false, title: 'Die anderen haben gewonnen.' },
-  ])('should say "$title" at the end of a game', async ({ hasWon, title }) => {
+    { hasWon: true, title: 'Gewonnen!' },
+    { hasWon: false, title: 'Verloren' },
+  ])('should say "$title" at the end of a game, with how it stands and only then the last round', async ({ hasWon, title }) => {
     await show(createExampleResult({ hasWon }));
 
     await expect.element(page.getByRole('heading')).toMatchTextContent(title);
+    await expect.element(page.getByRole('dialog')).toMatchTextContent(/Wir\s*24\s*42\s*Gegner\s*Ziel 200 erreicht\s*Die letzte Runde/);
     await expect.element(page.getByRole('button', { name: 'Noch ein Spiel' })).toBeEnabled();
+    expect(rows().at(-1)).toBe('Geschrieben | 7 | 18');
+  });
+
+  it('should say above the button that the next game has other rules', async () => {
+    fixture.componentRef.setInput('ruleNews', 'Beat hat die Regeln geändert: Offiziell. Bereit?');
+    await show(createExampleResult({ hasWon: true }));
+
+    await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Offiziell. Bereit?');
+  });
+
+  it('should take the focus, so that it is read out', async () => {
+    await show(createExampleResult());
+
+    await expect.element(page.getByRole('dialog', { name: 'Runde verloren' })).toHaveFocus();
   });
 
   it('should show no table when nobody has bid', async () => {

@@ -16,7 +16,7 @@ namespace SidiBarrani.Players;
 /// ends after each card, and plays the one that does best on average.
 /// </summary>
 /// <param name="network">What it has learned about bidding.</param>
-/// <param name="guesses">How many guesses at most.</param>
+/// <param name="guesses">How many guesses, rounded up to whole heats.</param>
 /// <param name="longest">How long it thinks at most; a slow computer then tries fewer guesses.</param>
 /// <param name="workers">How many guesses are followed at the same time.</param>
 /// <param name="random">Where the guesses come from.</param>
@@ -28,12 +28,9 @@ public sealed class SearchPlayer(Network network, int guesses, TimeSpan longest,
     // So many standard errors behind the best one a card is given up.
     private const double ClearlyBehind = 2.5;
 
-    // So many tricks before the end a guess is worked out exactly, half a millisecond each.
-    private const int ExactTricks = 5;
-
     private Look Look { get; } = new(network);
 
-    private Foresight[] Minds { get; } = [.. Enumerable.Range(0, workers).Select(_ => new Foresight(ExactTricks))];
+    private Foresight[] Minds { get; } = [.. Enumerable.Range(0, workers).Select(_ => new Foresight())];
 
     private Random Random { get; } = random;
 
@@ -48,6 +45,7 @@ public sealed class SearchPlayer(Network network, int guesses, TimeSpan longest,
         Look.At(round, view.Seat);
         HiddenHands hidden = new(view, (card, seat) => Look.LikelihoodOf(card, seat.StepsAfter(view.Seat)));
         List<Candidate> candidates = [.. view.Allowed.Select(answer => new Candidate(answer.Card!.Value))];
+        Candidate best = candidates[0];
         Stopwatch clock = Stopwatch.StartNew();
         int heat = Math.Min(Heat, guesses);
 
@@ -62,11 +60,11 @@ public sealed class SearchPlayer(Network network, int guesses, TimeSpan longest,
                     Follow(worlds[i], candidates, guessed + i, Minds[worker], view.Seat.Team);
                 }
             });
-            Candidate best = candidates.MaxBy(candidate => candidate.Gains.Average())!;
+            best = candidates.MaxBy(candidate => candidate.Gains.Average())!;
             candidates.RemoveAll(candidate => candidate.IsClearlyBehind(best));
         }
 
-        return Answer.Play(candidates.MaxBy(candidate => candidate.Gains.DefaultIfEmpty().Average())!.Card);
+        return Answer.Play(best.Card);
     }
 
     // Sees how one guess ends after every card. What was worked out for one card often helps with the next.

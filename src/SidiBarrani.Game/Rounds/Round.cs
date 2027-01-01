@@ -19,7 +19,6 @@ public sealed record Round
     {
         Rules = rules;
         Deal = deal;
-        Opener = opener;
         Bidding = Bidding.Start(rules, opener);
     }
 
@@ -27,7 +26,7 @@ public sealed record Round
 
     public Deal Deal { get; }
 
-    public Seat Opener { get; }
+    public Seat Opener => Bidding.Opener;
 
     public Bidding Bidding { get; private init; }
 
@@ -43,9 +42,6 @@ public sealed record Round
     public Question Question => IsOver ? Question.None : Bidding.IsOver ? Question.PlayCard : Bidding.Question;
 
     public Seat Asked => Bidding.IsOver ? play.Turn : Bidding.Asked;
-
-    /// <summary>Who plays the first card, or would if the bidding ended now; null as long as that depends on a first bid.</summary>
-    public Seat? FirstLeader => Rules.FirstCard == FirstCard.Opener ? Opener : Bidding.Highest is null ? null : Bidding.HighestBy;
 
     /// <summary>The tricks as they stand. A copy: whoever wants to try something out can.</summary>
     public CardPlay Play => play;
@@ -78,7 +74,9 @@ public sealed record Round
 
     // The same as looking the answer up in the list, but a search plays millions of cards.
     private bool IsAllowed(Seat seat, Answer answer) =>
-        Bidding.IsOver && !IsOver ? seat == play.Turn && answer.Card is { } card && play.Allowed().Contains(card) : AllowedFor(seat).Contains(answer);
+        Bidding.IsOver && !IsOver
+            ? seat == play.Turn && answer.Card is { } card && play.Allowed().Contains(card)
+            : AllowedFor(seat).Contains(answer);
 
     private Round WithBidding(Bidding bidding)
     {
@@ -92,9 +90,7 @@ public sealed record Round
             return this with { Bidding = bidding, IsOver = true };
         }
 
-        Round play = this with { Bidding = bidding };
-
-        return new Round(this, bidding, new CardPlay(Rules, bid.Type, Deal.Hands, play.FirstLeader!.Value), []);
+        return new Round(this, bidding, new CardPlay(Rules, bid.Type, Deal.Hands, bidding.FirstLeader!.Value), []);
     }
 
     private Round WithCard(Card card)
@@ -112,7 +108,6 @@ public sealed record Round
     {
         Rules = before.Rules;
         Deal = before.Deal;
-        Opener = before.Opener;
         Steps = before.Steps;
         Bidding = bidding;
         Tricks = tricks;

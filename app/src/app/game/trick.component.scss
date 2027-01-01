@@ -70,6 +70,36 @@
   }
 }
 
+// A wide and low felt, a phone on its side: the cards lie next to each other in the order of the seats, below the name of the partner.
+@container (min-aspect-ratio: 5/2) {
+  :host {
+    --card-width: min(14cqw, 112px, calc((100cqh - 52px) / 1.7));
+    --out: calc(var(--card-width) * 0.54);
+
+    inset: 44px 0 0;
+  }
+
+  .card {
+    rotate: none;
+
+    &--left {
+      translate: calc(var(--out) * -3) 0;
+    }
+
+    &--partner {
+      translate: calc(var(--out) * -1) -2%;
+    }
+
+    &--me {
+      translate: var(--out) 2%;
+    }
+
+    &--right {
+      translate: calc(var(--out) * 3) 0;
+    }
+  }
+}
+
 @keyframes played {
   from {
     opacity: 0;

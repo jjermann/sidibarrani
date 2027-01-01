@@ -7,7 +7,9 @@ One word for one thing, in the code as in the documents. The left column is what
 | Tisch | `Room` | Four seats with their settings and the running game; it has a code and a link |
 | (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
 | Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |
-| KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away |
+| KI | `Ai` | Holds a seat; it *stands in* ("einspringen") for a person who is away, and somebody new can take over from it ("Platz übernehmen") |
+| weg, nicht da | not `IsPresent` | Not connected, or silent for so long that the table no longer waits |
+| In der Lobby zeigen | `IsListed` | Everybody finds the table in the lobby; otherwise only its link leads there |
 | Stärke der KI | `AiLevel`, `Guesses` | How many ways the hidden cards could lie it thinks through before a card |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
 | Runde | `Round` | One deal, from the first bid to the last trick |

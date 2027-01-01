@@ -19,14 +19,10 @@ namespace SidiBarrani.Training;
 /// </summary>
 public sealed class LearningNetwork : IDisposable
 {
-    /// <summary>All answers but the cards.</summary>
-    public static readonly int Calls = Answer.Count - Card.Count;
-
     private const int Suits = 4;
     private const int Width = 256;
     private const int Exchanges = 1;
     private const int Batch = 4096;
-    private const double ShareOfSuits = 0.5;
     private const double WeightOfHolders = 0.1;
     private const double SmallAtFirst = 0.1;
     private const double DoubtPerHeight = 0.08;
@@ -49,7 +45,11 @@ public sealed class LearningNetwork : IDisposable
     {
         suit = nn.EmbeddingBag(Sight.OfSuit, width, mode: EmbeddingBagMode.Sum);
         table = nn.EmbeddingBag(Sight.OfTable, width, mode: EmbeddingBagMode.Sum);
-        exchanges = [.. Enumerable.Range(0, exchangeCount).SelectMany(_ => new[] { nn.Linear(width, width), nn.Linear(2 * width, width), nn.Linear(2 * width, width) })];
+        exchanges =
+        [
+            .. Enumerable.Range(0, exchangeCount)
+                .SelectMany(_ => new[] { nn.Linear(width, width), nn.Linear(2 * width, width), nn.Linear(2 * width, width) })
+        ];
         lastOfSuit = nn.Linear(width, Network.OfSuit);
         lastOfTable = nn.Linear(width, Network.OfTable);
 
@@ -60,7 +60,8 @@ public sealed class LearningNetwork : IDisposable
             lastOfSuit.weight.mul_(SmallAtFirst);
             lastOfTable.weight.mul_(SmallAtFirst);
 
-            // Before anything is learned the higher bid looks worse; otherwise every absurd one would look better than an honest small loss.
+            // Before anything is learned the higher bid looks worse; otherwise every absurd one would look better than an honest small
+            // loss.
             Tensor doubts = arange(Network.Heights, ScalarType.Float32) * -DoubtPerHeight;
             lastOfSuit.bias!.narrow(0, 0, Network.Heights).copy_(doubts);
             lastOfTable.bias!.narrow(0, Network.OtherCalls, 2 * Network.Heights).copy_(cat([doubts, doubts]));
@@ -93,7 +94,8 @@ public sealed class LearningNetwork : IDisposable
         using IDisposable forgets = no_grad();
         network.suit.weight!.copy_(tensor(saved.Suit.Weights, [saved.Suit.Inputs, saved.Suit.Outputs]));
         network.table.weight!.copy_(tensor(saved.Table.Weights, [saved.Table.Inputs, saved.Table.Outputs]));
-        IEnumerable<NetworkLayer> layers = saved.Exchanges.SelectMany(exchange => new[] { exchange.Own, exchange.ToSuits, exchange.ToTable });
+        IEnumerable<NetworkLayer> layers =
+            saved.Exchanges.SelectMany(exchange => new[] { exchange.Own, exchange.ToSuits, exchange.ToTable });
 
         foreach ((NetworkLayer layer, Linear linear) in layers.Append(saved.LastOfSuit).Append(saved.LastOfTable).Zip(network.Linears()))
         {
@@ -109,7 +111,10 @@ public sealed class LearningNetwork : IDisposable
     /// <summary>The same network once more: it answers while this one learns, with half the digits and twice as fast.</summary>
     public LearningNetwork Copy()
     {
-        LearningNetwork copy = new((int)suit.weight!.shape[1], exchanges.Count / 3, Processor.type == DeviceType.CUDA ? ScalarType.Float16 : ScalarType.Float32);
+        LearningNetwork copy = new(
+            (int)suit.weight!.shape[1],
+            exchanges.Count / 3,
+            Processor.type == DeviceType.CUDA ? ScalarType.Float16 : ScalarType.Float32);
         copy.Follow(this);
 
         return copy;
@@ -150,7 +155,9 @@ public sealed class LearningNetwork : IDisposable
         Tensor second = OnCard([.. memories.Select(NumberOf(memory => memory.Second))]);
         Tensor gainOfFirst = OnCard([.. memories.Select(memory => memory.GainOfFirst)]);
         Tensor gainOfSecond = OnCard([.. memories.Select(memory => memory.GainOfSecond)]);
-        Tensor holders = tensor(memories.SelectMany(memory => memory.Holders).ToArray(), [memories.Count, Card.Count]).to(Processor).to(ScalarType.Int64);
+        Tensor holders = tensor(memories.SelectMany(memory => memory.Holders).ToArray(), [memories.Count, Card.Count])
+            .to(Processor)
+            .to(ScalarType.Int64);
         Tensor each = arange(Batch, device: Processor);
         Tensor sums = zeros(3, device: Processor);
 
@@ -189,15 +196,21 @@ public sealed class LearningNetwork : IDisposable
         Array.ForEach(modules, module => module.Dispose());
     }
 
-    // Its own threads keep waiting for work after every little step and would take the processor away from the tables.
+    // Beside a graphics card the library's own threads have nothing to do but wait, and that would take the processor away from the tables.
     private static Device FirstCard()
     {
+        if (!cuda.is_available())
+        {
+            return CPU;
+        }
+
         set_num_threads(1);
 
-        return cuda.is_available() ? CUDA : CPU;
+        return CUDA;
     }
 
-    private static Func<Memory, long> NumberOf(Func<Memory, Answer?> answerOf) => memory => (answerOf(memory)?.Number ?? Card.Count) - Card.Count;
+    private static Func<Memory, long> NumberOf(Func<Memory, Answer?> answerOf) =>
+        memory => (answerOf(memory)?.Number ?? Card.Count) - Card.Count;
 
     // In the order of the numbers of the answers.
     private static Tensor CallsOf(Tensor suits, Tensor all) =>
@@ -216,14 +229,22 @@ public sealed class LearningNetwork : IDisposable
 
     private static float[] Numbers(Tensor tensor) => MemoryMarshal.Cast<byte, float>(tensor.contiguous().cpu().bytes).ToArray();
 
-    private static NetworkLayer LayerOf(EmbeddingBag bag) => new((int)bag.weight!.shape[1], Numbers(bag.weight), new float[bag.weight.shape[1]]);
+    private static NetworkLayer LayerOf(EmbeddingBag bag) => new(
+        (int)bag.weight!.shape[1],
+        Numbers(bag.weight),
+        new float[bag.weight.shape[1]]);
 
-    private static NetworkLayer LayerOf(Linear linear) => new((int)linear.weight.shape[0], Numbers(linear.weight.t()), Numbers(linear.bias!));
+    private static NetworkLayer LayerOf(Linear linear) => new(
+        (int)linear.weight.shape[0],
+        Numbers(linear.weight.t()),
+        Numbers(linear.bias!));
 
     // The weights are kept exactly and multiplied in a shorter form: several times as fast, and exact enough.
-    private static Tensor Product(Linear linear, Tensor seen) => nn.functional.linear(seen, linear.weight.to(seen.dtype), linear.bias!.to(seen.dtype));
+    private static Tensor Product(Linear linear, Tensor seen) =>
+        nn.functional.linear(seen, linear.weight.to(seen.dtype), linear.bias!.to(seen.dtype));
 
-    private static Tensor Shortened(Tensor seen) => seen.dtype == ScalarType.Float32 && Processor.type == DeviceType.CUDA ? seen.to(ScalarType.BFloat16) : seen;
+    private static Tensor Shortened(Tensor seen) =>
+        seen.dtype == ScalarType.Float32 && Processor.type == DeviceType.CUDA ? seen.to(ScalarType.BFloat16) : seen;
 
     private IEnumerable<Linear> Linears() => [.. exchanges, lastOfSuit, lastOfTable];
 
@@ -231,17 +252,18 @@ public sealed class LearningNetwork : IDisposable
     private (Tensor Suits, Tensor Table) Look(MarksOnCard marks)
     {
         Tensor ground = Shortened(table.forward(marks.Table, marks.TableStarts, null));
-        Tensor suits = nn.functional.relu(Shortened(suit.forward(marks.Suits, marks.SuitStarts, null)).view(-1, Suits, ground.shape[1]) + ground.unsqueeze(1));
+        Tensor suits = nn.functional.relu(
+            Shortened(suit.forward(marks.Suits, marks.SuitStarts, null)).view(-1, Suits, ground.shape[1]) + ground.unsqueeze(1));
         Tensor all = nn.functional.relu(ground);
 
         for (int i = 0; i < exchanges.Count; i += 3)
         {
-            Tensor both = cat([suits.sum(1) * ShareOfSuits, all], 1);
+            Tensor both = cat([suits.sum(1) * Network.ShareOfSuits, all], 1);
             suits = nn.functional.relu(Product(exchanges[i], suits) + Product(exchanges[i + 1], both).unsqueeze(1));
             all = nn.functional.relu(Product(exchanges[i + 2], both));
         }
 
-        return (suits, all + (suits.sum(1) * ShareOfSuits));
+        return (suits, all + (suits.sum(1) * Network.ShareOfSuits));
     }
 
     private sealed record MarksOnCard(Tensor Suits, Tensor SuitStarts, Tensor Table, Tensor TableStarts);
@@ -269,13 +291,20 @@ public sealed class LearningNetwork : IDisposable
             AddUp(tableStarts);
             short[] suits = new short[suitStarts[^1]];
             short[] tables = new short[tableStarts[^1]];
-            Parallel.For(0, packed.Count, i =>
-            {
-                int length = suitStarts[(i + 1) * Suits] - suitStarts[i * Suits];
-                packed[i].AsSpan(Sight.Lists, length).CopyTo(suits.AsSpan(suitStarts[i * Suits]));
-                packed[i].AsSpan(Sight.Lists + length).CopyTo(tables.AsSpan(tableStarts[i]));
-            });
-            All = new MarksOnCard(OnCard(suits), tensor(suitStarts[..^1]).to(Processor), OnCard(tables), tensor(tableStarts[..^1]).to(Processor));
+            Parallel.For(
+                0,
+                packed.Count,
+                i =>
+                {
+                    int length = suitStarts[(i + 1) * Suits] - suitStarts[i * Suits];
+                    packed[i].AsSpan(Sight.Lists, length).CopyTo(suits.AsSpan(suitStarts[i * Suits]));
+                    packed[i].AsSpan(Sight.Lists + length).CopyTo(tables.AsSpan(tableStarts[i]));
+                });
+            All = new MarksOnCard(
+                OnCard(suits),
+                tensor(suitStarts[..^1]).to(Processor),
+                OnCard(tables),
+                tensor(tableStarts[..^1]).to(Processor));
         }
 
         public MarksOnCard All { get; }

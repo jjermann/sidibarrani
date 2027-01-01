@@ -17,7 +17,8 @@ public sealed class WinChanceTests
     [DataRow(200, 200)]
     [DataRow(30, 180)]
     [DataRow(5, 12)]
-    public void Chance_OfBothTeams_ShouldAddUpToOne(int own, int others) => (WinChance.Of(own, others) + WinChance.Of(others, own)).ShouldBe(1, 1e-9);
+    public void Chance_OfBothTeams_ShouldAddUpToOne(int own, int others) =>
+        (WinChance.Of(own, others) + WinChance.Of(others, own)).ShouldBe(1, 1e-9);
 
     [TestMethod]
     public void Chance_ShouldGrowWithEveryTenAndCountMoreNearTheEnd()
@@ -57,11 +58,34 @@ public sealed class WinChanceTests
         GainOf(near, Made, Doubling.Sidi, Team.First).ShouldBe(GainOf(near, Made, Doubling.None, Team.First), 1e-5);
     }
 
+    [TestMethod]
+    public void Gain_ByThePublishedRules_ShouldCountInPointsAndOnlyDoubleTheBid()
+    {
+        // Arrange: 100 made with 113 to 44 writes 213 to 44, with a Sidi 313 to 44; failed with 96 to 61 it writes 96 to 161
+        TeamPoints far = default;
+        TeamPoints near = new(1788, 1000);
+
+        // Act
+        float made = GainBy(RuleSet.Published, far, Made, Doubling.None);
+        float doubled = GainBy(RuleSet.Published, far, Made, Doubling.Sidi);
+        float failed = GainBy(RuleSet.Published, far, Failed, Doubling.None);
+
+        // Assert
+        (doubled / made).ShouldBe(269f / 169, 0.2);
+        (failed / made).ShouldBe(-65f / 169, 0.1);
+        WinChance.Missing(RuleSet.Published, near, Team.First).ShouldBe(22);
+        WinChance.Missing(RuleSet.Published, new TeamPoints(1999, 0), Team.First).ShouldBe(1, "a single missing point is still missing");
+        GainBy(RuleSet.Published, near, Made, Doubling.Sidi)
+            .ShouldBe(GainBy(RuleSet.Published, near, Made, Doubling.None), 1e-5, "both win the game");
+    }
+
     // Anna's team has bid 100.
     private static float GainOf(TeamPoints before, TeamPoints cardPoints, Doubling doubled, Team team) =>
-        WinChance.GainOf(
-            RuleSet.House,
-            before,
-            Scoring.Of(RuleSet.House, new Bid(100, GameType.Hearts), Anna, doubled, new Outcome(cardPoints, 0b1111)),
-            team);
+        WinChance.GainOf(RuleSet.House, before, ResultBy(RuleSet.House, cardPoints, doubled), team);
+
+    private static float GainBy(RuleSet rules, TeamPoints before, TeamPoints cardPoints, Doubling doubled) =>
+        WinChance.GainOf(rules, before, ResultBy(rules, cardPoints, doubled), Team.First);
+
+    private static RoundResult ResultBy(RuleSet rules, TeamPoints cardPoints, Doubling doubled) =>
+        Scoring.Of(rules, new Bid(100, GameType.Hearts), Anna, doubled, new Outcome(cardPoints, 0b1111));
 }

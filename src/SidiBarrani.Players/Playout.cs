@@ -23,7 +23,14 @@ public sealed class Playout
     {
     }
 
-    private Playout(RuleSet rules, TeamPoints score, Seat opener, IEnumerable<CardSet> dealt, Bidding bidding, IEnumerable<Step> calls, CardPlay play)
+    private Playout(
+        RuleSet rules,
+        TeamPoints score,
+        Seat opener,
+        IEnumerable<CardSet> dealt,
+        Bidding bidding,
+        IEnumerable<Step> calls,
+        CardPlay play)
     {
         Rules = rules;
         Score = score;
@@ -51,8 +58,6 @@ public sealed class Playout
 
     public bool HasContract => Bidding is { IsOver: true, Highest: not null };
 
-    public Seat? FirstLeader => Rules.FirstCard == FirstCard.Opener ? Opener : Bidding.Highest is null ? null : Bidding.HighestBy;
-
     /// <summary>The round as a seat sees it: the hidden hands are empty until somebody assumes them.</summary>
     public static Playout Of(GameView view)
     {
@@ -64,7 +69,7 @@ public sealed class Playout
         foreach (Step call in view.Calls)
         {
             round.StaySilentUntil(() => round.Allows(call));
-            round.Say(call.Seat, call.Answer);
+            round.Note(call.Seat, call.Answer);
         }
 
         round.StaySilentUntil(() => round.Bidding.IsOver || (round.Bidding.Question == view.Question && round.Bidding.Asked == view.Seat));
@@ -79,14 +84,13 @@ public sealed class Playout
 
     public Playout Copy() => new(Rules, Score, Opener, dealt, Bidding, calls, play);
 
-    /// <summary>The same round, if the hidden cards were held like this.</summary>
+    /// <summary>The same tricks, if the hidden cards were held like this.</summary>
     public Playout Assume(Seat own, IReadOnlyList<CardSet> hidden)
     {
         Playout copy = Copy();
 
         foreach (Seat seat in Seat.All.Where(seat => seat != own))
         {
-            copy.dealt[seat.Number] = hidden[seat.Number];
             copy.play.Assume(seat, hidden[seat.Number]);
         }
 
@@ -97,7 +101,7 @@ public sealed class Playout
     public CardSet DealtTo(Seat seat) => dealt[seat.Number];
 
     /// <summary>Lets the seat that is asked make a call.</summary>
-    public void Say(Answer call) => Say(Bidding.Asked, call);
+    public void Say(Answer call) => Note(Bidding.Asked, call);
 
     /// <summary>What the round changes for a team if its tricks end like this; nothing if nobody has bid.</summary>
     public float GainOf(Team team, Outcome outcome) =>
@@ -105,7 +109,7 @@ public sealed class Playout
             ? WinChance.GainOf(Rules, Score, Scoring.Of(Rules, bid, Bidding.HighestBy, Bidding.Doubled, outcome), team)
             : 0;
 
-    private void Say(Seat seat, Answer call)
+    private void Note(Seat seat, Answer call)
     {
         Bidding = Bidding.With(seat, call);
 
@@ -116,11 +120,12 @@ public sealed class Playout
 
         if (HasContract)
         {
-            play = new CardPlay(Rules, Bidding.Highest!.Value.Type, dealt, FirstLeader!.Value);
+            play = new CardPlay(Rules, Bidding.Highest!.Value.Type, dealt, Bidding.FirstLeader!.Value);
         }
     }
 
-    private bool Allows(Step call) => (call.Seat == Bidding.Asked ? Bidding.Allowed() : Bidding.AllowedEarly(call.Seat)).Contains(call.Answer);
+    private bool Allows(Step call) =>
+        (call.Seat == Bidding.Asked ? Bidding.Allowed() : Bidding.AllowedEarly(call.Seat)).Contains(call.Answer);
 
     // Nobody hears a "nothing": it was said wherever the next call would not be possible otherwise.
     private void StaySilentUntil(Func<bool> isPossible)

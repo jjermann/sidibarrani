@@ -7,7 +7,7 @@ export class SetupPage {
   private constructor(private readonly page: Page) {}
 
   public static async of(page: Page): Promise<SetupPage> {
-    await expect(page.getByRole('button', { name: TEXTS.setup.share, exact: true })).toBeVisible();
+    await expect(page.getByRole('article').first()).toBeVisible();
 
     return new SetupPage(page);
   }
@@ -23,6 +23,12 @@ export class SetupPage {
   /** The first free seat; next to whoever opened the table, so an opponent. */
   public async sit(): Promise<void> {
     await this.page.getByRole('button', { name: TEXTS.setup.sitHere }).first().click();
+  }
+
+  /** Joins a running game in the place of an AI, which plays the present round to its end. */
+  public async takeOver(): Promise<void> {
+    await this.page.getByRole('button', { name: TEXTS.setup.takeOver }).first().click();
+    await expect(this.page.getByRole('status').filter({ hasText: TEXTS.setup.fromNextRound })).toBeVisible();
   }
 
   public async fillWithAi(): Promise<void> {

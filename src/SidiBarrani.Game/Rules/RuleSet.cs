@@ -72,8 +72,16 @@ public sealed record RuleSet
         : Target is < 100 or > 10000 || Target % 10 != 0 ? nameof(Target)
         : BidStep == 5 && Counting == Counting.Tens ? nameof(BidStep)
         : !MatchBonus && General != General.None ? nameof(General)
-        : !MatchBonus && Bid157 ? nameof(Bid157)
         : null;
+
+    /// <summary>
+    /// These settings as a change of others: what was changed counts, and what does not go with it gives way. Without a bonus for a Match
+    /// there is no General.
+    /// </summary>
+    public RuleSet ChangedFrom(RuleSet before) =>
+        MatchBonus || General == General.None ? this
+        : before.MatchBonus ? this with { General = General.None }
+        : this with { MatchBonus = true };
 
     /// <summary>The numbers of points that can be bid, from low to high.</summary>
     public IEnumerable<int> BidPoints()
@@ -83,7 +91,7 @@ public sealed record RuleSet
             yield return points;
         }
 
-        if (Bid157 || !MatchBonus)
+        if (Bid157)
         {
             yield return CardValues.AllPoints;
         }
