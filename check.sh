@@ -3,6 +3,15 @@
 #   ./check.sh          C# and app; with --e2e also whole games against the site as it runs in operation
 #   ./check.sh --phone  the version for the phone: builds it into artifacts/phone and plays it
 set -euo pipefail
+
+# What hangs ends by itself and says so: otherwise whoever waits for it waits for nothing.
+if [ -z "${HAS_LIMIT:-}" ]; then
+  code=0
+  HAS_LIMIT=1 timeout --kill-after=30s 20m "$0" "$@" || code=$?
+  [ "$code" -ne 124 ] && [ "$code" -ne 137 ] || echo "Stopped after 20 minutes: something hangs." >&2
+  exit "$code"
+fi
+
 cd "$(dirname "$0")"
 
 if [ "${1:-}" = "--phone" ]; then

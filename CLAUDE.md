@@ -33,7 +33,8 @@ All documents and who they are for: `README.md`.
 - Ask before: a new concept, or a second way to do something that exists; a new dependency that ships with the app; a rule
   that `docs/rules.md` leaves open; anything that leaves this machine (push, publish, deploy).
 - Before a step is called finished: the checks are green, and a fresh agent that does not know your reasoning has
-  reviewed the change.
+  reviewed the change. For a small change `./check.sh` is enough here, because GitHub plays all games on every push. A review reads and
+  reasons, and does not repeat the checks: a quarter of an hour for a small change, longer where more could go wrong.
 - `develop` is the main line. Work happens on `feature/<name>` and is squashed into `develop`; nothing is committed to
   `develop` directly. `archive/<year>-<name>` keeps earlier attempts and is never changed.
 - Commit messages are short and in English, without attribution lines. There are no tickets.
