@@ -372,6 +372,21 @@ describe('GameTableComponent', () => {
     expect(api.calls).toEqual([]);
   });
 
+  it('should put a lifted card back with a touch on the table, and only with the next one the trick away', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    await show(createExamplePlay({ trick: createExampleTrick('Me'), isTrickFull: true }));
+    await press(page.getByRole('button', { name: 'Schaufel Ass' }));
+    await expect.element(prompt()).toMatchTextContent('Schaufel Ass: nochmals tippen zum Spielen');
+
+    trick().click();
+    await expect.element(page.getByRole('button', { name: 'Dein Stich: wegräumen' })).toBeVisible();
+    const afterTheFirst: unknown[] = [...api.calls];
+    trick().click();
+
+    expect(afterTheFirst).toEqual([]);
+    expect(api.calls).toEqual([['clearTable', 'ABC234', 1]]);
+  });
+
   it('should call for attention in the title of the page as long as it is the own turn', async () => {
     const title: Title = TestBed.inject(Title);
 

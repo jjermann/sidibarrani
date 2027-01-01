@@ -209,6 +209,15 @@ export class GameTableComponent {
     await this.api.answer(this.room().code, answer, this.table().moment);
   }
 
+  /** Puts a lifted card back into the hand: whoever has changed their mind. Otherwise it puts a full trick away. */
+  protected async touchTable(): Promise<void> {
+    if (this.lifted() !== null) {
+      this.lifted.set(null);
+    } else {
+      await this.clear();
+    }
+  }
+
   protected async clear(): Promise<void> {
     if (this.table().isTrickFull) {
       this.cleared.emit();

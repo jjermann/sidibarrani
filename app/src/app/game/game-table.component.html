@@ -21,7 +21,7 @@
   </header>
 
   <main class="felt">
-    <app-trick [cards]="table().trick" [names]="names()" [inert]="isCovered()" (click)="clear()" />
+    <app-trick [cards]="table().trick" [names]="names()" [inert]="isCovered()" (click)="touchTable()" />
     @for (seat of room().seats; track seat.seat) {
       <app-seat
         class="seat seat--{{ places[seat.place] }}"
