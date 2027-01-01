@@ -5,13 +5,8 @@ and stays in `git log`.
 
 ## First: an app to show (goal of the maintainer: his uncle installs it)
 
-The page was published for the first time with its button on 1 January 2027. Left:
-
-1. **Try one Android phone and one iPhone.**
-2. **The steps for installing on the public page** made no sense to the maintainer. They have to get simpler. Edge shows its popup only where the
-   app is not installed yet, and the page does not say so; what Firefox can do and what not has to be plain as well.
-3. **Updates are too quiet for a device with the very first version:** it fetches the new one without a word during one start and only shows it with
-   the next. Played through against the real page. From the present version on the start page says "Neue Version bereit".
+The page was published for the first time on 1 January 2027, and the maintainer's devices have updated themselves from the very first version. Left:
+**try one Android phone and one iPhone** of somebody who has never installed it. The shorter steps for installing go out with the next publishing.
 
 Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; one library and
 one list of commands for both builds (below, "One app"); scripts smuggled in through a name were only looked for in the code, not tried in

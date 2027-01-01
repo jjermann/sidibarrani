@@ -41,8 +41,6 @@
       <symbol id="dots-flat" viewBox="0 0 24 24"><path class="dots" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
       <symbol id="lines" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
       <symbol id="plus" viewBox="0 0 24 24"><path d="M5.500 3.500h13a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM12 8v8M8 12h8"/></symbol>
-      <symbol id="install-chrome" viewBox="0 0 24 24"><path d="M12 4.500H4.500v12h15V12M8 20h8M17 3v7M13.800 7.200 17 10.400l3.200-3.200"/></symbol>
-      <symbol id="install-edge" viewBox="0 0 24 24"><path d="M4 12h16v8H4V4h8v16M17.500 3v6M14.500 6h6"/></symbol>
       <symbol id="hearts" viewBox="0 0 32 32"><path d="M16 28C6 20 3 15 3 10.500A6.500 6.500 0 0 1 16 8a6.500 6.500 0 0 1 13 2.500C29 15 26 20 16 28Z"/></symbol>
     </svg>
 
@@ -94,13 +92,21 @@
         </div>
 
         <div class="sheet">
-          <!-- page.js moves these two below the name of the device somebody has in front of them. -->
+          <!-- page.js moves these below the name of the device somebody has in front of them, and shows what fits their browser. -->
           <div class="offer" hidden>
             <a class="button button--gold" href="#installieren" data-install>Jetzt installieren</a>
-            <p>Dein Browser fragt nach, du bestätigst mit <b>Installieren</b>. Fertig.</p>
-            <p class="by-hand">Oder von Hand:</p>
+            <p>Drücke den Knopf und bestätige mit <b>Installieren</b>.</p>
+          </div>
+          <p class="installed" hidden><small>Schon installiert? Dann findest du Sidi Barrani <span data-where></span>.</small></p>
+          <div class="note note--firefox" hidden>
+            <p>Mit Firefox spielst du gleich hier im Browser, nach dem ersten Mal auch ohne Internet.</p>
+            <p class="soft">Zum Installieren brauchst du <span data-others></span>.</p>
+            <a class="button button--gold" href="app/">Im Browser spielen</a>
           </div>
           <p class="done" role="status"></p>
+          <details class="fold">
+            <summary>Klappt es nicht?</summary>
+          </details>
 
           <div class="way" data-device="android">
             <h3>Android: Handy und Tablet</h3>
@@ -110,9 +116,11 @@
                 Wähle <b>Installieren und Verknüpfung erstellen</b>, dann <b>Installieren</b>.
                 <small>In einem älteren Chrome heisst es <b>Zum Startbildschirm hinzufügen</b>.</small>
               </li>
-              <li>Starte Sidi Barrani vom Startbildschirm, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
             </ol>
-            <p class="aside">Mit Firefox oder Samsung Internet geht es ähnlich, über deren Menü.</p>
+            <p class="aside">
+              Das erste Mal mit Internet starten, danach geht es auch ohne. Mit Firefox oder Samsung Internet geht es ähnlich, über deren
+              Menü.
+            </p>
           </div>
 
           <div class="way" data-device="ios">
@@ -151,51 +159,45 @@
                 <small>Nicht zu sehen? Wische nach oben oder tippe zuerst auf <b>Mehr anzeigen</b>.</small>
               </li>
               <li>Tippe oben rechts auf <b>Hinzufügen</b>.</li>
-              <li>Starte das neue Icon, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
             </ol>
+            <p class="aside">Das neue Icon das erste Mal mit Internet starten, danach geht es auch ohne.</p>
           </div>
 
           <div class="way" data-device="windows">
             <h3>Windows</h3>
             <ol>
               <li>
-                Klicke rechts in der Adresszeile auf
-                <svg class="key" role="img" aria-label="das Zeichen für Installieren"><use href="#install-edge"/></svg> (Edge) oder
-                <svg class="key" role="img" aria-label="das Zeichen für Installieren"><use href="#install-chrome"/></svg> (Chrome).
-                <small>Nicht zu sehen? Im Menü von Edge: <b>Weitere Tools</b>, <b>Apps</b>. In dem von Chrome: <b>Streamen, speichern und
-                  teilen</b>.</small>
+                <span data-browser="edge">In Edge: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots-flat"/></svg>,
+                  <b>Weitere Tools</b>, <b>Apps</b>.</span>
+                <span data-browser="chrome">In Chrome: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
+                  <b>Streamen, speichern und teilen</b>, <b>Sidi Barrani installieren</b>.</span>
               </li>
               <li>Bestätige mit <b>Installieren</b>.</li>
-              <li>Starte Sidi Barrani aus dem Startmenü, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
             </ol>
-            <p class="aside">Du benutzt Firefox? Öffne diese Seite in Edge, das ist auf jedem Windows schon da.</p>
+            <p class="aside">Das erste Mal mit Internet starten, danach geht es auch ohne.</p>
           </div>
 
           <div class="way" data-device="mac">
             <h3>Mac</h3>
             <ol>
               <li>
-                Klicke in Safari ganz oben auf <b>Ablage</b>, dann auf <b>Zum Dock hinzufügen</b>.
-                <small>In Chrome: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
-                  <b>Streamen, speichern und teilen</b>, <b>Sidi Barrani installieren</b>.</small>
+                <span data-browser="safari">In Safari ganz oben: <b>Ablage</b>, <b>Zum Dock hinzufügen</b>, dann <b>Hinzufügen</b>.</span>
+                <span data-browser="chrome edge">In Chrome: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
+                  <b>Streamen, speichern und teilen</b>, <b>Sidi Barrani installieren</b>.</span>
               </li>
-              <li>Bestätige mit <b>Hinzufügen</b>.</li>
-              <li>Starte Sidi Barrani aus dem Dock, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
             </ol>
-            <p class="aside">Safari kann das seit macOS Sonoma (2023).</p>
+            <p class="aside">Das erste Mal mit Internet starten, danach geht es auch ohne. Safari kann das seit macOS Sonoma (2023).</p>
           </div>
 
           <div class="way" data-device="linux">
             <h3>Linux und Chromebook</h3>
             <ol>
               <li>
-                Öffne in Chrome oder Chromium das Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
-                dann <b>Streamen, speichern und teilen</b>.
+                In Chrome oder Chromium: Menü <svg class="key" role="img" aria-label="mit den drei Punkten"><use href="#dots"/></svg>,
+                <b>Streamen, speichern und teilen</b>, <b>Sidi Barrani installieren</b>.
               </li>
-              <li>Wähle <b>Sidi Barrani installieren</b>.</li>
-              <li>Starte Sidi Barrani, das erste Mal noch mit Internet. Danach geht es auch ohne.</li>
             </ol>
-            <p class="aside">Firefox kann auf Linux nichts installieren. Dort spielst du im Browser, nach dem ersten Mal auch ohne Internet.</p>
+            <p class="aside">Das erste Mal mit Internet starten, danach geht es auch ohne.</p>
           </div>
         </div>
       </section>

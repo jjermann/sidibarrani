@@ -56,6 +56,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* page.js itself keeps the steps in place when the button appears above them. */
+  overflow-anchor: none;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -409,11 +411,41 @@ section {
   margin-top: 20px;
 }
 
-.by-hand {
-  margin-top: 8px;
-  padding-top: 18px;
-  border-top: 1px solid var(--on-sheet-line);
+.installed {
+  margin-top: 14px;
+}
+
+.note:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 20px;
+}
+
+/* The steps by hand, where the button does it all. */
+.fold {
+  display: none;
+}
+
+.fold--used {
+  display: block;
+  margin-top: 18px;
+}
+
+.fold summary {
+  min-height: 44px;
+  padding-top: 8px;
   color: var(--soft);
+  cursor: pointer;
+}
+
+[data-browser] {
+  display: block;
+}
+
+[data-browser][hidden],
+.way [hidden] {
+  display: none;
 }
 
 .done:not(:empty) {
@@ -683,11 +715,6 @@ footer {
     grid-template-columns: auto 1fr;
     gap: 22px;
     align-items: center;
-  }
-
-  .by-hand {
-    grid-column: 1 / -1;
-    margin-top: 2px;
   }
 
   .expect {
