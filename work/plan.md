@@ -5,7 +5,7 @@ and stays in `git log`.
 
 ## Hand-over (2027-01-01, morning)
 
-- `develop` has everything but the version for the phone. Pushed is only the state of 2026-12-31 (420d1ee).
+- `develop` has everything but the version for the phone. CI was green for d304050; the networks of `joint2` came after that.
 - `feature/offline` is the version for the phone, on top of `develop`. What is missing there: see below.
 - `artifacts/training/` keeps the networks and logs of the night, `artifacts/report.html` explains the whole to the maintainer. Both are
   outside git.
@@ -56,7 +56,7 @@ the C# code runs inside the page, which keeps itself and the running game. Missi
 
 How it works: `docs/training.md`, how good it is: `cards.md` beside the networks. Ordered by what is expected of it:
 
-1. **More practice.** Both curves still rose when time was up. Another night, going on from `joint1`.
+1. **More practice.** Both curves still rose when time was up. Another night, going on from `joint2`.
 2. **Learning from its own thinking.** Thinking brings eight tens per round over first sight. If the networks learn from what was
    chosen after thinking, the first sight becomes better, and the thinking that starts from it too. It matters most on a phone.
 3. **Understanding people.** With a strange AI as partner it loses nothing, but people bid differently, see the question about signs.

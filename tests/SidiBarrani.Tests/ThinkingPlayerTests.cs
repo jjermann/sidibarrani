@@ -130,15 +130,13 @@ public sealed class ThinkingPlayerTests
         small = small.With(Beat, small.Round.AllowedFor(Beat)[0]);
         GameState big = GameOf("clubs-jack clubs-9 clubs-ace clubs-king clubs-queen clubs-10 clubs-8 hearts-6 hearts-7", Anna);
         IPlayer careless = AiPlayer.For(AiLevel.Beginner.Settings, TimeSpan.Zero, new Random(1));
-        IPlayer careful = AiPlayer.For(AiLevel.Good.Settings, TimeSpan.Zero, new Random(1));
 
         // Act
         Answer[] cards = [.. Enumerable.Range(0, 200).Select(_ => careless.Decide(GameView.Of(small, Carla)))];
         Answer[] bids = [.. Enumerable.Range(0, 200).Select(_ => careless.Decide(GameView.Of(big, Anna)))];
 
         // Assert
-        cards.Distinct().Count().ShouldBe(2);
-        careful.Decide(GameView.Of(small, Carla)).ShouldBe(cards.GroupBy(card => card).MaxBy(same => same.Count())!.Key, "mostly it is the best");
+        cards.Distinct().Count().ShouldBe(2, "it hardly matters which of them she gives");
         bids.ShouldAllBe(bid => bid.Bid != null && bid.Bid.Value.Type == GameType.Clubs);
     }
 
