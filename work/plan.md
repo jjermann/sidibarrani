@@ -3,6 +3,17 @@
 What we change: the next steps, the open questions, ideas. What is true once built stands in `docs/`; what is finished leaves this file
 and stays in `git log`.
 
+## First: an app to show (goal of the maintainer: his uncle installs it)
+
+1. **CI is red on 18e8249:** `room-setup.component.spec.ts`, "should fit on a phone without scrolling", 863 instead of 844 pixels with the fonts of
+   Linux. A real finding: the page needs about 25 pixels less height. The end-to-end games have not run on GitHub since then. Try it there, or
+   in a Linux container, not only on Windows.
+2. **The corners on the cards look bad** to the maintainer; another session works on it.
+3. **Are the end-to-end games stable?** On a busy computer the iPhone flows come close to their minute. Judge by several runs on GitHub, then give them
+   room or make them shorter. The solo version should be built and played on every push too, not only by the publishing button.
+4. Then press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone.
+5. Simplify: the data-saving part of the updates can go, the maintainer finds the whole too much.
+
 ## Next, in this order
 
 1. **One app,** see below: alone on the device, with friends on the server, one build, one address.
