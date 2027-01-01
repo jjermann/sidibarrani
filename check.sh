@@ -44,6 +44,8 @@ if [ "${1:-}" = "--e2e" ]; then
   trap 'docker compose down --volumes' EXIT
   docker compose up --detach
   timeout 30 bash -c 'until curl --silent --insecure --fail "https://localhost:$HTTPS_PORT/health"; do sleep 0.2; done'
+  # Docker goes on adding network interfaces for a moment, and Chromium breaks off whatever it is loading when one appears.
+  sleep 5
   (cd app && E2E_BASE_URL="https://localhost:$HTTPS_PORT" npm run --silent e2e -- play)
 fi
 
