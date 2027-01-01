@@ -24,7 +24,7 @@ trial code of the two architecture reviews. The older branches (`ai`, `ai-review
 1. **The ways into a game** and **the public page** as a trial of the solo version: both are being built, see the table.
 2. **One app,** see below: alone on the device, with friends on the server, one build, one address.
 3. **A server for friends,** see below.
-4. **Settings in one place,** with a preview of the card decks: an analysis is under way.
+4. **Settings in their places,** with a preview of the card decks, see below.
 5. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; Swiss cards; how rounds
@@ -80,6 +80,23 @@ against cheating: everybody only gets their own cards anyway. It would plug in a
 Found on the way: when a table is gone, "Verbindung wird wiederhergestellt …" stays on the page; an AppHost that was not stopped with Ctrl+C can
 stay behind and block the ports of the next start.
 
+## Settings in their places
+
+After a separate review. Three places, one question each: **Einstellungen** (what is mine: name, sounds, cards), the **table page** (what do we
+play: rules, strength), the **menu in the game** (what can still change). A new table starts as one has last set one up, so there is no page for
+defaults. Everything that is mine stays in the browser of this device; nothing follows to another one.
+
+1. **The app writes its corner on every deck** (B D K A, as in the texts), so readability is no longer a question of the deck; `needsCorners` goes.
+2. **A sheet instead of the dropdown:** every deck shows ♠10 ♦K ♣D ♥B as they overlap in a hand, and the own hand below changes at once. With
+   one deck only there is no choice to show. "Bellot" becomes "Pokerkarten". Pictures: `artifacts/reviews/settings/`.
+3. **"Einstellungen"** folds out at the bottom of the start page; the menu in the game has the headings "Für alle am Tisch" and "Nur für dich".
+4. **"Eigene"** as a third button beside the two presets, naming what differs; today "Hausregeln" wipes one's own rules.
+
+A Swiss deck also changes words: bids, buttons and corners then say Rosen, not Herz.
+
+**Strength:** three levels are right. A level in between would change about 7 of 100 games, and nobody would notice. To check on real phones: an
+AI thinks only as long as its pause, so on a slow one "schnell" may make it weaker.
+
 ## The AI plays well with people
 
 The maintainer's round has no signs, except that a raise by 20 can mean "I have the Puur". But the AI has found a language of its own (30,000
@@ -98,6 +115,8 @@ of the others (nothing measurable).
 
 ## Open with the maintainer
 
+- **Strength per seat** ("Verschieden"): keep it? It allows a strong partner for somebody who still learns; the review would drop it, because
+  with equal AIs it is you who decides the game.
 - **The picture rights of `french-jass`:** another session looks for a free version. The pictures also lie in the public repository since 2018.
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
   and name and game stay behind.
