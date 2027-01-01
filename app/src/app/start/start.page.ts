@@ -16,6 +16,7 @@ import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { AboutComponent } from './about.component';
 import { CodeFieldComponent } from './code-field.component';
+import { NewGameSettingsComponent } from './new-game-settings.component';
 
 interface TableRow {
   readonly code: string;
@@ -26,7 +27,15 @@ interface TableRow {
 /** The two ways into a game, alone and with friends: each goes on where this person has left off, or begins. */
 @Component({
   selector: 'app-start-page',
-  imports: [AboutComponent, CodeFieldComponent, DeckSheetComponent, NameFieldComponent, OwnSettingsComponent, RuleHelpComponent],
+  imports: [
+    AboutComponent,
+    CodeFieldComponent,
+    DeckSheetComponent,
+    NameFieldComponent,
+    NewGameSettingsComponent,
+    OwnSettingsComponent,
+    RuleHelpComponent,
+  ],
   templateUrl: './start.page.html',
   styleUrl: './start.page.scss',
 })
@@ -47,6 +56,8 @@ export class StartPage {
   /** The tables in the page may have to start first, and whoever has touched it has to see that something happens. */
   protected readonly isOpeningAlone: WritableSignal<boolean> = signal(false);
   protected readonly isAskingForName: WritableSignal<boolean> = signal(false);
+  /** Only then the server is asked which rules there are, and every time anew: it may have been out of reach. */
+  protected readonly areSettingsOpen: WritableSignal<boolean> = signal(false);
   protected readonly isCutOff: Signal<boolean> = computed(() => this.tables.isConnected() === false);
 
   // What the server has said last about each remembered table.
@@ -120,10 +131,6 @@ export class StartPage {
     await (this.me.alone() === '' ? this.open({ isShared: false, isReady: true }) : this.goTo(this.me.alone()));
   }
 
-  protected async setUpAlone(): Promise<void> {
-    await this.open({ isShared: false, isReady: false });
-  }
-
   protected async playWithFriends(): Promise<void> {
     if (this.isCutOff()) {
       this.tables.reopen();
@@ -142,14 +149,14 @@ export class StartPage {
     await this.playWithFriends();
   }
 
-  /** Gives up the remembered table, if the own seat is still there, and opens another one of its kind. */
+  /** Gives up the remembered table, if the own seat is still there, and opens another one of its kind: alone that deals at once. */
   protected async startAnew(isShared: boolean): Promise<void> {
     const remembered: WritableSignal<string> = this.me.tableOf(isShared);
     await this.look(remembered);
     const table: RoomScreen | null = this.tableAt(remembered());
 
     if (table === null || (await this.leave(table))) {
-      await this.open({ isShared, isReady: false });
+      await this.open({ isShared, isReady: !isShared });
     }
   }
 
@@ -157,7 +164,7 @@ export class StartPage {
     await this.router.navigate(['/tisch', code]);
   }
 
-  /** Opens a table with what this person chose last. */
+  /** Opens a table with what this person has among the settings. */
   private async open(table: Pick<OpenRoomRequest, 'isShared' | 'isReady'>): Promise<void> {
     const { preset, rules }: ChosenRules = this.me.rules();
     const isOwn: boolean = preset === 'Custom';

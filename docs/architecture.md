@@ -137,7 +137,8 @@ changes a setting, what does not go with it gives way (`ChangedFrom`), so a tabl
 server says which ones the app offers and in which group. A new setting is one property, one place in the game, one line in the catalog and
 its texts in the app.
 
-The browser remembers what its person chose last, and opens the next table with it. It names a preset (`RulePreset`) and keeps every value
+The browser keeps the rules that its person has among the settings, and opens every table with them; what is changed at a table stays there. A
+change among the settings is checked by the server as at a table (`RulesChange`). The browser names a preset (`RulePreset`) and keeps every value
 only of own rules: a preset that gains a setting would otherwise no longer be one for whoever chose it. The own rules stay while a preset is
 chosen, and "Eigene" leads back to them. If the server no longer accepts them, they are forgotten, and the table opens with the house rules and
 says so.

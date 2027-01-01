@@ -58,7 +58,7 @@ public static class RoomEndpoints
         }
     }
 
-    private static ProducesResponseTypeMetadata Refused(int status) => new(status, typeof(CommandRefused), ["application/json"]);
+    public static ProducesResponseTypeMetadata Refused(int status) => new(status, typeof(CommandRefused), ["application/json"]);
 
     private static NoContent Do(RoomRegistry registry, string code, Person me, Func<Room, Room> command)
     {

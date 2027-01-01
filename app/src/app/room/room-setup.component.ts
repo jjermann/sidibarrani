@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
-import { AiLevel, RoomScreen, RuleSet, SeatScreen } from '../api/types';
+import { AiLevel, RoomScreen, RulesChange, SeatScreen } from '../api/types';
 import { NameFieldComponent } from '../name-field.component';
 import { RuleHelpComponent } from '../rule-help.component';
 import { levelOfAll, PLACE_CLASSES } from '../seats';
@@ -21,8 +21,8 @@ interface SeatRow extends SeatScreen {
 }
 
 /**
- * The table before a game, alone or with friends: who sits where, how well the AIs play, by which rules, and then it begins. For somebody
- * who followed a link it is the invitation.
+ * The table before a game with friends: who sits where, how well the AIs play, by which rules, and then it begins. For somebody who
+ * followed a link it is the invitation. Alone nobody comes here: there the settings say how a game begins.
  */
 @Component({
   selector: 'app-room-setup',
@@ -51,27 +51,25 @@ export class RoomSetupComponent {
   );
 
   protected readonly title: Signal<string> = computed(() => {
-    const { isSeated, isShared }: RoomScreen = this.room();
+    const { isSeated }: RoomScreen = this.room();
     const names: string[] = this.others().map(({ name }: SeatScreen) => name);
 
     return isSeated
-      ? isShared
-        ? TEXTS.setup.friends
-        : TEXTS.setup.alone
+      ? TEXTS.setup.friends
       : names.length === 0
         ? TEXTS.setup.nobodyThere
         : fill(names.length === 1 ? TEXTS.setup.invitation : TEXTS.setup.invitationOfMany, { names: listed(names) });
   });
   protected readonly seats: Signal<SeatRow[]> = computed(() => {
-    const { isShared, isPlaying, seats }: RoomScreen = this.room();
+    const { isPlaying, seats }: RoomScreen = this.room();
 
     return seats.map((seat: SeatScreen) => {
-      const isOpen: boolean = seat.isFree && isShared && !isPlaying;
+      const isOpen: boolean = seat.isFree && !isPlaying;
 
       return {
         ...seat,
         isOpen,
-        title: isOpen ? TEXTS.setup.free : !seat.isMe ? seat.name : isShared ? fill(TEXTS.setup.me, { name: seat.name }) : TEXTS.table.you,
+        title: isOpen ? TEXTS.setup.free : seat.isMe ? fill(TEXTS.setup.me, { name: seat.name }) : seat.name,
         hint: seat.isLeftByMe
           ? TEXTS.setup.yourSeat
           : seat.isFree && !isOpen
@@ -122,15 +120,13 @@ export class RoomSetupComponent {
   });
   /** What happens with a touch on the button. */
   protected readonly readyText: Signal<string> = computed(() => {
-    const { isReady, isShared, isPlaying }: RoomScreen = this.room();
+    const { isReady, isPlaying }: RoomScreen = this.room();
 
     return isReady
       ? TEXTS.setup.notReady
-      : !isShared
-        ? TEXTS.setup.play
-        : this.freeSeats().length > 0 && !isPlaying
-          ? fill(TEXTS.setup.startWithAi, { count: this.freeSeats().length })
-          : TEXTS.setup.ready;
+      : this.freeSeats().length > 0 && !isPlaying
+        ? fill(TEXTS.setup.startWithAi, { count: this.freeSeats().length })
+        : TEXTS.setup.ready;
   });
 
   protected toggleChangingSeat(): void {
@@ -169,8 +165,8 @@ export class RoomSetupComponent {
     await this.api.clearSeat(this.room().code, seat);
   }
 
-  protected async changeRules(rules: RuleSet): Promise<void> {
-    await this.api.changeRules(this.room().code, rules);
+  protected async changeRules({ after }: RulesChange): Promise<void> {
+    await this.api.changeRules(this.room().code, after);
   }
 
   protected async toggleReady(): Promise<void> {
@@ -182,9 +178,7 @@ export class RoomSetupComponent {
     const { code, seats }: RoomScreen = this.room();
     const levels: AiLevel[] = [...seats].sort((one: SeatScreen, other: SeatScreen) => one.seat - other.seat).map(levelOf);
 
-    if (await this.api.changeLevels(code, levels)) {
-      this.me.levels.set(levels);
-    }
+    await this.api.changeLevels(code, levels);
   }
 }
 

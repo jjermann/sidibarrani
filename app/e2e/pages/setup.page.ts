@@ -1,11 +1,12 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
+import { chooseRule } from './rules';
 import { TablePage } from './table.page';
 
-/** The button that begins: `Spielen`, `Mit 2 KI starten` or `Bereit`. */
-const BEGIN: RegExp = new RegExp(`^(${TEXTS.setup.play}|${TEXTS.setup.startWithAi.replace('{count}', '\\d')}|${TEXTS.setup.ready})$`);
+/** The button that begins: `Mit 2 KI starten` or `Bereit`. */
+const BEGIN: RegExp = new RegExp(`^(${TEXTS.setup.startWithAi.replace('{count}', '\\d')}|${TEXTS.setup.ready})$`);
 
-/** The table before a game: who sits where, and by which rules. */
+/** The table before a game with friends: who sits where, and by which rules. */
 export class SetupPage {
   private constructor(private readonly page: Page) {}
 
@@ -34,15 +35,9 @@ export class SetupPage {
     await expect(this.page.getByRole('heading', { name: TEXTS.setup.friends })).toBeVisible();
   }
 
-  /** The shortest game there is, against AIs that make it easy. */
-  public async chooseShortGame(): Promise<void> {
-    await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
-    await this.chooseRule('target', '500');
-  }
-
   /** So no round counts enough to win the whole game, and there is always a next deal. */
   public async chooseNoDoubling(): Promise<void> {
-    await this.chooseRule('doubling', 'None');
+    await chooseRule(this.page, 'doubling', 'None');
   }
 
   /** Lets everybody who opens the app find the table. */
@@ -59,12 +54,5 @@ export class SetupPage {
 
   public async start(): Promise<TablePage> {
     return TablePage.of(this.page);
-  }
-
-  private async chooseRule(key: 'target' | 'doubling', value: string): Promise<void> {
-    await this.page.getByText(TEXTS.rules.adjust).click();
-    await this.page.getByRole('combobox', { name: TEXTS.rules.names[key] }).selectOption(value);
-    // Whoever begins before the new rules are back on the page agrees to the old ones, and is refused.
-    await expect(this.page.getByRole('button', { name: TEXTS.rules.presets.Custom, pressed: true })).toBeVisible();
   }
 }

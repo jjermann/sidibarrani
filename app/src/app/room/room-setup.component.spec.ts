@@ -13,7 +13,6 @@ const UELI: SeatScreen = createExampleSeat({ seat: 2, place: 'Partner', name: 'U
 const BEAT: SeatScreen = createExampleSeat({ seat: 3, place: 'Left', isFree: false, name: 'Beat' });
 const HEIDI: SeatScreen = createExampleSeat({ seat: 3, place: 'Left', name: 'Heidi' });
 
-const ALONE: Partial<RoomScreen> = { isShared: false, canInvite: false, seats: [ANNA, TRUDI, UELI, HEIDI] };
 /** Somebody who has no seat, before a game and during one. */
 const GUEST: Partial<RoomScreen> = { isSeated: false, canSetUp: false, canGetReady: false, canInvite: false };
 const LATE: Partial<RoomScreen> = { ...GUEST, isPlaying: true };
@@ -57,87 +56,6 @@ describe('RoomSetupComponent', () => {
 
   afterEach(() => {
     localStorage.clear();
-  });
-
-  describe('when somebody plays alone', () => {
-    it('should name the three AIs, call the person "Du" and begin with one touch', async () => {
-      await show(ALONE);
-
-      await press(page.getByRole('button', { name: 'Spielen' }));
-
-      await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent('Allein');
-      expect(seats()).toEqual(['Du', 'Trudi KI', 'Ueli KI', 'Heidi KI']);
-      expect(api.calls).toEqual([['getReady', 'ABC234', true, createExampleRules()]]);
-      expect(yellow()).toEqual(['Spielen']);
-    });
-
-    it('should neither invite anybody nor offer another seat', async () => {
-      await show(ALONE);
-
-      await expect.element(page.getByRole('button', { name: 'Spielen' })).toBeVisible();
-      expect(page.getByRole('button', { name: /einladen|wechseln|verlassen/ }).elements()).toEqual([]);
-    });
-
-    it('should have its bar at the bottom of the screen, although the page is short', async () => {
-      await show(ALONE);
-
-      await useScreen(390, 844);
-
-      expect(bar().getBoundingClientRect().bottom).toBe(844);
-    });
-
-    it('should set the strength of all AIs at once, and remember it for the next table', async () => {
-      await show(ALONE);
-
-      await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Gut');
-
-      const levels = ['Good', 'Good', 'Good', 'Good'];
-      await expect.poll(() => api.calls).toEqual([['changeLevels', 'ABC234', levels]]);
-      expect(TestBed.inject(Me).levels()).toEqual(levels);
-    });
-
-    it('should let each AI have a strength of its own', async () => {
-      await show(ALONE);
-
-      await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Verschieden');
-      const beforeAChoice: unknown[] = [...api.calls];
-      await userEvent.selectOptions(page.getByRole('article').nth(2).getByRole('combobox'), 'Anfänger');
-
-      expect(beforeAChoice).toEqual([]);
-      await expect.poll(() => api.calls).toEqual([['changeLevels', 'ABC234', ['Strong', 'Strong', 'Beginner', 'Strong']]]);
-    });
-
-    it('should go on showing the strength in force when the server does not agree', async () => {
-      const ofAll = page.getByRole('combobox', { name: 'Stärke der KI', exact: true });
-      api.refused.add('changeLevels');
-      await show(ALONE);
-
-      await userEvent.selectOptions(ofAll, 'Gut');
-      await expect.poll(() => api.calls.length).toBe(1);
-      await userEvent.selectOptions(ofAll, 'Verschieden');
-      const ofOne = page.getByRole('article').nth(1).getByRole('combobox');
-      await userEvent.selectOptions(ofOne, 'Anfänger');
-      await expect.poll(() => api.calls.length).toBe(2);
-
-      await expect.element(ofAll).toHaveDisplayValue('Verschieden');
-      await expect.element(ofOne).toHaveDisplayValue('Stark');
-      await userEvent.selectOptions(ofAll, 'Stark');
-      await expect.poll(() => api.calls.length).toBe(3);
-      expect(TestBed.inject(Me).levels()).toEqual(['Strong', 'Strong', 'Strong', 'Strong']);
-    });
-
-    it('should show at once that the AIs differ, until they are all the same again', async () => {
-      const ofAll = page.getByRole('combobox', { name: 'Stärke der KI', exact: true });
-      await show({ ...ALONE, seats: [ANNA, TRUDI, { ...UELI, level: 'Beginner' }, HEIDI] });
-      await expect.element(ofAll).toHaveDisplayValue('Verschieden');
-      const each: number = page.getByRole('article').getByRole('combobox').elements().length;
-
-      await userEvent.selectOptions(ofAll, 'Stark');
-      await show(ALONE);
-
-      expect(each).toBe(3);
-      expect(page.getByRole('article').getByRole('combobox').elements()).toEqual([]);
-    });
   });
 
   describe('when somebody plays with friends', () => {
@@ -216,6 +134,66 @@ describe('RoomSetupComponent', () => {
       await press(page.getByRole('button', { name: 'Tisch verlassen' }));
 
       expect(wishes).toEqual(['home', 'leave']);
+    });
+
+    it('should set the strength of all AIs at once, for this table only', async () => {
+      await show({});
+
+      await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Gut');
+
+      const levels = ['Good', 'Good', 'Good', 'Good'];
+      await expect.poll(() => api.calls).toEqual([['changeLevels', 'ABC234', levels]]);
+      expect(TestBed.inject(Me).levels()).toEqual(['Strong', 'Strong', 'Strong', 'Strong']);
+    });
+
+    it('should let each AI have a strength of its own', async () => {
+      await show({});
+
+      await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Verschieden');
+      const beforeAChoice: unknown[] = [...api.calls];
+      await userEvent.selectOptions(page.getByRole('article').nth(2).getByRole('combobox'), 'Anfänger');
+
+      expect(beforeAChoice).toEqual([]);
+      await expect.poll(() => api.calls).toEqual([['changeLevels', 'ABC234', ['Strong', 'Strong', 'Beginner', 'Strong']]]);
+    });
+
+    it('should go on showing the strength in force when the server does not agree', async () => {
+      const ofAll = page.getByRole('combobox', { name: 'Stärke der KI', exact: true });
+      api.refused.add('changeLevels');
+      await show({});
+
+      await userEvent.selectOptions(ofAll, 'Gut');
+      await expect.poll(() => api.calls.length).toBe(1);
+      await userEvent.selectOptions(ofAll, 'Verschieden');
+      const ofOne = page.getByRole('article').nth(1).getByRole('combobox');
+      await userEvent.selectOptions(ofOne, 'Anfänger');
+      await expect.poll(() => api.calls.length).toBe(2);
+
+      await expect.element(ofAll).toHaveDisplayValue('Verschieden');
+      await expect.element(ofOne).toHaveDisplayValue('Stark');
+      await userEvent.selectOptions(ofAll, 'Stark');
+      await expect.poll(() => api.calls.length).toBe(3);
+    });
+
+    it('should show at once that the AIs differ, until they are all the same again', async () => {
+      const ofAll = page.getByRole('combobox', { name: 'Stärke der KI', exact: true });
+      await show({ seats: [ANNA, TRUDI, { ...UELI, level: 'Beginner' }, HEIDI] });
+      await expect.element(ofAll).toHaveDisplayValue('Verschieden');
+      const each: number = page.getByRole('article').getByRole('combobox').elements().length;
+
+      await userEvent.selectOptions(ofAll, 'Stark');
+      await show({});
+
+      expect(each).toBe(3);
+      expect(page.getByRole('article').getByRole('combobox').elements()).toEqual([]);
+    });
+
+    it('should have its bar at the bottom of the screen, although the page is short', async () => {
+      await show({ ...NEW, seats: [ANNA, BEAT] });
+
+      await useScreen(390, 844);
+
+      expect(bar().getBoundingClientRect().bottom).toBe(844);
     });
 
     it('should fit on a phone without scrolling, also when its rules take two lines', async () => {

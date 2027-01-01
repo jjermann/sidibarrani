@@ -25,13 +25,13 @@
       <span class="card__title">{{ me.alone() === '' ? texts.start.alone : texts.start.aloneAgain }}</span>
       <span class="card__hint">{{ aloneHint() }}</span>
     </button>
-    <div class="way__links">
-      @if (me.alone() === '') {
-        <button type="button" class="link quiet" [disabled]="isBusy()" (click)="setUpAlone()">{{ texts.start.setUp }}</button>
-      } @else if (alone() !== null) {
-        <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(false)">{{ texts.start.newGame }}</button>
-      }
-    </div>
+    @if (me.alone() !== '') {
+      <div class="way__links">
+        @if (alone() !== null) {
+          <button type="button" class="link quiet" [disabled]="isBusy()" (click)="startAnew(false)">{{ texts.start.newGame }}</button>
+        }
+      </div>
+    }
   </section>
 
   <section class="way">
@@ -77,7 +77,7 @@
     </section>
   }
 
-  <details class="settings">
+  <details #settings class="settings" (toggle)="areSettingsOpen.set(settings.open)">
     <summary class="settings__title">
       <span>{{ texts.settings.title }}</span>
       <span class="settings__hint">{{ canShare ? texts.settings.hint : texts.settings.hintAlone }}</span>
@@ -88,6 +88,9 @@
       }
       <app-own-settings (lookAtDecks)="decks.show()" />
       <app-deck-sheet #decks />
+      @if (areSettingsOpen()) {
+        <app-new-game-settings />
+      }
     </div>
   </details>
 

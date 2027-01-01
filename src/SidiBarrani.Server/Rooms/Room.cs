@@ -186,14 +186,22 @@ public sealed record Room
     /// <summary>Changes the settings between two games. Everybody has to agree to them, also whoever changes them.</summary>
     public Room Agree(Guid person, RuleSet rules)
     {
-        RuleSet changed = rules.ChangedFrom(Rules);
-        Refuse(AgainstSettingUp(person) ?? (changed.FirstProblem() is null ? null : Refusal.SettingNotPossible));
-
+        Refuse(AgainstSettingUp(person));
+        RuleSet changed = Changed(Rules, rules);
         Seat seat = SeatOrRefuse(person);
 
         return changed == Rules
             ? this
             : this with { Rules = changed, RulesBy = HolderOf(seat)!, Agreed = Agreed.SetItem(seat.Number, null) };
+    }
+
+    /// <summary>What becomes of rules that somebody changes: what does not go with the change gives way.</summary>
+    public static RuleSet Changed(RuleSet before, RuleSet after)
+    {
+        RuleSet changed = after.ChangedFrom(before);
+        Refuse(changed.FirstProblem() is null ? null : Refusal.SettingNotPossible);
+
+        return changed;
     }
 
     /// <summary>Changes how well the AIs play, seat by seat. Nobody has to agree to that again: the rules stay what they are.</summary>

@@ -93,7 +93,7 @@ describe('StartPage', () => {
     expect(visited).toEqual([['/tisch', 'NEW234']]);
   });
 
-  it('should begin alone with what was chosen last', async () => {
+  it('should begin alone with what the settings say', async () => {
     const rules = createExampleRules({ target: 500 });
     me.rules.set({ preset: 'Custom', rules });
     me.levels.set(['Strong', 'Good', 'Good', 'Good']);
@@ -193,13 +193,33 @@ describe('StartPage', () => {
     await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toMatchTextContent('Offizielle Regeln, KI verschieden');
   });
 
-  it('should lead to the table first when somebody wants to choose', async () => {
+  it('should ask which rules there are only when somebody opens the settings, and the next time again', async () => {
+    const asked = vi.spyOn(TestBed.inject(RoomApi), 'rules');
+    const rules = page.getByRole('button', { name: 'Hausregeln', pressed: true });
+    await open();
+    const before: number = asked.mock.calls.length;
+
+    await press(page.getByText('Einstellungen'));
+    await expect.element(rules).toBeVisible();
+    await press(page.getByText('Einstellungen'));
+    await expect.poll(() => document.querySelector('app-new-game-settings')).toBeNull();
+    await press(page.getByText('Einstellungen'));
+    await expect.element(rules).toBeVisible();
+
+    expect(before).toBe(0);
+    expect(asked.mock.calls.length).toBe(2);
+  });
+
+  it('should begin with the rules and the strength that were chosen among the settings', async () => {
     await open();
 
-    await press(page.getByRole('button', { name: 'Regeln und Stärke' }));
+    await press(page.getByText('Einstellungen'));
+    await userEvent.selectOptions(page.getByRole('combobox', { name: 'Stärke der KI' }), 'Anfänger');
+    await press(page.getByRole('button', { name: 'Offiziell' }));
+    await press(page.getByRole('button', { name: /Allein spielen\s*Offizielle Regeln, KI Anfänger/ }));
 
-    expect(api.calls).toEqual([['openRoom', expect.objectContaining({ isShared: false, isReady: false })]]);
-    expect(visited).toEqual([['/tisch', 'NEW234']]);
+    const levels = ['Beginner', 'Beginner', 'Beginner', 'Beginner'];
+    expect(api.calls.at(-1)).toEqual(['openRoom', expect.objectContaining({ isReady: true, preset: 'Published', levels })]);
   });
 
   it('should ask for the name only when friends will read it, and then open the table', async () => {
@@ -300,7 +320,7 @@ describe('StartPage', () => {
       expect(afterNo).toEqual([]);
       expect(api.calls).toEqual([
         ['leave', 'ALONE2'],
-        ['openRoom', expect.objectContaining({ isShared: false, isReady: false })],
+        ['openRoom', expect.objectContaining({ isShared: false, isReady: true })],
       ]);
       expect(visited).toEqual([['/tisch', 'NEW234']]);
     });
@@ -496,7 +516,7 @@ describe('StartPage', () => {
 
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen\s*Geht in dieser Version noch nicht/ })).toBeDisabled();
       await press(page.getByText('Einstellungen'));
-      await expect.element(page.getByRole('switch', { name: 'Töne' })).toBeVisible();
+      await expect.element(page.getByRole('switch', { name: 'Ton' })).toBeVisible();
       expect(page.getByText('Code eingeben').elements()).toEqual([]);
       expect(page.getByLabelText('Dein Name').elements()).toEqual([]);
       expect(page.getByText(/Dein Name/).elements()).toEqual([]);

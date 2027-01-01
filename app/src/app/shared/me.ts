@@ -15,7 +15,7 @@ export class Me {
   /** The code of the table where this person plays alone, for the way back, and of the one with friends; empty if there is none. */
   public readonly alone: WritableSignal<string> = stored('sidibarrani.alone', '');
   public readonly friends: WritableSignal<string> = stored('sidibarrani.friends', '');
-  /** What this person chose last, for the next table they open. */
+  /** What the next table this person opens begins with. Only the settings change it, and no table. */
   public readonly rules: WritableSignal<ChosenRules> = stored<ChosenRules>('sidibarrani.rules', { preset: 'House', rules: null });
   /** For every seat how well its AI plays. */
   public readonly levels: WritableSignal<AiLevel[]> = stored<AiLevel[]>('sidibarrani.levels', ['Strong', 'Strong', 'Strong', 'Strong']);

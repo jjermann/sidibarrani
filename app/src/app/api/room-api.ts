@@ -5,6 +5,7 @@ import { Line } from './line';
 import {
   AiLevel,
   AnswerRequest,
+  CheckedRules,
   ClearTableRequest,
   CommandRefused,
   Deck,
@@ -17,6 +18,7 @@ import {
   RoomOpened,
   RoomScreen,
   RuleCatalog,
+  RulesChange,
   RuleSet,
   SitRequest,
 } from './types';
@@ -116,6 +118,11 @@ export class RoomApi {
 
   public async rules(): Promise<RuleCatalog | null> {
     return (await this.request<RuleCatalog>('GET', '/api/rules')).value;
+  }
+
+  /** What becomes of rules that somebody changes away from any table, or null if that is not possible. */
+  public async checkRules(change: RulesChange): Promise<CheckedRules | null> {
+    return (await this.request<CheckedRules>('POST', '/api/rules/check', change)).value;
   }
 
   public async decks(): Promise<Deck[]> {

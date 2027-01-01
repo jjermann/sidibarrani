@@ -8,7 +8,6 @@ import { fill } from '../src/app/texts/fill';
 import { CARD_NAMES, TEXTS } from '../src/app/texts/texts';
 import { FileServer } from './file-server';
 import { expect, test as base } from './fixtures';
-import { SetupPage } from './pages/setup.page';
 import { StartPage } from './pages/start.page';
 import { TablePage } from './pages/table.page';
 
@@ -96,10 +95,8 @@ test('rules, strength and cards can be chosen without internet, and nobody offer
   await expect(anna.page.getByRole('button', { name: TEXTS.start.friends })).toBeDisabled();
   await expect(anna.page.getByText(TEXTS.start.noFriends)).toBeVisible();
   await anna.start.chooseDeck('Deutschschweizer Karten');
-  const setup: SetupPage = await anna.start.setUpAlone();
-  await setup.chooseShortGame();
-  await setup.begin();
-  const table: TablePage = await setup.start();
+  await anna.start.chooseShortGame();
+  const table: TablePage = await anna.start.playAlone();
 
   const swiss: RegExp = new RegExp(Object.values(CARD_NAMES.Swiss.types).join('|'));
   await expect.poll(async () => (await table.cards()).filter((card: string) => swiss.test(card)).length).toBe(9);

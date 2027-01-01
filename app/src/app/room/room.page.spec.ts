@@ -113,27 +113,13 @@ describe('RoomPage', () => {
       expect(me.rules().preset).toBe('House');
     });
 
-    it('should still be the own rules while this person plays by others', async () => {
-      const own = createExampleRules({ target: 500 });
-      streams[0]!.send(createExampleRoom({ preset: 'Custom', rules: own }));
-      await expect.poll(() => me.rules()).toEqual({ preset: 'Custom', rules: own });
+    it('should not be the rules of a table, also where this person has chosen them', async () => {
+      const rules = createExampleRules({ target: 500 });
 
-      streams[0]!.send(createExampleRoom({ preset: 'House' }));
+      streams[0]!.send(createExampleRoom({ preset: 'Custom', rules }));
 
-      await expect.poll(() => me.rules()).toEqual({ preset: 'House', rules: own });
-    });
-
-    it('should be the name of the rules this person has chosen, and every value only of own ones', async () => {
-      const own = createExampleRules({ target: 500 });
-      streams[0]!.send(createExampleRoom({ preset: 'Published', rules: createExampleRules({ counting: 'Points' }) }));
-      await expect.poll(() => me.rules()).toEqual({ preset: 'Published', rules: null });
-
-      streams[0]!.send(createExampleRoom({ preset: 'Custom', rules: own }));
-      await expect.poll(() => me.rules()).toEqual({ preset: 'Custom', rules: own });
-      streams[0]!.send(createExampleRoom({ preset: 'House', rulesBy: 'Beat' }));
-      await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Hausregeln');
-
-      expect(me.rules()).toEqual({ preset: 'Custom', rules: own });
+      await expect.element(page.getByRole('button', { name: 'Eigene', pressed: true })).toBeVisible();
+      expect(me.rules()).toEqual({ preset: 'House', rules: null });
     });
   });
 

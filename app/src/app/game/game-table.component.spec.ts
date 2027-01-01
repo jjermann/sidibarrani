@@ -266,7 +266,7 @@ describe('GameTableComponent', () => {
     await show(createExamplePlay({ isMyTurn: false, moment: 2, trick: createExampleTrick().slice(1, 2) }));
 
     await press(page.getByRole('button', { name: 'Menü' }));
-    await press(page.getByRole('switch', { name: 'Töne' }));
+    await press(page.getByRole('switch', { name: 'Ton' }));
 
     expect(played.mock.calls).toEqual([['card']]);
     expect(TestBed.inject(Sounds).isOn()).toBe(false);

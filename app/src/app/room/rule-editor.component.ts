@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, InputSignal, output, OutputEmitterRef, Signal, signal, WritableSignal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
-import { RoomScreen, RuleCatalog, RuleOption, RuleSet } from '../api/types';
+import { RoomScreen, RuleCatalog, RuleOption, RulesChange, RuleSet } from '../api/types';
 import { chosenIn } from '../shared/chosen';
 import { Me } from '../shared/me';
 import { fill } from '../texts/fill';
@@ -37,10 +37,11 @@ export class RuleEditorComponent {
   private readonly me: Me = inject(Me);
   private readonly catalog: WritableSignal<RuleCatalog | null> = signal<RuleCatalog | null>(null);
 
-  public readonly rules: InputSignal<RuleSet> = input.required<RuleSet>();
+  /** The values, or null for those of the preset. */
+  public readonly rules: InputSignal<RuleSet | null> = input.required<RuleSet | null>();
   public readonly preset: InputSignal<RoomScreen['preset']> = input.required<RoomScreen['preset']>();
   public readonly isEditable: InputSignal<boolean> = input.required<boolean>();
-  public readonly changed: OutputEmitterRef<RuleSet> = output<RuleSet>();
+  public readonly changed: OutputEmitterRef<RulesChange> = output<RulesChange>();
 
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly title: Signal<string> = computed(() =>
@@ -50,15 +51,26 @@ export class RuleEditorComponent {
     const preset: RoomScreen['preset'] = this.preset();
     const catalog: RuleCatalog | null = this.catalog();
 
-    return preset !== 'Custom' ? TEXTS.rules.meanings[preset] : catalog === null ? '' : ownRulesInWords(this.rules(), catalog);
+    const rules: RuleSet | null = this.inForce();
+
+    return preset !== 'Custom' ? TEXTS.rules.meanings[preset] : catalog === null || rules === null ? '' : ownRulesInWords(rules, catalog);
   });
+  private readonly inForce: Signal<RuleSet | null> = computed(
+    () => this.rules() ?? (this.preset() === 'Published' ? this.catalog()?.published : this.catalog()?.house) ?? null,
+  );
   protected readonly groups: Signal<RuleGroup[]> = computed(() => {
+    const rules: RuleSet | null = this.inForce();
+
+    if (rules === null) {
+      return [];
+    }
+
     const options: RuleOption[] = this.catalog()?.settings ?? [];
     const groups: RuleOption['group'][] = [...new Set(options.map((option: RuleOption) => option.group))];
 
     return groups.map((group: RuleOption['group']) => ({
       title: TEXTS.rules.groups[group],
-      rows: options.filter((option: RuleOption) => option.group === group).map((option: RuleOption) => this.rowOf(option)),
+      rows: options.filter((option: RuleOption) => option.group === group).map((option: RuleOption) => rowOf(option, rules)),
     }));
   });
 
@@ -74,7 +86,7 @@ export class RuleEditorComponent {
     const rules: RuleSet | undefined = this.catalog()?.[preset];
 
     if (rules !== undefined) {
-      this.changed.emit(rules);
+      this.change(rules);
     }
   }
 
@@ -85,34 +97,41 @@ export class RuleEditorComponent {
     if (own === null || this.preset() === 'Custom') {
       settings.open = true;
     } else {
-      this.changed.emit(own);
+      this.change(own);
     }
   }
 
   // Both show what is in force until the server says otherwise: it may refuse.
   protected toggle(row: RuleRow, event: Event): void {
     (event.target as HTMLInputElement).checked = row.isOn;
-    this.changed.emit({ ...this.rules(), [row.key]: !row.isOn });
+    this.change({ [row.key]: !row.isOn });
   }
 
   protected select(row: RuleRow, event: Event): void {
     const value: string = chosenIn(event, row.value);
-    this.changed.emit({ ...this.rules(), [row.key]: row.isNumber ? Number(value) : value });
+    this.change({ [row.key]: row.isNumber ? Number(value) : value });
   }
 
-  private rowOf(option: RuleOption): RuleRow {
-    const key: RuleKey = option.key as RuleKey;
-    const rules: RuleSet = this.rules();
-    const value: RuleSet[RuleKey] = rules[key];
+  private change(rules: Partial<RuleSet>): void {
+    const before: RuleSet | null = this.inForce();
 
-    return {
-      key,
-      label: TEXTS.rules.names[key],
-      isNumber: option.isNumber,
-      options: option.options.map((choice: string) => ({ value: choice, label: valueText(key, choice as RuleSet[RuleKey], rules) })),
-      value: String(value),
-      text: valueText(key, value, rules),
-      isOn: value === true,
-    };
+    if (before !== null) {
+      this.changed.emit({ before, after: { ...before, ...rules } });
+    }
   }
+}
+
+function rowOf(option: RuleOption, rules: RuleSet): RuleRow {
+  const key: RuleKey = option.key as RuleKey;
+  const value: RuleSet[RuleKey] = rules[key];
+
+  return {
+    key,
+    label: TEXTS.rules.names[key],
+    isNumber: option.isNumber,
+    options: option.options.map((choice: string) => ({ value: choice, label: valueText(key, choice as RuleSet[RuleKey], rules) })),
+    value: String(value),
+    text: valueText(key, value, rules),
+    isOn: value === true,
+  };
 }

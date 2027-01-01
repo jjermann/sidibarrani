@@ -51,10 +51,8 @@ test('one person plays with Swiss cards, in their words, and changes the deck in
 
 test('a whole game can be played again, and its rules are still there the next time', async ({ anna }) => {
   test.slow();
-  const setup: SetupPage = await anna.start.setUpAlone();
-  await setup.chooseShortGame();
-  await setup.begin();
-  const table: TablePage = await setup.start();
+  await anna.start.chooseShortGame();
+  const table: TablePage = await anna.start.playAlone();
 
   await table.playUntil(table.again);
   await table.again.click();

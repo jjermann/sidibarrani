@@ -105,7 +105,8 @@ of the others (nothing measurable).
 ## Open with the maintainer
 
 - **On the first two phones,** Android and iPhone: how long does the first start take, and the next one? Is the game still there after a locked
-  phone, and after a day? Does a touch answer at once while an AI thinks?
+  phone, and after a day? Does a touch answer at once while an AI thinks? Is everything still in reach with the large text that many older
+  people set on Android? It makes the page as narrow as 280 px, and nobody has looked at that yet.
 - **The old card pictures** are out of the history of every branch. GitHub keeps old commits for a while for whoever knows their number; only its
   support or a repository created anew removes them for good. Is that needed?
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,

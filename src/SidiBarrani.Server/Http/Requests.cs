@@ -47,6 +47,20 @@ public sealed record OpenRoomRequest(
 
 public sealed record RoomOpened(string Code);
 
+/// <summary>Somebody changes the rules their next tables begin with. Nobody else has to agree, and no table hears of it.</summary>
+public sealed record RulesChange(RuleSet Before, RuleSet After)
+{
+    public CheckedRules Check()
+    {
+        RuleSet rules = Room.Changed(Before, After);
+
+        return new CheckedRules(rules.Preset, rules);
+    }
+}
+
+/// <summary>Rules that are possible, and what they are called.</summary>
+public sealed record CheckedRules(RulePreset Preset, RuleSet Rules);
+
 /// <summary>For every seat how well its AI plays.</summary>
 public sealed record LevelsRequest(IReadOnlyList<AiLevel> Levels);
 

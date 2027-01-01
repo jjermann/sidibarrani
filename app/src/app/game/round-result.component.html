@@ -63,9 +63,9 @@
         }
       </button>
       <div class="links">
-        <button type="button" class="link" (click)="toSetup.emit()">
-          {{ isShared() ? texts.result.setup : texts.result.setupAlone }}
-        </button>
+        @if (isShared()) {
+          <button type="button" class="link" (click)="toSetup.emit()">{{ texts.result.setup }}</button>
+        }
         <button type="button" class="link" popovertarget="last-trick">{{ texts.table.lastTrick }}</button>
       </div>
     } @else if (rows().length > 0) {

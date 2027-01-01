@@ -231,6 +231,31 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    public async Task OwnRules_WhenChanged_ShouldComeBackPossibleAndByTheirName()
+    {
+        // Arrange
+        using HttpClient client = Factory.CreateClient();
+        RuleSet withoutBonus = RuleSet.House with { MatchBonus = false };
+
+        // Act
+        JsonNode own = await Check(RuleSet.House, withoutBonus);
+        JsonNode published = await Check(withoutBonus, RuleSet.Published);
+        HttpResponseMessage impossible = await Send(RuleSet.House, new RuleSet { Target = 17 });
+
+        // Assert
+        (own["preset"]!.ToString(), (bool)own["rules"]!["matchBonus"]!).ShouldBe(("Custom", false));
+        own["rules"]!["general"]!.ToString().ShouldBe("None", "without the bonus for a Match there is no General");
+        published["preset"]!.ToString().ShouldBe("Published");
+        impossible.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        async Task<JsonNode> Check(RuleSet before, RuleSet after) =>
+            (await (await Send(before, after)).Content.ReadFromJsonAsync<JsonNode>())!;
+
+        Task<HttpResponseMessage> Send(RuleSet before, RuleSet after) =>
+            client.PostAsJsonAsync("/api/rules/check", new RulesChange(before, after), Json);
+    }
+
+    [TestMethod]
     public async Task Table_WhenItsRulesAreNotPossible_ShouldNotBeLeftBehind()
     {
         // Arrange

@@ -104,6 +104,7 @@ public sealed class PageServer(TimeProvider time, ILogger<RoomHost> logger)
         (method, path) switch
         {
             ("GET", ["rules"]) => RuleCatalog.Screen,
+            ("POST", ["rules", "check"]) => Read<RulesChange>(body).Check(),
             ("POST", ["rooms"]) => Read<OpenRoomRequest>(body).OpenIn(Rooms, Me),
             ("GET", ["rooms", string code]) => Rooms.Find(code).ScreenFor(Me),
             (_, ["rooms", string code, .. string[] rest]) => Do(code, CommandOf(method, rest, body)),

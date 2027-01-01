@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page, userEvent } from 'vitest/browser';
-import { RuleSet } from '../api/types';
+import { RulesChange, RuleSet } from '../api/types';
 import { Me } from '../shared/me';
 import { createExampleRules } from '../testing/example-factories';
 import { press } from '../testing/page';
@@ -18,7 +18,7 @@ describe('RuleEditorComponent', () => {
     fixture.componentRef.setInput('rules', createExampleRules());
     fixture.componentRef.setInput('preset', 'House');
     fixture.componentRef.setInput('isEditable', true);
-    fixture.componentInstance.changed.subscribe((rules: RuleSet) => changes.push(rules));
+    fixture.componentInstance.changed.subscribe(({ after }: RulesChange) => changes.push(after));
     await fixture.whenStable();
   });
 
@@ -100,6 +100,21 @@ describe('RuleEditorComponent', () => {
     await userEvent.selectOptions(page.getByRole('combobox', { name: 'Schreiben' }), 'genaue Punkte');
 
     expect(changes).toEqual([createExampleRules({ bidStep: 5 }), createExampleRules({ counting: 'Points' })]);
+  });
+
+  it('should know the values of a preset by itself, and say what a change begins with', async () => {
+    const whole: RulesChange[] = [];
+    fixture.componentInstance.changed.subscribe((change: RulesChange) => whole.push(change));
+    fixture.componentRef.setInput('rules', null);
+    fixture.componentRef.setInput('preset', 'Published');
+    await openSettings();
+    const shown: Locator = page.getByRole('combobox', { name: 'Schreiben' });
+    await expect.element(shown).toHaveDisplayValue('genaue Punkte');
+
+    await userEvent.selectOptions(shown, 'in Zehnern, gerundet');
+
+    const before: RuleSet = createExampleRules({ counting: 'Points', multiplies: 'BidOnly' });
+    expect(whole).toEqual([{ before, after: { ...before, counting: 'Tens' } }]);
   });
 
   it('should show what is in force until the server agrees', async () => {

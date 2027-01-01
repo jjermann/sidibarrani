@@ -76,7 +76,7 @@
   @if (!room().isSeated) {
     <app-rule-help [rules]="room().rules" />
     <button type="button" class="quiet" (click)="home.emit()">{{ texts.common.toStart }}</button>
-  } @else if (room().isShared) {
+  } @else {
     <button type="button" class="quiet" (click)="leave.emit()">{{ texts.setup.leave }}</button>
   }
 </main>

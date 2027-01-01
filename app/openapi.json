@@ -48,6 +48,46 @@
         }
       }
     },
+    "/api/rules/check": {
+      "post": {
+        "tags": [
+          "Rules"
+        ],
+        "operationId": "CheckRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulesChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckedRules"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rooms": {
       "get": {
         "tags": [
@@ -951,6 +991,21 @@
           }
         }
       },
+      "CheckedRules": {
+        "required": [
+          "preset",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "preset": {
+            "$ref": "#/components/schemas/RulePreset"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/RuleSet"
+          }
+        }
+      },
       "ClearTableRequest": {
         "required": [
           "moment"
@@ -1487,6 +1542,21 @@
           "Published",
           "Custom"
         ]
+      },
+      "RulesChange": {
+        "required": [
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/RuleSet"
+          },
+          "after": {
+            "$ref": "#/components/schemas/RuleSet"
+          }
+        }
       },
       "RuleSet": {
         "required": [

@@ -45,6 +45,8 @@ if (Directory.Exists(decks))
 app.MapOpenApi();
 app.MapGet("/api/decks", () => DeckCatalog.In(decks)).WithTags("Decks").WithName("ListDecks");
 app.MapGet("/api/rules", () => RuleCatalog.Screen).WithTags("Rules").WithName("GetRules");
+app.MapPost("/api/rules/check", (RulesChange change) => change.Check()).WithTags("Rules").WithName("CheckRules")
+    .WithMetadata(RoomEndpoints.Refused(StatusCodes.Status409Conflict));
 app.MapGet("/health", () => TypedResults.Ok()).ExcludeFromDescription();
 app.MapRooms();
 app.MapAppFallback();

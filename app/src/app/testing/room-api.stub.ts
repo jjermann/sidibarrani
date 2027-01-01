@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { RoomApi } from '../api/room-api';
-import { Deck, RoomScreen } from '../api/types';
+import { CheckedRules, Deck, RoomScreen, RuleCatalog, RulesChange, RuleSet } from '../api/types';
 import { createExampleCatalog, createExampleDeck, createExampleSwissDeck } from './example-factories';
 
 type Command = {
@@ -25,11 +25,20 @@ export interface RoomApiStub {
   /** Every command in order, with what was sent. */
   readonly calls: [string, ...unknown[]][];
   /** The commands that the server does not carry out. */
-  readonly refused: Set<Command>;
+  readonly refused: Set<Command | 'checkRules'>;
   readonly provider: Provider;
 }
 
 const DECKS: Deck[] = [createExampleDeck(), createExampleDeck({ key: 'french-bellot', name: 'Pokerkarten' }), createExampleSwissDeck()];
+
+const CATALOG: RuleCatalog = createExampleCatalog();
+
+/** Nothing gives way here, and the rules are called what they are. */
+function checked(rules: RuleSet): CheckedRules {
+  const is = (other: RuleSet): boolean => JSON.stringify(other) === JSON.stringify(rules);
+
+  return { preset: is(CATALOG.house) ? 'House' : is(CATALOG.published) ? 'Published' : 'Custom', rules };
+}
 
 /**
  * The server without a server: commands are noted down and succeed unless they are `refused`, a new table always has the code `NEW234`.
@@ -37,7 +46,7 @@ const DECKS: Deck[] = [createExampleDeck(), createExampleDeck({ key: 'french-bel
  */
 export function createRoomApiStub(rooms: RoomScreen[] = [], decks: Deck[] = DECKS): RoomApiStub {
   const calls: [string, ...unknown[]][] = [];
-  const refused: Set<Command> = new Set<Command>();
+  const refused: RoomApiStub['refused'] = new Set<Command | 'checkRules'>();
   const note =
     <T>(name: string, answer: T) =>
     (...args: unknown[]): Promise<T> => {
@@ -52,7 +61,12 @@ export function createRoomApiStub(rooms: RoomScreen[] = [], decks: Deck[] = DECK
     ...commands,
     find: (code: string) => Promise.resolve(rooms.find((room: RoomScreen) => room.code === code) ?? null),
     openRoom: note('openRoom', { value: 'NEW234', isRefused: false }),
-    rules: () => Promise.resolve(createExampleCatalog()),
+    rules: () => Promise.resolve(CATALOG),
+    checkRules: async ({ before, after }: RulesChange) => {
+      await note('checkRules', true)({ before, after });
+
+      return refused.has('checkRules') ? null : checked(after);
+    },
     decks: () => Promise.resolve(decks),
   };
 

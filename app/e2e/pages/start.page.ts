@@ -1,6 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
 import { takeDeck } from './deck-sheet';
+import { chooseRule } from './rules';
 import { SetupPage } from './setup.page';
 import { TablePage } from './table.page';
 
@@ -22,8 +23,15 @@ export class StartPage {
   }
 
   public async chooseDeck(name: string): Promise<void> {
-    await this.page.getByText(TEXTS.settings.title).click();
+    await this.openSettings();
     await takeDeck(this.page, name);
+  }
+
+  /** From now on the shortest game there is, against AIs that make it easy. */
+  public async chooseShortGame(): Promise<void> {
+    await this.openSettings();
+    await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
+    await chooseRule(this.page, 'target', '500');
   }
 
   /** Straight into the cards. */
@@ -31,13 +39,6 @@ export class StartPage {
     await this.alone.click();
 
     return TablePage.of(this.page);
-  }
-
-  /** To the table first, for other rules and other AIs. */
-  public async setUpAlone(): Promise<SetupPage> {
-    await this.page.getByRole('button', { name: TEXTS.start.setUp }).click();
-
-    return SetupPage.of(this.page);
   }
 
   /** A table for friends. Somebody who comes for the first time is asked for the name. */
@@ -67,5 +68,11 @@ export class StartPage {
   /** A table in the list, by the name of somebody who sits there. */
   public openTableOf(name: string): Locator {
     return this.page.getByRole('button', { name });
+  }
+
+  private async openSettings(): Promise<void> {
+    if (!(await this.page.getByRole('button', { name: TEXTS.settings.deck }).isVisible())) {
+      await this.page.getByText(TEXTS.settings.title).click();
+    }
   }
 }

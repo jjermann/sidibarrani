@@ -20,7 +20,8 @@ phone and computer. It is a private project for a small circle, not a public pla
    lost the connection.
 4. **Agree on the rules.** House rules or published ones with one touch, and every setting in `rules.md` can be changed. With
    friends the game starts once everyone who is there wants to, which counts for exactly the rules they have seen.
-5. **Set up the AIs.** Three levels, for all of them or for each seat: a strong partner can sit with somebody who still learns.
+5. **Set up the AIs.** Three levels for all of them, and at a table with friends also for each seat: a strong partner can sit with somebody
+   who still learns.
 6. **Set the pace.** How fast the AIs play, and whether a trick stays until somebody puts it away. For the whole table, at
    any time during a game.
 7. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
@@ -28,10 +29,10 @@ phone and computer. It is a private project for a small circle, not a public pla
 8. **Pick your deck.** French Jass cards first, poker cards, or the cards of German Switzerland. Names and symbols follow it: whoever plays with
    Swiss cards reads "Rosen" where their partner reads "Herz".
 
-Rules, strength and pace that somebody chose also count for the next table they open, so there is no page for defaults. There are three places to
-set something, with one question each: **Einstellungen** on the start page (what is mine: name, sounds, cards), the **page of the table** (what do
-we play: rules, strength), and the **menu in a game** (what can still change, for everybody or only for me). What is mine stays in the browser of
-this device.
+There are three places to set something, with one question each: **Einstellungen** on the start page (what is mine: name, sound, cards, and the
+rules and the strength of the AIs that my games begin with), the **page of a table with friends** (what do we play this time), and the **menu in a
+game** (what can still change, for everybody or only for me). A table begins with the settings of whoever opens it, and what is changed there counts
+only there. Only the pace is remembered from the last table. What is mine stays in the browser of this device.
 
 ## What always holds
 

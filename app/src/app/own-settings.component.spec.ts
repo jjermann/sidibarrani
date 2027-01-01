@@ -23,7 +23,7 @@ describe('OwnSettingsComponent', () => {
   it('should switch the sounds off for this browser', async () => {
     await open();
 
-    await press(page.getByRole('switch', { name: 'Töne' }));
+    await press(page.getByRole('switch', { name: 'Ton' }));
 
     expect(TestBed.inject(Sounds).isOn()).toBe(false);
   });
@@ -42,7 +42,7 @@ describe('OwnSettingsComponent', () => {
   it('should not speak of a choice where there is only one deck', async () => {
     await open(createRoomApiStub([], [createExampleDeck()]));
 
-    await expect.element(page.getByRole('switch', { name: 'Töne' })).toBeVisible();
+    await expect.element(page.getByRole('switch', { name: 'Ton' })).toBeVisible();
     expect(page.getByRole('button').elements()).toEqual([]);
   });
 });

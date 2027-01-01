@@ -24,7 +24,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | Rosen, Schilten, Schellen, Eicheln; Under, Ober, Banner | `Hearts`, `Spades`, `Diamonds`, `Clubs`; `jack`, `queen`, `10` | What suits and cards are called with Swiss cards. The code has one name for both |
 | (above, in the middle) | `Contract` | The highest bid so far, later what is played: by whom, and whether it is doubled |
 | Weiter (while bidding) | `Pass` | Not bidding |
-| Spielen, Mit 2 KI starten, Bereit, Weiter (after a round), Nochmals spielen | `Ready` | Wanting to go on |
+| Mit 2 KI starten, Bereit, Weiter (after a round), Nochmals spielen | `Ready` | Wanting to go on |
 | Nichts sagen | `Nothing` | Not calling a Sidi or Barrani when asked; the others do not learn of it |
 | Sidi, Barrani | `Sidi`, `Barrani`; both: `Doubling` | Doubling by the opponents, redoubling by the bidding team |
 | | call | What everybody hears in the bidding: a bid, a pass, a Sidi, a Barrani |
@@ -39,6 +39,6 @@ One word for one thing, in the code as in the documents. The left column is what
 | Regeln: Hausregeln, Offiziell, Eigene | `RuleSet`; its name: `RulePreset` | The settings of the game, defined in `rules.md` |
 | Tempo | `Pace` | Speed of the table and how a trick goes; no rule of the game |
 | Kartenbild | deck | The pictures of the cards; each person picks their own, and the names and symbols of the suits follow |
-| Einstellungen | own settings | What concerns only one person: name, sounds, deck. It stays in this browser |
+| Einstellungen | own settings | What concerns only one person: name, sound, deck, and what their new games begin with: rules and strength of the AIs. It stays in this browser |
 | Für alle am Tisch, Nur für dich | | The two parts of the menu in a game |
 | Über | about | Where the pictures of the cards come from, and under which licence |

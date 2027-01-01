@@ -74,6 +74,9 @@ public sealed class PageServerTests
     private static readonly (string Command, object? Body)[] Visit =
     [
         ("GET /api/rules", null),
+        ("POST /api/rules/check", new { before = RuleSet.House, after = RuleSet.House with { MatchBonus = false } }),
+        ("POST /api/rules/check", new { before = RuleSet.House, after = new RuleSet { Target = 17 } }),
+        ("POST /api/rules/check", new { before = RuleSet.House }),
         ("POST /api/rooms", new { name = "", isShared = false, isReady = true, preset = "Custom", rules = new { doubling = "Thrice" } }),
         ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom }),
         ("POST /api/rooms", TableAlone with { Preset = RulePreset.Custom, Rules = new RuleSet { Target = 17 } }),

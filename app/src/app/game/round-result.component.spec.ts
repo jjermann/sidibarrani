@@ -122,12 +122,12 @@ describe('RoundResultComponent', () => {
     await expect.element(page.getByRole('button', { name: 'Letzter Stich' })).toBeVisible();
   });
 
-  it('should not speak of seats to somebody who plays alone', async () => {
+  it('should speak neither of seats nor of other rules to somebody who plays alone: the settings have them', async () => {
     fixture.componentRef.setInput('isShared', false);
     await show(createExampleResult({ hasWon: true }));
 
-    await expect.element(page.getByRole('button', { name: 'Regeln und Stärke ändern' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Zur Startseite', exact: true })).toBeVisible();
+    expect(page.getByRole('button', { name: /ändern/ }).elements()).toEqual([]);
   });
 
   it('should say that the next game has other rules, and above the button who has changed them', async () => {
