@@ -14,6 +14,13 @@ and stays in `git log`.
 4. Then press **Publish the page** (never run yet; Pages is switched to it), and try one Android phone and one iPhone.
 5. Simplify: the data-saving part of the updates can go, the maintainer finds the whole too much.
 
+Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; one library and
+one list of commands for both builds (below, "One app"); scripts smuggled in through a name were only looked for in the code, not tried in
+the finished app; the base images were not checked for known holes.
+
+The long training starts on 1 January at 22:00 (`artifacts/training/tonight.sh`), results in `artifacts/training/night-results.txt`. `joint4` goes into the
+app only if it does better with the stranger `apart3` and is no weaker in the `duel`. `joint3` was not better in the duel (+0.5 ± 1.8) and stayed out.
+
 ## Next, in this order
 
 1. **One app,** see below: alone on the device, with friends on the server, one build, one address.
@@ -22,7 +29,7 @@ and stays in `git log`.
 
 Later, an idea of the maintainer: **a counting aid** ("Zählhilfe"), a switch of the table beside the rules, off by default, because counting along is
 part of the game and it would be unfair if only some had it. In the head of the table, below the score, the card points of the running round
-(+43, +12), below the bid how many trumps are gone (5 of 9). The AI knows both anyway.
+(+43, +12), below the bid how many trumps are gone (5 of 9). A mark shows when the bid is already reached, or can no longer be. The AI knows both anyway.
 
 Also later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
