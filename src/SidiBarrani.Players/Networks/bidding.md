@@ -1,6 +1,6 @@
 # bidding.network
 
-What every call promises, and who holds the hidden cards. How such a network is made: `docs/training.md`.
+What every call promises, and who holds the hidden cards. How such a network is made: `docs/ai.md`.
 
 | | |
 | --- | --- |

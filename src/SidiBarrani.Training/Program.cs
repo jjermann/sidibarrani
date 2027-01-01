@@ -10,7 +10,7 @@ using SidiBarrani.Players;
 using SidiBarrani.Players.Networks;
 using SidiBarrani.Training;
 
-// How the AI learns the game, and how good it is. What stands behind it: docs/training.md.
+// How the AI learns the game, and how good it is. What stands behind it: docs/ai.md.
 const string Usage = """
     dotnet run -c Release --project src/SidiBarrani.Training -- <command>
 

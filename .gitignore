@@ -27,6 +27,9 @@ playwright-report/
 # Private decks stay on this machine (docs/architecture.md → Card decks)
 decks/*.local/
 
+# Other branches, checked out beside this one
+.worktrees/
+
 # Settings of one developer
 .claude/settings.local.json
 *.local.md

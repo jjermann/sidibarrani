@@ -1,3 +1,14 @@
 {
-  "includeCoAuthoredBy": false
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git -C * push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git branch -D *)",
+      "PowerShell(git push *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(git branch -D *)"
+    ]
+  }
 }

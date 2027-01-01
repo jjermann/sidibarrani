@@ -1,6 +1,6 @@
 # cards.network
 
-What every card promises compared with the others, and who holds the hidden ones. How such a network is made: `docs/training.md`.
+What every card promises compared with the others, and who holds the hidden ones. How such a network is made: `docs/ai.md`.
 
 | | |
 | --- | --- |

@@ -13,6 +13,9 @@ Read in this order, then say briefly what you understood before proposing anythi
 4. `work/plan.md`: the steps, the open questions.
 5. `git log -5`: why things are as they are.
 
+Before touching the AI also `docs/ai.md`; before touching identity, hosting or anything that is reachable from outside `docs/security.md`.
+All documents and who they are for: `README.md`.
+
 ## The mantra
 
 **Simple, elegant, compact, powerful, converged.** One way to do a thing. Less text, less code, fewer parts.
@@ -33,7 +36,9 @@ Read in this order, then say briefly what you understood before proposing anythi
   reviewed the change.
 - `develop` is the main line. Work happens on `feature/<name>` and is squashed into `develop`; nothing is committed to
   `develop` directly. `archive/<year>-<name>` keeps earlier attempts and is never changed.
-- Commit messages are short and in English. There are no tickets.
+- Commit messages are short and in English, without attribution lines. There are no tickets.
+- Other branches are checked out beside this one in `.worktrees/`. Run commands from the root of the repository: a shell call that begins
+  with `cd` moves the whole session there.
 - Keep answers short. Give the context needed to understand them, say what is and what would change, and put decisions
   and questions last.
 
@@ -50,7 +55,9 @@ Never edit by hand: `app/openapi.json`, `app/src/app/api/schema.ts`.
 
 @docs/guidelines/communication.md
 @docs/guidelines/backend-style.md
+@docs/guidelines/backend-app.md
 @docs/guidelines/angular-style.md
+@docs/guidelines/angular-app.md
 
-The guidelines are unchanged copies, shared with the maintainer's other projects: a change goes into all of them. One
-exception here: the inner loop of `Game` may trade style for speed, kept together in as few files as possible.
+`communication.md` and the two `-style.md` are unchanged copies, shared with the maintainer's other projects: a change goes into all of them.
+So are the skills `orient`, `polish`, `fresh-review` and `dependabot`. What holds only here is in the two `-app.md`.

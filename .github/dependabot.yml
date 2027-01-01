@@ -13,6 +13,14 @@ updates:
       - { dependency-name: 'Microsoft.AspNetCore.*', update-types: ['version-update:semver-major'] }
       - { dependency-name: 'Microsoft.Extensions.*', update-types: ['version-update:semver-major'] }
 
+  # global.json. A new major moves the target framework and the images with it.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 4 }
+    ignore:
+      - { dependency-name: '*', update-types: ['version-update:semver-major'] }
+
   - package-ecosystem: npm
     directory: /app
     schedule: { interval: weekly }

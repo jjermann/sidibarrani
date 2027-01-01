@@ -22,6 +22,48 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 
 `AppHost` (Aspire) starts server and app together for development.
 
+## What happens when somebody plays a card
+
+```mermaid
+sequenceDiagram
+  participant A as Anna's phone
+  participant S as Server
+  participant G as Game
+  participant E as every phone at the table
+  A->>S: card 5, seen at moment 107
+  Note over S: who is it, has she a seat,<br/>is it still moment 107?
+  S->>G: seat 0 answers 5
+  Note over G: do the rules of this table<br/>allow that card now?
+  alt no
+    S-->>A: refused, with the reason
+  else yes
+    G-->>S: the next state, and for each seat what it may see
+    S-->>E: everybody their own new screen
+  end
+```
+
+- **The server decides, the app only draws.** What is not allowed has no number in the app. Somebody who builds their own app gains nothing by
+  that: `Room` asks whether this person may do it at this table now, `Round` whether the rules allow the answer.
+- **An AI takes the same way.** It gets what its seat may see, and its answer is checked by the same rules.
+
+**The open stream.** A browser can ask, but a server can only answer. So that the moves of the others arrive by themselves, every browser asks
+one question when it opens a table, "what does my table look like?", and the server never finishes the answer: whenever something changes it
+sends the next complete screen over the same response (server-sent events). If the line breaks, the browser asks again and gets the newest
+screen; nothing has to be caught up.
+
+## Where a game lives
+
+In the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the state. The browser
+keeps nothing but the secret cookie that gets its person the seat back.
+
+| What follows from that | |
+| --- | --- |
+| The server is stateful | Every command and every stream of a table has to reach the process that has it in memory. A second server beside it would not know the table |
+| It carries enough | A table that waits costs next to nothing. Only an AI that thinks needs the processor, for a second or two at a time |
+| A restart ends the running games | Also an update of the server. Nobody has lost more than an evening's score so far |
+
+This is on purpose: a running game needs one place that decides who was first, and a game at a table is small and short.
+
 ## One question at a time
 
 A round is a sequence of single questions. The state always names exactly one seat that is asked and what it may answer;
@@ -51,7 +93,7 @@ Every possible answer has a fixed number, the same for all settings: 36 cards, p
 from 40 to 155 in steps of 5, 157, Match and General for six game types, in blocks with gaps for later additions. Settings
 only decide which numbers are allowed at the moment. A network therefore always has the same outputs, and the log is a list of small numbers.
 
-## Everyone gets every change, and only their own view
+## Everybody gets a whole picture, and only their own
 
 After every change, each seat gets a new, complete **view**: its own cards, everything public of this round (bids, tricks),
 the score, the settings, who is asked, its own allowed answers, and what it could bid if it were asked. The view is built in
@@ -193,7 +235,7 @@ is one; CI only compiles it.
 
 ## The AI
 
-How it plays, what it has learned and how it is trained: `training.md`. What it rests on:
+How it plays, what it has learned and how it is trained: `ai.md`. What it rests on:
 
 - **It learns by playing,** bids and cards alike, and nobody tells it how. Of every answer it only learns what came of it on the same deal
   compared with the others.

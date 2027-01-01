@@ -54,7 +54,7 @@ the C# code runs inside the page, which keeps itself and the running game. Missi
 
 ## AI: what comes next
 
-How it works: `docs/training.md`, how good it is: `cards.md` beside the networks. Ordered by what is expected of it:
+How it works: `docs/ai.md`, how good it is: `cards.md` beside the networks. Ordered by what is expected of it:
 
 1. **More practice.** Both curves still rose when time was up. Another night, going on from `joint2`.
 2. **Learning from its own thinking.** Thinking brings eight tens per round over first sight. If the networks learn from what was
