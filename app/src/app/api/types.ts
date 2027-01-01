@@ -12,6 +12,7 @@ export type TypedAnswer = Schemas['TypedAnswer'];
 export type TrickCard = Schemas['TrickCard'];
 export type CallScreen = Schemas['CallScreen'];
 export type ContractScreen = Schemas['ContractScreen'];
+export type CountScreen = Schemas['CountScreen'];
 export type Place = Schemas['Place'];
 export type Doubling = Schemas['Doubling'];
 export type ResultScreen = Schemas['ResultScreen'];

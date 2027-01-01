@@ -39,6 +39,35 @@ export async function useScreen(width: number, height: number): Promise<void> {
   onTestFinished(async () => page.viewport(...WINDOW));
 }
 
+/** Letters as wide as those on the computers of GitHub: a phone that chooses wide ones has to do with the same room. */
+export function useWideFont(): void {
+  document.documentElement.style.fontFamily = "Verdana, 'DejaVu Sans'";
+  onTestFinished(() => {
+    document.documentElement.style.fontFamily = '';
+  });
+}
+
+/** Which of these elements, by their names, lie on each other, and which are not wholly on the screen. */
+export function overlapping(elements: Record<string, Element>): string[] {
+  const boxes: [string, DOMRect][] = Object.entries(elements).map(([name, element]) => [name, element.getBoundingClientRect()]);
+
+  return boxes.flatMap(([name, box], index) => [
+    ...(box.width > 0 && box.left >= 0 && box.right <= innerWidth ? [] : [`${name} beyond the screen`]),
+    ...boxes
+      .slice(index + 1)
+      .filter(([, other]) => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom)
+      .map(([other]) => `${name} on ${other}`),
+  ]);
+}
+
+/** Whether an element shows all of a part of it, instead of cutting it off. */
+export function isWithin(part: Range, element: Element): boolean {
+  const inner: DOMRect = part.getBoundingClientRect();
+  const outer: DOMRect = element.getBoundingClientRect();
+
+  return inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom;
+}
+
 /** How many pixels of an element, across its middle, really take the finger: what lies on top does not count. */
 export function reachableWidth(element: Element): number {
   const box: DOMRect = element.getBoundingClientRect();

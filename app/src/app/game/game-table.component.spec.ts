@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Locator, page, userEvent } from 'vitest/browser';
 import { Title } from '@angular/platform-browser';
-import { Bid, ContractScreen, RoomScreen, TableScreen, UsAndThem } from '../api/types';
+import { Bid, ContractScreen, CountScreen, RoomScreen, SeatScreen, TableScreen, UsAndThem } from '../api/types';
 import { Sounds } from '../shared/sounds';
 import {
   createExampleBid,
   createExampleContract,
+  createExampleCount,
+  createExamplePace,
   createExamplePlay,
   createExampleResult,
   createExampleRoom,
@@ -14,7 +16,7 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { press, reachableWidth, useScreen } from '../testing/page';
+import { isWithin, overlapping, press, reachableWidth, useScreen, useWideFont } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { GameTableComponent } from './game-table.component';
 
@@ -143,7 +145,7 @@ describe('GameTableComponent', () => {
     });
 
     it('should not let the announcement cover the first card at a quick table', async () => {
-      const quick: RoomScreen = createExampleRoom({ pace: { speed: 'Fast', clearByHand: true } });
+      const quick: RoomScreen = createExampleRoom({ pace: createExamplePace({ speed: 'Fast' }) });
       await show(createExampleTable({ isMyTurn: false, contract: createExampleContract() }), quick);
 
       await show(DOUBLED, quick);
@@ -196,6 +198,150 @@ describe('GameTableComponent', () => {
       await useScreen(320, 568);
 
       expect(reachableWidth(page.getByRole('button', { name: 'Menü' }).element())).toBe(48);
+    });
+  });
+
+  describe('when the table counts along', () => {
+    const NOTHING_YET: CountScreen = createExampleCount({ cardPoints: { us: 0, them: 0 }, trumpsLeft: null });
+    /** The most that has to stand in the head: three digits for both teams, a name instead of a number, and a Barrani. */
+    const LONGEST: Partial<TableScreen> = {
+      score: { us: 185, them: 172 },
+      contract: createExampleContract({
+        bid: createExampleBid({ points: 257 }),
+        by: 'Partner',
+        doubled: 'SidiAndBarrani',
+        doubledBy: 'Partner',
+      }),
+    };
+
+    /** Where the felt begins: so high is all that stands above it. */
+    function feltTop(): number {
+      return page.getByRole('main').element().getBoundingClientRect().top;
+    }
+
+    function topsOfTheSides(): number[] {
+      return ['Heidi', 'Trudi'].map((name: string) => page.getByText(name).first().element().getBoundingClientRect().top);
+    }
+
+    it('should show what was played below the score, mark the bid in the head alone, and say so', async () => {
+      await show(createExamplePlay({ count: createExampleCount({ cardPoints: { us: 43, them: 72 } }) }));
+      const count: CountScreen = createExampleCount({ cardPoints: { us: 43, them: 114 }, trumpsLeft: 0, isMade: true });
+
+      await show(createExamplePlay({ question: 'None', result: createExampleResult(), count }));
+
+      await expect.element(page.getByRole('img', { name: 'Kartenpunkte: Wir 43, Gegner 114' })).toBeVisible();
+      await expect.element(page.getByText('Trümpfe übrig')).toBeVisible();
+      await expect.element(page.getByRole('banner').getByRole('img', { name: '90 Ecke, geschafft', exact: true })).toBeVisible();
+      await expect.element(page.getByRole('dialog').getByRole('img', { name: '90 Ecke', exact: true })).toBeVisible();
+      await expect.element(page.getByText('90 Ecke geschafft.')).toBeInTheDocument();
+    });
+
+    it.each([
+      { width: 360, height: 740 },
+      { width: 1280, height: 800 },
+    ])('should keep the height of the head from the first bid to the result on $width x $height', async ({ width, height }) => {
+      const tables: TableScreen[] = [
+        createExampleTable({ count: NOTHING_YET }),
+        createExampleTable({ count: NOTHING_YET, contract: createExampleContract() }),
+        createExampleTable({ count: NOTHING_YET, ...LONGEST }),
+        createExamplePlay({ count: createExampleCount({ trumpsLeft: null }) }),
+        createExamplePlay({ count: createExampleCount({ isMade: false }), ...LONGEST }),
+        createExamplePlay({ count: createExampleCount({ isMade: true }), ...LONGEST, question: 'None', result: createExampleResult() }),
+      ];
+      const heights: number[] = [];
+      await show(createExamplePlay());
+      await useScreen(width, height);
+      const withoutCounting: number = feltTop();
+
+      for (const table of tables) {
+        await show(table);
+        heights.push(feltTop());
+      }
+
+      expect(withoutCounting).toBe(56);
+      expect(heights).toEqual(tables.map(() => 80));
+    });
+
+    it.each([
+      { width: 375, height: 667 },
+      { width: 740, height: 360 },
+    ])('should leave the names at both sides where they are without it, on $width x $height', async ({ width, height }) => {
+      await show(createExamplePlay());
+      await useScreen(width, height);
+      const withoutCounting: number[] = topsOfTheSides();
+
+      await show(createExampleTable({ count: NOTHING_YET }));
+      const whileBidding: number[] = topsOfTheSides();
+      await show(createExamplePlay({ count: createExampleCount() }));
+
+      expect(whileBidding).toEqual(withoutCounting);
+      expect(topsOfTheSides()).toEqual(withoutCounting);
+    });
+
+    it.each([
+      { width: 375, height: 560 },
+      { width: 1366, height: 630 },
+    ])('should not push names and bids onto each other in a low window ($width x $height)', async ({ width, height }) => {
+      const leader: Partial<SeatScreen> = { lastCall: { number: 1, kind: 'Bid' }, lastBid: createExampleBid(), playsFirst: true };
+      await show(createExampleTable({ count: NOTHING_YET }), createExampleRoomWith('Partner', leader));
+
+      await useScreen(width, height);
+
+      const felt: Locator = page.getByRole('main');
+      const [partner, leads, me] = ['Ueli', 'spielt aus', 'Du'].map((text: string) => felt.getByText(text, { exact: true }).element());
+      const bid: Element = felt.getByRole('img', { name: '90 Ecke' }).element();
+      expect(overlapping({ partner: partner!, bid, leads: leads!, me: me! })).toEqual([]);
+    });
+
+    it.each([{ isMade: null }, { isMade: true }, { isMade: false }])(
+      'should let nothing overlap on a narrow phone, also with wide letters, when the mark is $isMade',
+      async ({ isMade }) => {
+        useWideFont();
+        await show(createExamplePlay({ count: createExampleCount({ cardPoints: { us: 104, them: 53 }, isMade }), ...LONGEST }));
+
+        await useScreen(360, 740);
+
+        const head: Locator = page.getByRole('banner');
+        const stamp: Element = head.getByText('Barrani ×4').first().element();
+        const howOften: Range = document.createRange();
+        howOften.setStart(stamp.firstChild!, 'Barrani '.length);
+        howOften.setEnd(stamp.firstChild!, 'Barrani ×4'.length);
+        expect(
+          overlapping({
+            us: head.getByText('185').element(),
+            them: head.getByText('172').element(),
+            bid: head.getByRole('img', { name: /^Match Ecke/ }).element(),
+            stamp,
+            menu: head.getByRole('button', { name: 'Menü' }).element(),
+            points: page.getByRole('img', { name: /^Kartenpunkte/ }).element(),
+            trumps: page.getByText('Trümpfe übrig').element().parentElement!,
+            partner: page.getByRole('main').getByText('Ueli').element(),
+          }),
+        ).toEqual([]);
+        expect(isWithin(howOften, stamp)).toBe(true);
+      },
+    );
+
+    it('should lie in a free corner of the felt on a phone on its side, and only while cards are played', async () => {
+      useWideFont();
+      await show(createExampleTable({ count: NOTHING_YET, ...LONGEST }));
+      await useScreen(740, 360);
+      const count: Element = document.querySelector('app-count')!;
+      const isSeenWhileBidding: boolean = count.checkVisibility();
+
+      await show(createExamplePlay({ count: createExampleCount(), ...LONGEST, trick: createExampleTrick(), isTrickFull: true }));
+      await Promise.all(document.getAnimations().map((animation: Animation) => animation.finished));
+
+      const felt: Locator = page.getByRole('main');
+      const [ueli, heidi] = ['Ueli', 'Heidi'].map((name: string) => felt.getByText(name).element());
+      const overlaps: string[] = felt
+        .getByRole('img')
+        .elements()
+        .flatMap((card: Element) => overlapping({ count, ueli: ueli!, heidi: heidi!, [card.getAttribute('alt')!]: card }));
+      const { left, top }: DOMRect = count.getBoundingClientRect();
+      expect(isSeenWhileBidding).toBe(false);
+      expect([left, top, feltTop()]).toEqual([0, 56, 56]);
+      expect(overlaps).toEqual([]);
     });
   });
 
@@ -518,6 +664,6 @@ describe('GameTableComponent', () => {
     await press(page.getByRole('button', { name: 'Menü' }));
     await press(page.getByRole('switch', { name: 'Stiche von Hand wegräumen' }));
 
-    expect(api.calls).toEqual([['changePace', 'ABC234', { speed: 'Normal', clearByHand: false }]]);
+    expect(api.calls).toEqual([['changePace', 'ABC234', createExamplePace({ clearByHand: false })]]);
   });
 });

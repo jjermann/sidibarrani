@@ -24,15 +24,18 @@ phone and computer. It is a private project for a small circle, not a public pla
    who still learns.
 6. **Set the pace.** How fast the AIs play, and whether a trick stays until somebody puts it away. For the whole table, at
    any time during a game.
-7. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
+7. **Let the table count along.** The counting aid is a switch beside the pace. With it everybody sees the card points of this round and how many
+   trumps are left, and the bid is marked once it is reached or no longer can be: only what everybody could have counted. At first it is off,
+   because counting is part of the game.
+8. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
    until you leave for good, or until nobody has been at the table for twelve hours.
-8. **Pick your deck.** French Jass cards first, poker cards, or the cards of German Switzerland. Names and symbols follow it: whoever plays with
+9. **Pick your deck.** French Jass cards first, poker cards, or the cards of German Switzerland. Names and symbols follow it: whoever plays with
    Swiss cards reads "Rosen" where their partner reads "Herz".
 
 There are three places to set something, with one question each: **Einstellungen** on the start page (what is mine: name, sound, cards, and the
 rules and the strength of the AIs that my games begin with), the **page of a table with friends** (what do we play this time), and the **menu in a
 game** (what can still change, for everybody or only for me). A table begins with the settings of whoever opens it, and what is changed there counts
-only there. Only the pace is remembered from the last table. What is mine stays in the browser of this device.
+only there. Only the pace is remembered from the last table, and whether it counted along. What is mine stays in the browser of this device.
 
 ## What always holds
 

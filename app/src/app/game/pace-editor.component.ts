@@ -15,7 +15,7 @@ const SPEEDS: SpeedOption[] = (Object.keys(TEXTS.pace.speeds) as Speed[]).map((v
   label: TEXTS.pace.speeds[value],
 }));
 
-/** The pace of the table, for everybody at it. No rule of the game, so it can also change in the middle of one. */
+/** The pace of the table and its counting aid, for everybody at it. No rule of the game, so it can also change in the middle of one. */
 @Component({
   selector: 'app-pace-editor',
   template: `
@@ -31,11 +31,29 @@ const SPEEDS: SpeedOption[] = (Object.keys(TEXTS.pace.speeds) as Speed[]).map((v
       <span>{{ texts.pace.clearByHand }}</span>
       <input type="checkbox" role="switch" [checked]="pace().clearByHand" (change)="toggleClearByHand()" />
     </label>
+    <div>
+      <label class="option">
+        <span>{{ texts.pace.countAlong }}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-describedby="count-along-hint"
+          [checked]="pace().countAlong"
+          (change)="toggleCountAlong()"
+        />
+      </label>
+      <p id="count-along-hint">{{ texts.pace.countAlongHint }}</p>
+    </div>
   `,
   styles: `
     :host {
       display: grid;
       gap: 4px;
+    }
+
+    p {
+      color: var(--on-felt-soft);
+      font-size: 0.9rem;
     }
   `,
 })
@@ -57,6 +75,10 @@ export class PaceEditorComponent {
 
   protected async toggleClearByHand(): Promise<void> {
     await this.change({ clearByHand: !this.pace().clearByHand });
+  }
+
+  protected async toggleCountAlong(): Promise<void> {
+    await this.change({ countAlong: !this.pace().countAlong });
   }
 
   private async change(change: Partial<Pace>): Promise<void> {

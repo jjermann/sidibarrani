@@ -303,6 +303,7 @@ public sealed class PageServerTests
         table["score"]!.ToJsonString().ShouldBe("""{"us":187,"them":50}""");
         table["moment"]!.GetValue<int>().ShouldBe(109);
         table["isTrickFull"]!.GetValue<bool>().ShouldBeTrue();
+        table["count"].ShouldBeNull("there was no counting aid yet, so nobody has switched it on");
         table["hand"]!.AsArray().Select(card => card!["card"]!.GetValue<string>())
             .ShouldBe(["spades-8", "spades-jack", "clubs-9", "clubs-jack", "clubs-ace", "diamonds-8", "diamonds-10"]);
         ValuesOf(JsonNode.Parse(KeptByTheSecondVersion)).Except(ValuesOf(JsonNode.Parse(screens.Current.Room!)))

@@ -2,8 +2,9 @@
   display: grid;
   // minmax: the hand has to shrink to the screen, not the screen to grow with the hand.
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: 'head' 'felt' 'prompt' 'panel' 'hand';
+  // The second row has no height unless the table counts along.
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'head' 'count' 'felt' 'prompt' 'panel' 'hand';
   height: 100dvh;
   max-width: 900px;
   margin: 0 auto;
@@ -72,6 +73,34 @@
   }
 }
 
+// From the bidding to the result it is there, so that nothing below it moves when the tricks begin.
+.count {
+  grid-area: count;
+  padding: 0 8px 5px 14px;
+  background: rgb(0 0 0 / 22%);
+
+  + .felt {
+    --count: 24px;
+  }
+}
+
+@media (width < 520px) {
+  .head--doubled + .count {
+    padding-left: 8px;
+  }
+}
+
+// A low window has no height to spare while one bids: names and bids would lie on each other. There it comes only with the tricks.
+@media (height < 590px), (height < 650px) and (width >= 420px) {
+  .table--bidding .count {
+    display: none;
+
+    + .felt {
+      --count: 0px;
+    }
+  }
+}
+
 .felt {
   position: relative;
   grid-area: felt;
@@ -88,7 +117,7 @@ app-trick {
 // A name stays where it is, whatever appears below it, and also when the panel goes at the end of the bidding: that is why the height
 // of the screen decides, and not that of the felt.
 .seat {
-  --side: min(22dvh, 100% - 100px);
+  --side: min(22dvh - var(--count, 0px), 100% - 100px);
 
   position: absolute;
   z-index: 1;
@@ -246,6 +275,19 @@ app-trick {
 
   .head {
     min-height: 48px;
+  }
+
+  // There is no height to give away here either, but a free corner.
+  .count {
+    z-index: 1;
+    grid-area: felt;
+    place-self: start;
+    padding: 0 12px 5px 14px;
+    border-radius: 0 0 var(--radius);
+
+    + .felt {
+      --count: 0px;
+    }
   }
 
   .prompt {

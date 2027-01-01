@@ -75,6 +75,16 @@ test('a Sidi is seen by everybody and stays until the round is written down', as
   await expect(beats.doubled).toBeVisible();
 });
 
+test('the table counts along for everybody once one of them wants that', async ({ anna, beat }) => {
+  const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
+  await expect(beats.count).toBeHidden();
+
+  await annas.countAlong();
+
+  await expect(annas.count).toBeVisible();
+  await expect(beats.count).toBeVisible();
+});
+
 test('somebody who comes later with the code is announced, and plays from the next deal on', async ({ anna, beat }) => {
   test.slow();
   const setup: SetupPage = await anna.start.openTable(anna.name);

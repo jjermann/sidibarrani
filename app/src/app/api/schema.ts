@@ -332,6 +332,12 @@ export interface components {
         };
         /** @enum {unknown} */
         Counting: "Tens" | "Points";
+        CountScreen: {
+            cardPoints: components["schemas"]["UsAndThem"];
+            /** Format: int32 */
+            trumpsLeft: null | number;
+            isMade: null | boolean;
+        };
         Deck: {
             key: string;
             name: string;
@@ -378,6 +384,7 @@ export interface components {
         Pace: {
             speed: components["schemas"]["Speed"];
             clearByHand: boolean;
+            countAlong: boolean;
         };
         /** @enum {unknown} */
         Place: "Me" | "Right" | "Partner" | "Left";
@@ -514,6 +521,7 @@ export interface components {
             /** Format: int32 */
             millisecondsLeft: null | number;
             contract: null | components["schemas"]["ContractScreen"];
+            count: null | components["schemas"]["CountScreen"];
             hand: components["schemas"]["HandCard"][];
             trick: components["schemas"]["TrickCard"][];
             isTrickFull: boolean;

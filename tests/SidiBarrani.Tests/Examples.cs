@@ -71,7 +71,8 @@ public static class Examples
     /// <summary>Anna and three AIs, and nobody else can come.</summary>
     public static Room Alone() => Room.Open("ABC234", Me, "", isShared: false, isListed: false);
 
-    public static Room Running() => Table().Ready(Me).Ready(Friend).Deal(SomeDeal(), Anna);
+    public static Room Running(Deal? deal = null, RuleSet? rules = null) =>
+        Table().Agree(Me, rules ?? RuleSet.House).Ready(Me).Ready(Friend).Deal(deal ?? SomeDeal(), Anna);
 
     extension(Room room)
     {
@@ -91,8 +92,18 @@ public static class Examples
             return current;
         }
 
-        /// <summary>Anna plays for 80 points in hearts, and nobody doubles.</summary>
-        public Room AfterBidding() => room.After(Bid(80), Answer.Pass, Answer.Nothing, Answer.Pass, Answer.Pass);
+        /// <summary>Whoever is asked plays, for 80 points in hearts unless said otherwise, and nobody doubles. At first that is Anna.</summary>
+        public Room AfterBidding(Answer? bid = null)
+        {
+            Room current = room.After(bid ?? Bid(80));
+
+            while (!current.Game!.Round.Bidding.IsOver)
+            {
+                current = current.After(current.Game.Round.Question == Question.Speak ? Answer.Pass : Answer.Nothing);
+            }
+
+            return current;
+        }
 
         /// <summary>The seats that are asked play the first card they may.</summary>
         public Room AfterCards(int count)

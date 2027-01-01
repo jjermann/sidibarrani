@@ -46,7 +46,7 @@ public sealed class KeptRoomTests
         Room room = Alone()
             .Agree(Me, RuleSet.Published with { Target = 1500 })
             .ChangeLevels(Me, [AiLevel.Strong, AiLevel.Beginner, AiLevel.Good, AiLevel.Strong])
-            .ChangePace(Me, new Pace { Speed = Speed.Fast, ClearByHand = false });
+            .ChangePace(Me, new Pace { Speed = Speed.Fast, ClearByHand = false, CountAlong = true });
 
         // Assert
         PictureOf(Restored(room)).ShouldBe(PictureOf(room));

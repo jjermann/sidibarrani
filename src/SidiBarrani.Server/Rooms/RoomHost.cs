@@ -133,7 +133,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     private bool WaitsForTheSame(Room before, Room after) =>
         QuestionOf(before) == QuestionOf(after)
         && before.HasFullTrick == after.HasFullTrick
-        && before.Pace == after.Pace
+        && before.Pace.Speed == after.Pace.Speed
         && (!after.HasFullTrick || TrickStays(before) == TrickStays(after))
         && AiToAnswer(before) == AiToAnswer(after)
         && (before.KeepWaiting.Intersect(after.KeepWaiting).Any() || (before.KeepWaiting.Count == 0 && after.KeepWaiting.Count == 0));

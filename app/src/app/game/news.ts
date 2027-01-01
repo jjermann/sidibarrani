@@ -79,8 +79,8 @@ function soundOf(result: ResultScreen | null): Sound {
 }
 
 /**
- * The same in words, for somebody who does not see the table: what the others say and play, and who takes the trick. Suits and cards have the
- * given names.
+ * The same in words, for somebody who does not see the table: what the others say and play, who takes the trick, and what that means for
+ * the bid. Suits and cards have the given names.
  */
 export function sentencesOf(before: RoomScreen, after: RoomScreen, names: CardNames): string[] {
   const earlier: TableScreen | null = before.table;
@@ -104,7 +104,7 @@ export function sentencesOf(before: RoomScreen, after: RoomScreen, names: CardNa
   const isTaken: boolean = now.isTrickFull && !earlier.isTrickFull && winner !== undefined;
   const taken: string = winner === 'Me' ? TEXTS.spoken.takeYours : fill(TEXTS.spoken.takes, { name: nameAt(after, winner) });
 
-  return [...calls, ...announced, ...cards, ...(isTaken ? [taken] : [])];
+  return [...calls, ...announced, ...cards, ...(isTaken ? [taken] : []), ...markInWords(earlier, now, names)];
 }
 
 /** A Sidi or Barrani is not among them: it may end the bidding, and then no seat shows a call any more. */
@@ -128,6 +128,15 @@ function announcementInWords(room: RoomScreen, news: Announcement | null, bid: B
     : by === 'Me'
       ? []
       : [fill(TEXTS.spoken.doubles, { name: nameAt(room, by), call: call === 'Sidi' ? TEXTS.calls.Sidi : TEXTS.calls.Barrani })];
+}
+
+/** Whether the bid is made or no longer can be: said once, when its mark appears. */
+function markInWords(before: TableScreen, { count, contract }: TableScreen, names: CardNames): string[] {
+  const isMade: boolean | null = count?.isMade ?? null;
+
+  return isMade === null || contract === null || isMade === before.count?.isMade
+    ? []
+    : [fill(isMade ? TEXTS.spoken.made : TEXTS.spoken.failed, { bid: bidLabel(contract.bid, names) })];
 }
 
 function nameAt(room: RoomScreen, place: Place | undefined): string {

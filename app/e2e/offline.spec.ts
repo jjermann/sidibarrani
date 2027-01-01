@@ -78,13 +78,16 @@ const headOf = async (table: TablePage): Promise<string> => (await table.head.in
 test('a game alone goes on without internet where it was left', async ({ anna, files }) => {
   await arrived(anna.page);
   const table: TablePage = await anna.start.playAlone();
+  await table.countAlong();
   await table.playUntil(table.lastTrick, 'bid');
   const cards: string[] = await table.cards();
+  const counted: string = (await table.count.getAttribute('aria-label')) ?? '';
 
   await files.stop();
   await anna.page.reload();
 
   await expect.poll(() => table.cards(), A_WHILE).toEqual(cards);
+  await expect(table.count).toHaveAccessibleName(counted);
   await table.playUntil(table.handOf(cards.length - 1));
 });
 

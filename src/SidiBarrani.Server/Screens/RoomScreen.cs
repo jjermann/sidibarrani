@@ -137,6 +137,9 @@ public sealed record TableScreen
     /// <summary>The highest bid so far, later what is played; null before the first bid.</summary>
     public required ContractScreen? Contract { get; init; }
 
+    /// <summary>What was played so far, counted; null unless the table counts along.</summary>
+    public required CountScreen? Count { get; init; }
+
     public required IReadOnlyList<HandCard> Hand { get; init; }
 
     /// <summary>The cards on the table. A full trick stays there until it is put away.</summary>
@@ -165,6 +168,12 @@ public sealed record TableScreen
 
 /// <summary>The highest bid, who made it, and who called the Sidi or Barrani on it.</summary>
 public sealed record ContractScreen(Bid Bid, Place By, Doubling Doubled, Place? DoubledBy);
+
+/// <summary>What everybody at the table could have counted, and the same for all of them.</summary>
+/// <param name="CardPoints">The points of the full tricks, exact also where one writes in tens.</param>
+/// <param name="TrumpsLeft">How many trumps nobody has played yet, in the own hand too; null while one bids, and without trump.</param>
+/// <param name="IsMade">Whether the bid is made, or false once it no longer can be; null as long as both can happen.</param>
+public sealed record CountScreen(UsAndThem CardPoints, int? TrumpsLeft, bool? IsMade);
 
 /// <summary>A card of the own hand; <see cref="Answer"/> is what to send to play it, or null if it may not be played now.</summary>
 public sealed record HandCard(string Card, int? Answer);

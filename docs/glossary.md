@@ -34,10 +34,13 @@ One word for one thing, in the code as in the documents. The left column is what
 | Match, General | `Match`, `General` | All nine tricks by one team (257), by one player alone (500) |
 | Puur, Näll | jack and nine of trump | The two highest trumps |
 | Kartenpunkte | card points | What the cards of the tricks count |
+| Zählhilfe | counting aid; `CountAlong`, `CountScreen` | The table counts card points and trumps for everybody who sits there |
+| Trümpfe übrig | `TrumpsLeft` | How many trumps nobody has played yet, those in the own hand too |
+| geschafft, nicht mehr zu schaffen | `IsMade` | Whether the bidding team has the points of its bid, or can no longer get them. Where the table counts along, the bid above has a *mark* from then on: a check, or its number is crossed out |
 | Geschrieben | written, `Score` | What a round adds for each team, after bid and doubling |
 | Stand | `Score` of the game | The sum of all rounds |
 | Regeln: Hausregeln, Offiziell, Eigene | `RuleSet`; its name: `RulePreset` | The settings of the game, defined in `rules.md` |
-| Tempo | `Pace` | Speed of the table and how a trick goes; no rule of the game |
+| Tempo | `Pace` | Speed of the table and how a trick goes, and in the code also the counting aid; no rule of the game |
 | Kartenbild | deck | The pictures of the cards; each person picks their own, and the names and symbols of the suits follow |
 | Einstellungen | own settings | What concerns only one person: name, sound, deck, and what their new games begin with: rules and strength of the AIs. It stays in this browser |
 | Für alle am Tisch, Nur für dich | | The two parts of the menu in a game |

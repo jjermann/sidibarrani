@@ -31,6 +31,7 @@ import { AnnouncementComponent, AnnouncementText } from './announcement.componen
 import { BID_PLACE, BidTextComponent } from './bid-text.component';
 import { BiddingPanelComponent } from './bidding-panel.component';
 import { ContractComponent } from './contract.component';
+import { CountComponent } from './count.component';
 import { CountdownComponent } from './countdown.component';
 import { HandComponent } from './hand.component';
 import { Announcement, announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
@@ -52,6 +53,7 @@ const VISIT_FOR_MS: number = 2500;
     BiddingPanelComponent,
     BidTextComponent,
     ContractComponent,
+    CountComponent,
     CountdownComponent,
     HandComponent,
     PlayingCardComponent,

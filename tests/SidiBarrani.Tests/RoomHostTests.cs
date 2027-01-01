@@ -132,6 +132,21 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
+    public async Task Ai_WhenTheTableBeginsToCountAlong_ShouldNotThinkLonger()
+    {
+        // Arrange: Carla, an AI, is asked
+        RoomHost host = HostOf(Running().After(Answer.Pass, Answer.Pass));
+
+        // Act
+        await Pass(Options.AiPause / 2);
+        host.ExecuteFor(Me, room => room.ChangePace(Me, room.Pace with { CountAlong = true }));
+        await Pass(Options.AiPause / 2);
+
+        // Assert
+        await Until(() => host.Room.Game!.Round.Steps.Length > 2, "Carla has answered");
+    }
+
+    [TestMethod]
     public async Task Ai_WhenItIsAsked_ShouldHaveAThreadOfItsOwnToWaitOn()
     {
         // Arrange: a trace follows all that begins here, onto whatever thread it goes

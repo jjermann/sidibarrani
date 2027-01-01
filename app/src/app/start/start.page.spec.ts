@@ -8,7 +8,13 @@ import { RoomScreen, RoomSummary } from '../api/types';
 import { ChosenRules, Me } from '../shared/me';
 import { Notices } from '../shared/notices';
 import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
-import { createExamplePlay, createExampleRoom, createExampleRoomWith, createExampleRules } from '../testing/example-factories';
+import {
+  createExamplePace,
+  createExamplePlay,
+  createExampleRoom,
+  createExampleRoomWith,
+  createExampleRules,
+} from '../testing/example-factories';
 import { press, settle } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { StartPage } from './start.page';
@@ -97,7 +103,7 @@ describe('StartPage', () => {
     const rules = createExampleRules({ target: 500 });
     me.rules.set({ preset: 'Custom', rules });
     me.levels.set(['Strong', 'Good', 'Good', 'Good']);
-    me.pace.set({ speed: 'Slow', clearByHand: true });
+    me.pace.set(createExamplePace({ speed: 'Slow', countAlong: true }));
     await open();
 
     await press(page.getByRole('button', { name: /Eigene Regeln, KI gut/ }));
@@ -112,7 +118,7 @@ describe('StartPage', () => {
           preset: 'Custom',
           rules,
           levels: ['Strong', 'Good', 'Good', 'Good'],
-          pace: { speed: 'Slow', clearByHand: true },
+          pace: createExamplePace({ speed: 'Slow', countAlong: true }),
         },
       ],
     ]);

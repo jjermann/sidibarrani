@@ -180,7 +180,7 @@ the last trick can be looked at again at any time. A person who leads the next t
 | whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is | a minute: a frozen phone still looks connected |
 | a table where nobody is connected is closed | twelve hours |
 
-Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand) belongs to
+Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand, counting along) belongs to
 the room and not to `RuleSet`: it changes nothing about the game, so it can change in the middle of one and nobody has to
 agree again.
 

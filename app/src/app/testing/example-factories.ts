@@ -2,9 +2,11 @@ import {
   Bid,
   BidChoice,
   ContractScreen,
+  CountScreen,
   Deck,
   GameType,
   HandCard,
+  Pace,
   Place,
   ResultScreen,
   RoomScreen,
@@ -28,7 +30,7 @@ export function createExampleRoom(overrides: Partial<RoomScreen> = {}): RoomScre
     preset: 'House',
     rulesBy: null,
     hasNewRules: false,
-    pace: { speed: 'Normal', clearByHand: true },
+    pace: createExamplePace(),
     isPlaying: false,
     isSeated: true,
     isReady: false,
@@ -45,6 +47,11 @@ export function createExampleRoom(overrides: Partial<RoomScreen> = {}): RoomScre
     table: null,
     ...overrides,
   };
+}
+
+/** What every table begins with. */
+export function createExamplePace(overrides: Partial<Pace> = {}): Pace {
+  return { speed: 'Normal', clearByHand: true, countAlong: false, ...overrides };
 }
 
 /** The example room with one seat changed. */
@@ -89,6 +96,7 @@ export function createExampleTable(overrides: Partial<TableScreen> = {}): TableS
     isMyTurn: true,
     millisecondsLeft: null,
     contract: null,
+    count: null,
     hand: [createExampleHandCard('hearts-6'), createExampleHandCard('spades-ace')],
     trick: [],
     isTrickFull: false,
@@ -123,6 +131,11 @@ export function createExampleHandCard(card: string, answer: number | null = null
 /** Trudi plays for 90 points in diamonds. */
 export function createExampleContract(overrides: Partial<ContractScreen> = {}): ContractScreen {
   return { bid: createExampleBid(), by: 'Right', doubled: 'None', doubledBy: null, ...overrides };
+}
+
+/** In the middle of the tricks of a table that counts along: both can still happen. */
+export function createExampleCount(overrides: Partial<CountScreen> = {}): CountScreen {
+  return { cardPoints: { us: 43, them: 12 }, trumpsLeft: 4, isMade: null, ...overrides };
 }
 
 export function createExampleBid(overrides: Partial<Bid> = {}): Bid {

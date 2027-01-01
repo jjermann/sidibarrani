@@ -1065,6 +1065,32 @@
           "Points"
         ]
       },
+      "CountScreen": {
+        "required": [
+          "cardPoints",
+          "trumpsLeft",
+          "isMade"
+        ],
+        "type": "object",
+        "properties": {
+          "cardPoints": {
+            "$ref": "#/components/schemas/UsAndThem"
+          },
+          "trumpsLeft": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isMade": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "Deck": {
         "required": [
           "key",
@@ -1245,7 +1271,8 @@
       "Pace": {
         "required": [
           "speed",
-          "clearByHand"
+          "clearByHand",
+          "countAlong"
         ],
         "type": "object",
         "properties": {
@@ -1253,6 +1280,9 @@
             "$ref": "#/components/schemas/Speed"
           },
           "clearByHand": {
+            "type": "boolean"
+          },
+          "countAlong": {
             "type": "boolean"
           }
         }
@@ -1787,6 +1817,7 @@
           "isMyTurn",
           "millisecondsLeft",
           "contract",
+          "count",
           "hand",
           "trick",
           "isTrickFull",
@@ -1831,6 +1862,16 @@
               },
               {
                 "$ref": "#/components/schemas/ContractScreen"
+              }
+            ]
+          },
+          "count": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CountScreen"
               }
             ]
           },

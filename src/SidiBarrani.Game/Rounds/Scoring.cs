@@ -18,17 +18,35 @@ public static class Scoring
 
     public static int FactorOf(Doubling doubled) => doubled switch { Doubling.Sidi => 2, Doubling.SidiAndBarrani => 4, _ => 1 };
 
+    /// <summary>The card points, also of a round that still goes on: a Match or a General is only made with the last trick.</summary>
     public static TeamPoints CardPointsOf(RuleSet rules, Bid bid, Outcome outcome)
     {
         bool isGeneral = BitOperations.PopCount((uint)outcome.Winners) == 1
             && (rules.General == General.Always || bid.Points == RuleSet.GeneralPoints);
-        Team? all = outcome.Points.Second == 0 && (outcome.Winners & 0b1010) == 0 ? Team.First
+        Team? all = outcome.Left > 0 ? null
+            : outcome.Points.Second == 0 && (outcome.Winners & 0b1010) == 0 ? Team.First
             : outcome.Points.First == 0 && (outcome.Winners & 0b0101) == 0 ? Team.Second
             : null;
 
         return all is { } team
             ? TeamPoints.For(team, isGeneral ? RuleSet.GeneralPoints : rules.MatchBonus ? RuleSet.MatchPoints : CardValues.AllPoints, 0)
             : outcome.Points;
+    }
+
+    /// <summary>
+    /// Whether a bid is made as far as the tricks tell: true once its team has the points, false once it can no longer get them, and null
+    /// as long as both can happen. That takes only what everybody at the table has seen.
+    /// </summary>
+    public static bool? IsMade(RuleSet rules, Bid bid, Seat bidBy, Outcome soFar)
+    {
+        // At best the bidders take everything that is still to come, and before the first trick one of them alone.
+        Outcome atBest = new(
+            soFar.Points.Plus(TeamPoints.For(bidBy.Team, soFar.Left, 0)),
+            soFar.Winners == 0 ? 1 << bidBy.Number : soFar.Winners);
+
+        return IsEnough(soFar) ? true : IsEnough(atBest) ? null : false;
+
+        bool IsEnough(Outcome outcome) => CardPointsOf(rules, bid, outcome).Of(bidBy.Team) >= bid.Points;
     }
 
     public static RoundResult Of(RuleSet rules, Bid bid, Seat bidBy, Doubling doubled, Outcome outcome)

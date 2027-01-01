@@ -211,7 +211,7 @@ public sealed class ServerTests
         // Arrange
         using HttpClient client = Factory.CreateClient();
         AiLevel[] levels = [AiLevel.Strong, AiLevel.Good, AiLevel.Good, AiLevel.Beginner];
-        Pace fast = new() { Speed = Speed.Fast, ClearByHand = false };
+        Pace fast = new() { Speed = Speed.Fast, ClearByHand = false, CountAlong = true };
 
         // Act
         JsonNode byName = await ScreenOfNew(client, With(RulePreset.Published) with { Levels = levels, Pace = fast });
@@ -222,13 +222,31 @@ public sealed class ServerTests
         byName["preset"]!.ToString().ShouldBe("Published");
         byName["rules"]!["counting"]!.ToString().ShouldBe("Points");
         byName["seats"]!.AsArray().Select(seat => seat!["level"]!.ToString()).ShouldBe(levels.Select(level => $"{level}"));
-        byName["pace"]!["speed"]!.ToString().ShouldBe("Fast");
+        byName["pace"]!.ToJsonString().ShouldBe("""{"speed":"Fast","clearByHand":false,"countAlong":true}""");
         ((bool)byName["isPlaying"]!).ShouldBeFalse("friends are still to come");
         (own["preset"]!.ToString(), (int)own["rules"]!["target"]!).ShouldBe(("Custom", 500));
         none.StatusCode.ShouldBe(HttpStatusCode.Conflict, "own rules have to be told");
 
         static OpenRoomRequest With(RulePreset preset, RuleSet? rules = null) =>
             ForOne with { Name = "Anna", IsShared = true, IsReady = false, Preset = preset, Rules = rules };
+    }
+
+    [TestMethod]
+    public async Task Table_WithAPaceFromBeforeTheCountingAid_ShouldNotCountAlong()
+    {
+        // Arrange: what the browser of somebody remembers who has chosen it with an older version
+        using HttpClient client = Factory.CreateClient();
+        JsonNode request = JsonSerializer.SerializeToNode(ForOne, Json)!;
+        request["pace"] = JsonNode.Parse("""{ "speed": "Slow", "clearByHand": false }""");
+
+        // Act
+        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms", request);
+        JsonNode screen = (await client.GetFromJsonAsync<JsonNode>(await AddressOf(opened)))!;
+
+        // Assert
+        screen["pace"]!.ToJsonString().ShouldBe("""{"speed":"Slow","clearByHand":false,"countAlong":false}""");
+        screen["table"]!.AsObject().ShouldContainKey("count");
+        screen["table"]!["count"].ShouldBeNull();
     }
 
     [TestMethod]
@@ -351,13 +369,12 @@ public sealed class ServerTests
     private static async Task<JsonNode> ScreenOfNew(HttpClient client, OpenRoomRequest request) =>
         (await client.GetFromJsonAsync<JsonNode>(await Open(client, request)))!;
 
-    // The address of the new table.
-    private static async Task<string> Open(HttpClient client, OpenRoomRequest request)
-    {
-        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms", request, Json);
+    private static async Task<string> Open(HttpClient client, OpenRoomRequest request) =>
+        await AddressOf(await client.PostAsJsonAsync("/api/rooms", request, Json));
 
-        return $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
-    }
+    // The address of a new table.
+    private static async Task<string> AddressOf(HttpResponseMessage opened) =>
+        $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
 
     // With HTTPS and a name of its own. That changes what the server does: it may leave files uncompressed then, and it never asks for HTTPS
     // on localhost, where that would count for everything else on the computer.

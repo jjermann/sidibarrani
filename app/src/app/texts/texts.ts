@@ -222,6 +222,8 @@ export const TEXTS = defineTexts({
     title: 'Tempo',
     speeds: { Slow: 'gemütlich', Normal: 'normal', Fast: 'schnell' },
     clearByHand: 'Stiche von Hand wegräumen',
+    countAlong: 'Zählhilfe',
+    countAlongHint: 'Zählt Kartenpunkte und Trümpfe mit.',
   },
   table: {
     target: 'Ziel',
@@ -241,6 +243,8 @@ export const TEXTS = defineTexts({
     youPlayFirst: 'spielst aus',
     plays: '{name} spielt',
     youPlay: 'Du spielst',
+    cardPoints: '{us} : {them}',
+    trumpsLeft: 'Trümpfe übrig',
     yourTurn: 'Du bist an der Reihe',
     waitingFor: '{name} ist an der Reihe',
     clearYours: 'Dein Stich: wegräumen',
@@ -284,6 +288,12 @@ export const TEXTS = defineTexts({
     takeYours: 'Dein Stich.',
     isPlayed: '{name} spielt {bid}.',
     youPlay: 'Du spielst {bid}.',
+    made: '{bid} geschafft.',
+    failed: '{bid} nicht mehr zu schaffen.',
+    /** The bid itself, as long as it is marked. */
+    bidMade: '{bid}, geschafft',
+    bidFailed: '{bid}, nicht mehr zu schaffen',
+    cardPoints: 'Kartenpunkte: Wir {us}, Gegner {them}',
   },
   result: {
     roundWon: 'Runde gewonnen',

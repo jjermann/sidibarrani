@@ -1,5 +1,5 @@
 import { Component, computed, input, InputSignal, Signal } from '@angular/core';
-import { ContractScreen } from '../api/types';
+import { ContractScreen, CountScreen } from '../api/types';
 import { TEXTS } from '../texts/texts';
 import { BidChipComponent } from './bid-chip.component';
 
@@ -10,7 +10,7 @@ import { BidChipComponent } from './bid-chip.component';
   template: `
     <span class="by">{{ by() }}</span>
     <div class="contract">
-      <app-bid-chip [bid]="contract().bid" />
+      <app-bid-chip [bid]="contract().bid" [isMade]="count()?.isMade ?? null" />
       @if (doubled(); as text) {
         <span class="stamp">{{ text }}</span>
       }
@@ -35,6 +35,28 @@ import { BidChipComponent } from './bid-chip.component';
       font-size: 0.85rem;
     }
 
+    // With a mark, or with wide letters, a narrow phone has no room for the whole stamp. It may go almost up to the menu, and if that is
+    // not enough, only its last word is seen: how many times the round counts.
+    :host(.isCounted) {
+      margin-right: -6px;
+
+      .contract {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .stamp {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        box-sizing: content-box;
+        height: 1lh;
+        overflow: hidden;
+        text-align: center;
+        white-space: normal;
+      }
+    }
+
     .by {
       max-width: 100%;
       overflow: hidden;
@@ -45,11 +67,14 @@ import { BidChipComponent } from './bid-chip.component';
       white-space: nowrap;
     }
   `,
+  host: { '[class.isCounted]': 'count() !== null' },
 })
 export class ContractComponent {
   public readonly contract: InputSignal<ContractScreen> = input.required<ContractScreen>();
   /** Whose bid it is, as the beginning of a sentence. */
   public readonly by: InputSignal<string> = input.required<string>();
+  /** What the table counts along, or null if it does not. */
+  public readonly count: InputSignal<CountScreen | null> = input.required<CountScreen | null>();
 
   protected readonly doubled: Signal<string> = computed(() => TEXTS.calls.doubled[this.contract().doubled]);
 }

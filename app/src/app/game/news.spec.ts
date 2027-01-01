@@ -2,6 +2,7 @@ import { ResultScreen, RoomScreen, TableScreen } from '../api/types';
 import { CardNames } from '../cards/card-names';
 import {
   createExampleContract,
+  createExampleCount,
   createExampleBid,
   createExamplePlay,
   createExampleResult,
@@ -199,5 +200,42 @@ describe('sentencesOf', () => {
     const after: RoomScreen = roomWith(createExamplePlay({ trick: [...others, mine!], isTrickFull: true }));
 
     expect(sentencesOf(before, after, FRENCH)).toEqual(['Dein Stich.']);
+  });
+
+  describe('when the table counts along', () => {
+    const counting = (isMade: boolean | null, table: Partial<TableScreen> = {}): RoomScreen =>
+      roomWith(createExamplePlay({ ...table, count: createExampleCount({ isMade }) }));
+
+    it.each([
+      { isMade: true, names: FRENCH, words: '90 Ecke geschafft.' },
+      { isMade: false, names: SWISS, words: '90 Schellen nicht mehr zu schaffen.' },
+    ])('should say "$words" once, when the mark appears', ({ isMade, names, words }) => {
+      const marked: RoomScreen = counting(isMade);
+
+      expect(sentencesOf(counting(null), marked, names)).toEqual([words]);
+      expect(sentencesOf(marked, marked, names)).toEqual([]);
+    });
+
+    it('should say it after who takes the trick that has decided it', () => {
+      const [mine, ...others] = createExampleTrick('Left');
+
+      const sentences: string[] = sentencesOf(
+        counting(null, { trick: others }),
+        counting(true, { trick: [...others, mine!], isTrickFull: true }),
+        FRENCH,
+      );
+
+      expect(sentences).toEqual(['Stich für Heidi.', '90 Ecke geschafft.']);
+    });
+
+    it('should say it also when that is switched on after the trick that has decided it', () => {
+      expect(sentencesOf(roomWith(createExamplePlay()), counting(false), FRENCH)).toEqual(['90 Ecke nicht mehr zu schaffen.']);
+    });
+
+    it('should say nothing when the mark goes with the next deal', () => {
+      const dealt: RoomScreen = roomWith(createExampleTable({ ...OTHERS_TURN, count: createExampleCount({ isMade: null }) }));
+
+      expect(sentencesOf(counting(true), dealt, FRENCH)).toEqual([]);
+    });
   });
 });

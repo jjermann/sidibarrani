@@ -22,11 +22,7 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 2. **A server for friends,** see below.
 3. **The AI plays well with people,** see below.
 
-Later, an idea of the maintainer: **a counting aid** ("Zählhilfe"), a switch of the table beside the rules, off by default, because counting along is
-part of the game and it would be unfair if only some had it. In the head of the table, below the score, the card points of the running round
-(+43, +12), below the bid how many trumps are gone (5 of 9). A mark shows when the bid is already reached, or can no longer be. The AI knows both anyway.
-
-Also later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
+Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
 `openapi-typescript`, which gets no more updates.
 

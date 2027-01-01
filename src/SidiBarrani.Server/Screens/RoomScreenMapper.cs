@@ -42,7 +42,7 @@ public static class RoomScreenMapper
             CanInvite = room.AgainstInviting(person) is null,
             WaitingFor = [.. room.NotReady.Where(seat => seat != me).Select(seat => room.HolderOf(seat)?.Name).OfType<string>()],
             Seats = seats,
-            Table = game is null ? null : MapTable(game, room.HasFullTrick, left),
+            Table = game is null ? null : MapTable(game, room.HasFullTrick, room.Pace.CountAlong, left),
         };
     }
 
@@ -75,7 +75,7 @@ public static class RoomScreenMapper
         };
     }
 
-    private static TableScreen MapTable(GameView game, bool hasFullTrick, TimeSpan? left)
+    private static TableScreen MapTable(GameView game, bool hasFullTrick, bool countsAlong, TimeSpan? left)
     {
         List<Trick> away = [.. hasFullTrick ? game.Tricks.SkipLast(1) : game.Tricks];
         bool isResultWaiting = game.Question == Question.None && hasFullTrick;
@@ -89,6 +89,7 @@ public static class RoomScreenMapper
             IsMyTurn = game.Asked == game.Seat,
             MillisecondsLeft = game.Question == Question.SidiOrNothing ? (int?)left?.TotalMilliseconds : null,
             Contract = MapContract(game),
+            Count = countsAlong ? MapCount(game) : null,
             Hand = [.. Sorted(game.Hand).Select(card => new HandCard(card.Code, NumberOf(game, Answer.Play(card))))],
             Trick = MapTrick(game, hasFullTrick ? game.Tricks[^1] : game.CurrentTrick),
             IsTrickFull = hasFullTrick,
@@ -122,6 +123,28 @@ public static class RoomScreenMapper
                 game.Doubled,
                 doubledBy is { } seat ? PlaceOf(seat, game.Seat) : null)
             : null;
+    }
+
+    // Only what lay open on the table is played once more, without any hand: so it tells nothing that somebody has not seen.
+    private static CountScreen MapCount(GameView game)
+    {
+        if (game.Question is not (Question.PlayCard or Question.None) || game.HighestBid is not { } bid)
+        {
+            return new CountScreen(default, TrumpsLeft: null, IsMade: null);
+        }
+
+        List<Card> played = [.. game.Tricks.SelectMany(trick => trick.Cards), .. game.CurrentTrick?.Cards ?? []];
+        CardPlay play = new(game.Rules, bid.Type, new CardSet[Seat.Count], game.FirstLeader!.Value);
+
+        foreach (Card card in played)
+        {
+            play.Play(card);
+        }
+
+        return new CountScreen(
+            Split(game, Scoring.CardPointsOf(game.Rules, bid, play.Outcome)),
+            bid.Type.HasTrump ? CardSet.AllOf((Suit)bid.Type).Except(CardSet.Of(played)).Count : null,
+            Scoring.IsMade(game.Rules, bid, game.HighestBidBy!.Value, play.Outcome));
     }
 
     private static List<TrickCard> MapTrick(GameView game, Trick? trick) =>

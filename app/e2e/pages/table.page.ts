@@ -15,6 +15,8 @@ export class TablePage {
   public readonly head: Locator;
   /** The stamp of a Sidi or Barrani beside the bid. */
   public readonly doubled: Locator;
+  /** The card points, where the table counts along. */
+  public readonly count: Locator;
   public readonly felt: Locator;
   public readonly hand: Locator;
   public readonly bidding: Locator;
@@ -40,6 +42,7 @@ export class TablePage {
     this.doubled = this.head
       .getByText(new RegExp(`${TEXTS.calls.doubled.Sidi}|${TEXTS.calls.doubled.SidiAndBarrani}`))
       .filter({ visible: true });
+    this.count = page.getByRole('img', { name: new RegExp(`^${TEXTS.result.lines.CardPoints}`) });
     this.felt = page.getByRole('main');
     this.hand = page.getByRole('group', { name: TEXTS.table.hand });
     this.bidding = page.getByRole('group', { name: TEXTS.table.bidding });
@@ -78,6 +81,15 @@ export class TablePage {
 
   public async playRound(): Promise<void> {
     await this.playUntil(this.result);
+  }
+
+  /** Has the table count along from now on, for everybody. */
+  public async countAlong(): Promise<void> {
+    const aid: Locator = this.page.getByRole('switch', { name: TEXTS.pace.countAlong });
+    await this.menu.click();
+    await aid.click();
+    await this.menu.click();
+    await expect(aid).toBeHidden();
   }
 
   public async chooseDeck(name: string): Promise<void> {

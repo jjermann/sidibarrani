@@ -15,10 +15,13 @@
       </span>
     </div>
     @if (table().contract; as contract) {
-      <app-contract class="head__contract" [contract]="contract" [by]="bidder()" />
+      <app-contract class="head__contract" [contract]="contract" [by]="bidder()" [count]="table().count" />
     }
     <app-table-menu class="head__menu" [room]="room()" (covers)="isCovered.set($event)" (leave)="leave.emit()" (home)="home.emit()" />
   </header>
+  @if (table().count; as count) {
+    <app-count class="count" [count]="count" />
+  }
 
   <main class="felt">
     <app-trick [cards]="table().trick" [names]="names()" [inert]="isCovered()" (click)="touchTable()" />
