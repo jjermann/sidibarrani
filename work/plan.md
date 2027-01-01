@@ -27,7 +27,7 @@ trial code of the two architecture reviews. The older branches (`ai`, `ai-review
 4. **Settings in their places,** with a preview of the card decks, see below.
 5. **The AI plays well with people,** see below.
 
-Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; Swiss cards; how rounds
+Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
 `openapi-typescript`, which gets no more updates.
 
@@ -92,7 +92,16 @@ defaults. Everything that is mine stays in the browser of this device; nothing f
 3. **"Einstellungen"** folds out at the bottom of the start page; the menu in the game has the headings "Für alle am Tisch" and "Nur für dich".
 4. **"Eigene"** as a third button beside the two presets, naming what differs; today "Hausregeln" wipes one's own rules.
 
-A Swiss deck also changes words: bids, buttons and corners then say Rosen, not Herz.
+**The Swiss deck** (`decks/swiss-hasle.local`, hand-over in `work/card-deck.local.md`) is part of this step, because it changes words and symbols:
+
+- `deck.json` says which suits a deck has (`"suits": "French"` or `"Swiss"`), and the server passes it on. Everything else follows from the deck one
+  has chosen, in the app alone: whoever plays with Swiss cards reads "Rosen" where their partner reads "Herz". The server keeps sending codes.
+- `texts.ts` holds the names once for each kind of suits: Rosen, Schilten, Schellen, Eicheln for hearts, spades, diamonds, clubs; Under, Ober,
+  König, Banner for jack, queen, king, ten; corners U O K A. Sentences keep their placeholders (`{bid}`, `{card}`) and never name a suit.
+- One place in the app gives the names and symbols of the chosen deck; whatever shows or speaks a suit asks there: bid, trump, buttons, corners,
+  announcements, what a screen reader says. Four small symbols are to be drawn. Changing the deck in the middle of a game changes all of it at once.
+- The pictures go in like the French ones: smaller, sources in `art/swiss-hasle`, credits beside the others. Licence: CC BY-NC-SA 4.0, so
+  never for anything that earns money.
 
 **Strength:** three levels, for all AIs at once or for each seat ("Verschieden"): a strong partner can sit with somebody who still learns. A level in between would change about 7 of 100 games, and nobody would notice. To check on real phones: an
 AI thinks only as long as its pause, so on a slow one "schnell" may make it weaker.
