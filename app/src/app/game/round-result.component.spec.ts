@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { ContractScreen, ResultScreen } from '../api/types';
 import { createExampleContract, createExampleResult } from '../testing/example-factories';
-import { lowerScreen, press, useScreen } from '../testing/page';
+import { lowerScreen, press, useScreen, useWideFont } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { RoundResultComponent } from './round-result.component';
 
@@ -106,6 +106,7 @@ describe('RoundResultComponent', () => {
   });
 
   it.each([280, 320])('should have the whole score in sight on a phone of %i pixels', async (width) => {
+    useWideFont();
     fixture.componentRef.setInput('score', { us: 1085, them: 2507 });
     await show(createExampleResult({ hasWon: false }));
 
