@@ -647,6 +647,55 @@ describe('GameTableComponent', () => {
     });
   });
 
+  describe('when a game has come to its end', () => {
+    const PLAYING: TableScreen = createExamplePlay({ isMyTurn: false, question: 'None' });
+    const confetti = (): Element | null => document.querySelector('app-confetti');
+
+    function overWith(hasWon: boolean | null): TableScreen {
+      return { ...PLAYING, result: createExampleResult({ hasWon }) };
+    }
+
+    it('should throw confetti for whoever has won, and leave every button to the finger meanwhile', async () => {
+      await show(PLAYING);
+
+      await show(overWith(true));
+
+      expect(confetti()).not.toBeNull();
+      const again: Element = page.getByRole('button', { name: /^Nochmals spielen/ }).element();
+      expect(reachableWidth(again)).toBe(Math.floor(again.getBoundingClientRect().width));
+      await expect.poll(confetti, { timeout: 3000 }).toBeNull();
+    });
+
+    it.each([
+      { who: 'whoever has lost', hasWon: false },
+      { who: 'a round', hasWon: null },
+    ])('should throw none for $who', async ({ hasWon }) => {
+      await show(PLAYING);
+
+      await show(overWith(hasWon));
+
+      await expect.element(page.getByRole('dialog')).toBeVisible();
+      expect(confetti()).toBeNull();
+    });
+
+    it('should throw none for somebody who only opens the page', async () => {
+      await show(overWith(true));
+
+      await expect.element(page.getByText('Gewonnen!')).toBeVisible();
+      expect(confetti()).toBeNull();
+    });
+
+    it('should throw none for whoever has switched movement off', async () => {
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query.includes('reduced-motion') }) as MediaQueryList);
+      await show(PLAYING);
+
+      await show(overWith(true));
+
+      await expect.element(page.getByText('Gewonnen!')).toBeVisible();
+      expect(confetti()).toBeNull();
+    });
+  });
+
   it('should say in the middle who has switched the counting aid', async () => {
     await show(createExamplePlay(), createExampleRoom());
 

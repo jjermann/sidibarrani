@@ -18,10 +18,8 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 
 ## Next, in this order
 
-1. **Two small things to hear and see:** the sounds that come again and again (card, clear, turn) slightly softer, and confetti when a game is
-   won: never in the way of the next tap, and none for whoever has switched movement off.
-2. **A server for friends,** see below.
-3. **The AI plays well with people,** see below.
+1. **A server for friends,** see below.
+2. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for

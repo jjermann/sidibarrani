@@ -8,16 +8,17 @@ type Bar = readonly [at: number, hertz: number, rings: number, volume: number];
 /** Something that slides over the cloth: when, for how long, how bright at its beginning and its end, and how loud. */
 type Slide = readonly [at: number, lasts: number, from: number, to: number, volume: number];
 
+// The first three come again and again, and are softer than what happens seldom.
 const SCORES: Record<Sound, { readonly bars: Bar[]; readonly slides: Slide[] }> = {
   // It slides a little and falls flat.
-  card: { bars: [[0.05, 120, 0.1, 0.5]], slides: [[0, 0.09, 3400, 1500, 0.3]] },
+  card: { bars: [[0.05, 120, 0.1, 0.3]], slides: [[0, 0.09, 3400, 1500, 0.18]] },
   // Four cards are pulled together.
-  clear: { bars: [], slides: [[0, 0.32, 900, 2800, 0.7]] },
+  clear: { bars: [], slides: [[0, 0.32, 900, 2800, 0.42]] },
   // Two soft notes upwards: your turn.
   turn: {
     bars: [
-      [0, 784, 0.6, 0.2],
-      [0.11, 1175, 0.9, 0.2],
+      [0, 784, 0.6, 0.12],
+      [0.11, 1175, 0.9, 0.12],
     ],
     slides: [],
   },

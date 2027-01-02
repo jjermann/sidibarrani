@@ -95,5 +95,8 @@
       (leave)="leave.emit()"
     />
   }
+  @if (isCelebrating()) {
+    <app-confetti />
+  }
   <p class="spoken" aria-live="polite">{{ spoken() }}</p>
 </div>

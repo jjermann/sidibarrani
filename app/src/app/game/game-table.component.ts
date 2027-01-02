@@ -25,12 +25,13 @@ import { ruleNews } from '../room/rule-texts';
 import { PLACE_CLASSES } from '../seats';
 import { keepAwake } from '../shared/keep-awake';
 import { passing, Passing } from '../shared/passing';
-import { Sounds } from '../shared/sounds';
+import { Sound, Sounds } from '../shared/sounds';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { AnnouncementComponent, AnnouncementText } from './announcement.component';
 import { BID_PLACE, BidTextComponent } from './bid-text.component';
 import { BiddingPanelComponent } from './bidding-panel.component';
+import { ConfettiComponent } from './confetti.component';
 import { ContractComponent } from './contract.component';
 import { CountComponent } from './count.component';
 import { CountdownComponent } from './countdown.component';
@@ -45,6 +46,8 @@ import { TrickComponent } from './trick.component';
 const ANNOUNCED_FOR_MS: Record<Speed, number> = { Slow: 2200, Normal: 1500, Fast: 700 };
 /** What others do beside the game is a sentence to read, and nobody has to act on it. */
 const SENTENCE_FOR_MS: number = 2500;
+/** Until the last piece has faded. */
+const CONFETTI_FOR_MS: number = 2200;
 
 /** The table during a game. It draws what the server decided; a touch sends back the number that came with it. */
 @Component({
@@ -53,6 +56,7 @@ const SENTENCE_FOR_MS: number = 2500;
     AnnouncementComponent,
     BiddingPanelComponent,
     BidTextComponent,
+    ConfettiComponent,
     ContractComponent,
     CountComponent,
     CountdownComponent,
@@ -71,6 +75,7 @@ export class GameTableComponent {
   private readonly sounds: Sounds = inject(Sounds);
   private readonly suits: Suits = inject(Suits);
   private readonly announcement: Passing<AnnouncementText> = passing<AnnouncementText>();
+  private readonly celebration: Passing<true> = passing<true>();
   private before: RoomScreen | null = null;
 
   public readonly room: InputSignal<RoomScreen> = input.required<RoomScreen>();
@@ -90,6 +95,8 @@ export class GameTableComponent {
   /** Something lies over the table: closing it with a touch must not play the card below. */
   protected readonly isCovered: WritableSignal<boolean> = signal(false);
   protected readonly announced: Signal<AnnouncementText | null> = this.announcement.current;
+  /** This person has just won the game. */
+  protected readonly isCelebrating: Signal<true | null> = this.celebration.current;
   /** What has just happened, for somebody who does not see the table. With another deck it would be in the wrong words, and goes. */
   protected readonly spoken: WritableSignal<string> = linkedSignal({ source: this.suits.names, computation: () => '' });
   protected readonly hasDoubling: Signal<boolean> = computed(() => this.room().rules.doubling !== 'None');
@@ -240,9 +247,14 @@ export class GameTableComponent {
       return;
     }
 
-    soundsOf(before, now).forEach((sound) => {
+    const sounds: Sound[] = soundsOf(before, now);
+    sounds.forEach((sound: Sound) => {
       this.sounds.play(sound);
     });
+
+    if (sounds.includes('gameWon') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.celebration.show(true, CONFETTI_FOR_MS);
+    }
 
     const beside: string[] = [...visitsOf(before, now), ...aidOf(before, now)];
     const sentences: string[] = [...sentencesOf(before, now, this.suits.names()), ...beside];
