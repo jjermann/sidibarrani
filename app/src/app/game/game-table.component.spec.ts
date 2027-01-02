@@ -16,7 +16,7 @@ import {
   createExampleTable,
   createExampleTrick,
 } from '../testing/example-factories';
-import { isWithin, overlapping, press, reachableWidth, useScreen, useWideFont } from '../testing/page';
+import { isWithin, lowerScreen, overlapping, press, reachableWidth, useScreen, useWideFont } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { GameTableComponent } from './game-table.component';
 
@@ -371,6 +371,20 @@ describe('GameTableComponent', () => {
     expect(places).toEqual(game.scores.map(() => places[0]));
   });
 
+  it.each([320, 390, 1280])(
+    'should keep the bid clear of the name above it, in a head that is no higher for it, %i px wide',
+    async (width) => {
+      await show(createExamplePlay());
+      await useScreen(width, 800);
+
+      const head: Locator = page.getByRole('banner');
+      const name: DOMRect = head.getByText('Trudi spielt').element().getBoundingClientRect();
+      const bid: DOMRect = head.getByRole('img', { name: '90 Ecke' }).element().getBoundingClientRect();
+      expect(bid.top - name.bottom).toBeGreaterThanOrEqual(4.9);
+      expect(head.element().getBoundingClientRect().height).toBe(56);
+    },
+  );
+
   it('should not let a touch through that only closes the last trick', async () => {
     await show(createExamplePlay({ lastTrick: createExampleTrick() }));
     const card: Element = page.getByRole('button', { name: 'Schaufel Ass' }).element();
@@ -400,6 +414,23 @@ describe('GameTableComponent', () => {
     await press(page.getByRole('button', { name: 'Schliessen' }));
     await press(page.getByRole('button', { name: 'Letzter Stich' }));
     await expect.element(page.getByRole('img', { name: 'Kreuz 6 von Du' })).toBeVisible();
+  });
+
+  it('should need no scroll bar while the cards of the last trick come flying', async () => {
+    await show(createExamplePlay({ lastTrick: createExampleTrick() }));
+    await press(page.getByRole('button', { name: 'Letzter Stich' }));
+    const sheet: Element = page.getByRole('heading', { name: 'Letzter Stich' }).element().parentElement!;
+
+    const tooMuch: number[] = [0, 50, 100, 400].map((time: number) => {
+      for (const animation of document.getAnimations()) {
+        animation.pause();
+        animation.currentTime = time;
+      }
+
+      return Math.max(sheet.scrollWidth - sheet.clientWidth, sheet.scrollHeight - sheet.clientHeight);
+    });
+
+    expect(tooMuch).toEqual([0, 0, 0, 0]);
   });
 
   it('should name whoever has the highest bid and make that bid stand out', async () => {
@@ -518,6 +549,23 @@ describe('GameTableComponent', () => {
       await expect.poll(() => card.closest('[inert]')).not.toBeNull();
       await press(page.getByRole('button', { name: 'Schliessen' }));
       await expect.poll(() => card.closest('[inert]')).toBeNull();
+    });
+
+    it.each([
+      { screen: 'a phone', width: 390, height: 844 },
+      { screen: 'a very small phone', width: 320, height: 568 },
+      { screen: 'a phone on its side', width: 844, height: 390 },
+      { screen: 'a computer', width: 1280, height: 640 },
+    ])('should leave the own hand in sight on $screen', async ({ width, height }) => {
+      await show(createExamplePlay());
+      await useScreen(width, height);
+
+      await lookAtDecks();
+      await expect.element(page.getByRole('button', { name: 'Pokerkarten' })).toBeVisible();
+
+      const sheet: DOMRect = page.getByRole('dialog', { name: 'Kartenbild' }).element().getBoundingClientRect();
+      expect(sheet.top).toBeGreaterThanOrEqual(0);
+      expect(sheet.bottom).toBeLessThanOrEqual(page.getByRole('button', { name: 'Schaufel Ass' }).element().getBoundingClientRect().top);
     });
 
     it('should lead keys back to the menu they came from', async () => {
@@ -703,6 +751,50 @@ describe('GameTableComponent', () => {
 
     await expect.poll(announced).toBe('Beat schaltet die Zählhilfe ein');
     expect(page.getByText('Beat schaltet die Zählhilfe ein').elements().length, 'once to be seen, once to be heard').toBe(2);
+  });
+
+  describe('when the menu lies beside the cards, in a wide window', () => {
+    function menu(): HTMLElement {
+      return document.querySelector<HTMLElement>('#table-menu')!;
+    }
+
+    async function openMenu(countAlong: boolean, height: number): Promise<void> {
+      await show(
+        createExamplePlay({ count: countAlong ? createExampleCount() : null }),
+        createExampleRoom({ pace: createExamplePace({ countAlong }) }),
+      );
+      await useScreen(1030, height);
+      await press(page.getByRole('button', { name: 'Menü' }));
+    }
+
+    it.each([
+      { title: 'while the table counts along', countAlong: true },
+      { title: 'while it does not', countAlong: false },
+    ])('should be as high as what is in it, and only scroll where the window is too low for that, $title', async ({ countAlong }) => {
+      await openMenu(countAlong, 1130);
+      const highest: number = menu().offsetHeight;
+      const free: number = menu().getBoundingClientRect().bottom - menu().lastElementChild!.getBoundingClientRect().bottom;
+
+      const { scrolling, cutOff } = await lowerScreen(menu(), 1130, 700);
+
+      expect(scrolling).toEqual(cutOff);
+      expect(cutOff).toContain(700);
+      expect(cutOff).not.toContain(1130);
+      expect(highest).toBeLessThan(1130 - 72);
+      expect(free, 'the empty space at the end').toBeGreaterThanOrEqual(24);
+      expect(menu().getBoundingClientRect().bottom, 'down to the edge of a low window').toBe(700 - 8);
+    });
+
+    it('should be covered by a page that opens from it, also where that one has less to say', async () => {
+      await openMenu(false, 1130);
+
+      await press(page.getByRole('button', { name: 'So geht es' }));
+
+      const above: DOMRect = page.getByRole('dialog', { name: 'So geht es' }).element().getBoundingClientRect();
+      const below: DOMRect = menu().getBoundingClientRect();
+      expect([above.top, above.left, above.right]).toEqual([below.top, below.left, below.right]);
+      expect(above.bottom).toBeGreaterThanOrEqual(below.bottom);
+    });
   });
 
   it('should have friends invited from the menu, but not to a table alone', async () => {

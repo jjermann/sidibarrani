@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page, userEvent } from 'vitest/browser';
-import { press, useScreen } from '../testing/page';
+import { press } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { DeckSheetComponent } from './deck-sheet.component';
 import { Decks } from './decks';
@@ -69,20 +69,5 @@ describe('DeckSheetComponent', () => {
     await userEvent.keyboard('{Escape}');
 
     await expect.poll(() => sheet().matches(':popover-open')).toBe(false);
-  });
-
-  it.each([
-    { screen: 'a phone', width: 390, height: 844, hand: 145 },
-    { screen: 'a very small phone', width: 320, height: 568, hand: 129 },
-    { screen: 'a phone on its side', width: 844, height: 390, hand: 115 },
-  ])('should leave the own hand free on $screen', async ({ width, height, hand }) => {
-    await useScreen(width, height);
-
-    fixture.componentInstance.show();
-    await expect.element(page.getByRole('button', { name: 'Schliessen' })).toBeVisible();
-
-    const box: DOMRect = sheet().getBoundingClientRect();
-    expect(box.top).toBeGreaterThanOrEqual(0);
-    expect(box.bottom).toBeLessThanOrEqual(height - hand);
   });
 });

@@ -172,13 +172,34 @@ input[role='switch'] {
   color: var(--on-felt-soft);
 }
 
+// One thing below the other, as high as the window allows. Only what one sees makes it scroll, never the empty space at the end: that gives way.
+// Its first 2 px lie on the last thing. Once they shrink too, that one is cut off, and the space is there in full, pushed out to be scrolled to.
+.page,
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > * {
+    flex: none;
+  }
+
+  &::after {
+    content: '';
+    flex: 0 1 calc(var(--end) + 2px);
+    min-height: 1px;
+    margin-top: calc(-12px - 2px);
+    // Half a pixel is nothing that anybody misses.
+    translate: 0 clamp(0px, 99 * (1.5px - 100%), var(--end));
+  }
+}
+
 // A page, or a page that lies over another one: that one covers it, except for what `--place` leaves free.
 .page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-content: start;
-  padding: calc(12px + var(--safe-top)) var(--side) calc(24px + env(safe-area-inset-bottom));
+  --end: 24px;
+
+  max-height: 100dvh;
+  padding: calc(12px + var(--safe-top)) var(--side) env(safe-area-inset-bottom);
 
   // It stays in sight also where the row that has opened it is hidden meanwhile.
   &[popover] {
@@ -194,6 +215,11 @@ input[role='switch'] {
   }
 }
 
+// Nobody sees the page below, so its scroll bar would only stand there beside the one above.
+:root:has(.page:popover-open) {
+  overflow: hidden;
+}
+
 // The menu of a game, and every page that opens from it, leave the score in sight, and on a large screen the table too.
 .menu {
   --place: calc(max(57px, 3.1rem) + env(safe-area-inset-top)) 0 0;
@@ -204,28 +230,32 @@ input[role='switch'] {
   }
 
   @media (width >= 700px) and (height >= 520px) {
-    --place: calc(64px + env(safe-area-inset-top)) max(8px, calc(50vw - 442px)) auto auto;
+    --place: calc(64px + env(safe-area-inset-top)) max(8px, calc(50vw - 442px)) 8px auto;
     --side: 16px;
 
     &.page,
     .page {
       width: 380px;
-      height: min(100dvh - 72px - env(safe-area-inset-top), 720px);
       border: 1px solid var(--line);
       border-radius: var(--radius);
       box-shadow: 0 10px 40px rgb(0 0 0 / 60%);
+    }
+
+    // As high as what is in it, if the window has the room. A page that opens from it goes down to the edge, and so always covers it.
+    &.page {
+      bottom: auto;
+      max-height: calc(100dvh - 72px - env(safe-area-inset-top));
     }
   }
 }
 
 // Something that lies over a page for a moment, and is as large as what is in it.
 .window {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  --end: 16px;
+
   width: min(100vw - 24px, 400px);
   max-height: calc(100dvh - 24px);
-  padding: 4px 16px 16px;
+  padding: 4px 16px 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--felt);

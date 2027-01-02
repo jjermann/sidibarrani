@@ -10,7 +10,9 @@
 
   // Above the bar; without one it goes down to the edge of the screen.
   &:has(+ .bar) {
-    padding-bottom: 12px;
+    --end: 12px;
+
+    padding-bottom: 0;
   }
 }
 

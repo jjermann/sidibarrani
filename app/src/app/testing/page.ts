@@ -4,6 +4,8 @@ import { onTestFinished, vi } from 'vitest';
 import { Locator, page } from 'vitest/browser';
 
 const POLL_MS: number = 5;
+/** So much lower the screen gets from one look to the next. */
+const STEP: number = 5;
 /** The size of the window a spec finds. */
 const WINDOW: [number, number] = [414, 896];
 
@@ -37,6 +39,26 @@ export function settle(): Promise<void> {
 export async function useScreen(width: number, height: number): Promise<void> {
   await page.viewport(width, height);
   onTestFinished(async () => page.viewport(...WINDOW));
+}
+
+/**
+ * Makes the screen lower step by step. At which heights does a page, or a window over it, scroll, and at which is the last thing in it cut off?
+ * They should be the same ones. Whoever calls this has set the screen with `useScreen`.
+ */
+export async function lowerScreen(shown: Element, from: number, to: number): Promise<{ scrolling: number[]; cutOff: number[] }> {
+  const scroller: Element = getComputedStyle(shown).overflowY === 'auto' ? shown : document.documentElement;
+  const last: Element = [...shown.children].filter((child: Element) => child.checkVisibility()).at(-1)!;
+  const scrolling: number[] = [];
+  const cutOff: number[] = [];
+
+  for (let height: number = from; height >= to; height -= STEP) {
+    await page.viewport(innerWidth, height);
+    const edge: number = scroller === shown ? shown.getBoundingClientRect().top + shown.clientTop + shown.clientHeight : innerHeight;
+    scrolling.push(...(scroller.scrollHeight > scroller.clientHeight ? [height] : []));
+    cutOff.push(...(last.getBoundingClientRect().bottom >= edge + 0.5 ? [height] : []));
+  }
+
+  return { scrolling, cutOff };
 }
 
 /** Letters as wide as those on the computers of GitHub: a phone that chooses wide ones has to do with the same room. */

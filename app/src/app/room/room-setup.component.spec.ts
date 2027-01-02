@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { RoomScreen, RuleSet, SeatScreen } from '../api/types';
 import { Me } from '../shared/me';
 import { createExampleRoom, createExampleRules, createExampleSeat } from '../testing/example-factories';
-import { press, useScreen } from '../testing/page';
+import { lowerScreen, press, useScreen } from '../testing/page';
 import { createRoomApiStub, RoomApiStub } from '../testing/room-api.stub';
 import { RoomSetupComponent } from './room-setup.component';
 
@@ -213,6 +213,17 @@ describe('RoomSetupComponent', () => {
       await expect.element(page.getByText('Hausregeln, aber Beide erreichen das Ziel: wer mehr Punkte hat.')).toBeVisible();
       expect(main.scrollHeight).toBeLessThanOrEqual(main.clientHeight);
       expect(document.documentElement.scrollHeight).toBe(844);
+    });
+
+    it('should only scroll where something above the bar does not fit, and not for the empty space at the end', async () => {
+      await show({ seats: [ANNA, TRUDI, UELI, HEIDI] });
+      await useScreen(1280, 950);
+
+      const { scrolling, cutOff } = await lowerScreen(page.getByRole('main').element(), 950, 650);
+
+      expect(scrolling).toEqual(cutOff);
+      expect(cutOff).toContain(650);
+      expect(cutOff).not.toContain(950);
     });
 
     it('should hide nothing below the bar, however much that has to say', async () => {

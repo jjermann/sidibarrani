@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
 import { ContractScreen, ResultScreen } from '../api/types';
 import { createExampleContract, createExampleResult } from '../testing/example-factories';
-import { press, useScreen } from '../testing/page';
+import { lowerScreen, press, useScreen } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { RoundResultComponent } from './round-result.component';
 
@@ -113,6 +113,17 @@ describe('RoundResultComponent', () => {
 
     const sheet: Element = page.getByRole('dialog').element();
     expect(sheet.scrollWidth).toBe(sheet.clientWidth);
+  });
+
+  it('should only scroll where something in it does not fit, and not for the empty space at the end', async () => {
+    await show(createExampleResult({ hasWon: true }));
+    await useScreen(1280, 900);
+
+    const { scrolling, cutOff } = await lowerScreen(page.getByRole('dialog').element(), 900, 540);
+
+    expect(scrolling).toEqual(cutOff);
+    expect(cutOff).toContain(540);
+    expect(cutOff).not.toContain(900);
   });
 
   it('should have one thing that is wanted most at the end of a game, and say what it does', async () => {

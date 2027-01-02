@@ -3,7 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import { Line } from '../api/line';
 import { Me } from '../shared/me';
-import { press } from '../testing/page';
+import { lowerScreen, press, useScreen } from '../testing/page';
 import { createRoomApiStub } from '../testing/room-api.stub';
 import { SettingsPage } from './settings.page';
 
@@ -66,6 +66,41 @@ describe('SettingsPage', () => {
 
     await expect.element(page.getByRole('switch', { name: 'Ton' })).toBeVisible();
     expect(page.getByLabelText('Dein Name').elements()).toEqual([]);
+  });
+
+  it('should only scroll where something one sees does not fit, and not for the empty space at the end', async () => {
+    await open();
+    await useScreen(1280, 800);
+
+    const { scrolling, cutOff } = await lowerScreen(page.getByRole('main').element(), 800, 500);
+
+    expect(scrolling).toEqual(cutOff);
+    expect(cutOff).toContain(500);
+    expect(cutOff).not.toContain(800);
+  });
+
+  it('should have no scroll bar of its own beside a page that lies over it', async () => {
+    const canScroll = (): boolean => getComputedStyle(document.documentElement).overflowY !== 'hidden';
+    await open();
+    await useScreen(1280, 500);
+    const before: boolean = canScroll();
+
+    await press(page.getByRole('button', { name: 'Regeln anpassen' }));
+    const meanwhile: boolean = canScroll();
+    await press(page.getByRole('button', { name: 'Zurück' }));
+
+    expect([before, meanwhile, canScroll()]).toEqual([true, false, true]);
+  });
+
+  it('should show all decks without scrolling in a low window, because no hand lies below them', async () => {
+    await open();
+    await useScreen(1230, 585);
+
+    await press(page.getByRole('button', { name: 'Kartenbild Französische Jasskarten' }));
+
+    await expect.element(page.getByRole('button', { name: 'Schliessen' })).toBeVisible();
+    const sheet: Element = page.getByRole('dialog', { name: 'Kartenbild' }).element();
+    expect(sheet.scrollHeight).toBe(sheet.clientHeight);
   });
 
   it('should lead back to the start page', async () => {

@@ -27,7 +27,7 @@ import { BidChipComponent } from './bid-chip.component';
     .contract {
       display: grid;
       grid-template: 'by by' 'bid stamp' / max-content minmax(0, 1fr);
-      gap: 1px 8px;
+      gap: 5px 8px;
       align-items: center;
     }
 
@@ -44,6 +44,8 @@ import { BidChipComponent } from './bid-chip.component';
     .bid {
       grid-area: bid;
       font-size: min(1.05rem, 4.8vw);
+      // Flatter than elsewhere: so it is clear of the name, and the head no higher.
+      line-height: 1.2;
     }
 
     // A narrow phone has no room for the whole of it. Then only its last word is seen: how many times the round counts.

@@ -1,6 +1,8 @@
 .table {
   // Between what stands in the head: less on the narrowest phones.
   --gap: clamp(8px, 15vw - 42px, 14px);
+  // What a window leaves free in which one chooses the cards.
+  --hand: calc(var(--card-width) * 1.5625 + 32px + env(safe-area-inset-bottom));
 
   display: grid;
   // minmax: the hand has to shrink to the screen, not the screen to grow with the hand.
@@ -182,12 +184,13 @@ app-trick {
 }
 
 .lastTrick {
-  grid-template-rows: auto minmax(0, 1fr) auto;
   height: min(100dvh - 24px, 480px);
 
-  // The cards take their size from it, as from the felt.
+  // The cards take their size from it, and come from its edges, as on the felt.
   &__cards {
     position: relative;
+    flex: 1;
+    overflow: clip;
     container-type: size;
   }
 }
