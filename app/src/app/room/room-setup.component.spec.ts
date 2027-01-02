@@ -13,11 +13,8 @@ const UELI: SeatScreen = createExampleSeat({ seat: 2, place: 'Partner', name: 'U
 const BEAT: SeatScreen = createExampleSeat({ seat: 3, place: 'Left', isFree: false, name: 'Beat' });
 const HEIDI: SeatScreen = createExampleSeat({ seat: 3, place: 'Left', name: 'Heidi' });
 
-/** Somebody who has no seat, before a game and during one. */
-const GUEST: Partial<RoomScreen> = { isSeated: false, canSetUp: false, canGetReady: false, canInvite: false };
-const LATE: Partial<RoomScreen> = { ...GUEST, isPlaying: true };
-/** Somebody who has sat down during a round and waits for the next deal. */
-const NEW: Partial<RoomScreen> = { isPlaying: true, canSetUp: false, canGetReady: false };
+/** Somebody who has no seat. */
+const GUEST: Partial<RoomScreen> = { isSeated: false, canSetUp: false, canInvite: false };
 
 describe('RoomSetupComponent', () => {
   let fixture: ComponentFixture<RoomSetupComponent>;
@@ -276,23 +273,23 @@ describe('RoomSetupComponent', () => {
       expect(api.calls).toEqual([['sit', 'ABC234', 'Carla', 2]]);
     });
 
-    it('should let them sit down where an AI plays in a running game', async () => {
-      await show({ ...LATE, seats: [BEAT, { ...TRUDI, canSit: true }] });
+    it('should have them wait while a game is running, show who plays, and let them type their name meanwhile', async () => {
+      await show({ ...GUEST, isPlaying: true, seats: [BEAT, TRUDI] });
 
-      await press(page.getByRole('button', { name: 'Hier sitzen' }));
-
-      expect(seats()[1]).toContain('Trudi KI');
-      expect(api.calls).toEqual([['sit', 'ABC234', 'Anna', 1]]);
-      await expect.element(page.getByRole('status')).toMatchTextContent('Ab der nächsten Runde spielst du mit.');
+      await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent('Spiel läuft');
+      await expect.element(page.getByRole('status')).toMatchTextContent('Sobald das Spiel zu Ende ist, kannst du dich dazusetzen.');
+      await expect.element(page.getByLabelText('Dein Name')).toBeVisible();
+      expect(seats()).toEqual(['Beat', 'Trudi KI']);
+      expect(page.getByRole('contentinfo').elements()).toEqual([]);
     });
 
-    it('should show somebody who has left the running game which seat was theirs', async () => {
-      await show({ ...LATE, seats: [BEAT, { ...TRUDI, canSit: true }, { ...UELI, canSit: true, isLeftByMe: true }] });
+    it('should invite them by itself once the game is over', async () => {
+      await show({ ...GUEST, isPlaying: true, seats: [BEAT, TRUDI] });
 
-      await expect.element(page.getByRole('article').filter({ hasText: 'Dein Platz' })).toMatchTextContent('Ueli');
-      await press(page.getByRole('button', { name: 'Weiterspielen' }));
+      await show({ ...GUEST, seats: [BEAT, { ...TRUDI, canSit: true }] });
 
-      expect(api.calls).toEqual([['sit', 'ABC234', 'Anna', 2]]);
+      await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent('Beat lädt dich zu Sidi Barrani ein');
+      await expect.element(page.getByRole('button', { name: 'Hier sitzen' })).toBeVisible();
     });
 
     it('should let them look at the rules but not change anything', async () => {
@@ -358,35 +355,6 @@ describe('RoomSetupComponent', () => {
 
       expect(own).toEqual([]);
       await expect.element(page.getByRole('status')).toMatchTextContent('Beat hat die Regeln geändert: Hausregeln. Bereit?');
-    });
-  });
-
-  describe('when somebody new waits for the next deal', () => {
-    it('should tell them when it is their turn to play', async () => {
-      await show({ ...NEW, seats: [ANNA, BEAT] });
-
-      await expect.element(page.getByRole('status')).toMatchTextContent('Ab der nächsten bist du dabei.');
-      expect(page.getByRole('button', { name: /Bereit|starten|Offiziell/ }).elements()).toEqual([]);
-      expect(page.getByRole('contentinfo').elements()).toEqual([]);
-    });
-
-    it('should let them go on with the next deal when the round is over', async () => {
-      await show({ ...NEW, canGetReady: true, seats: [ANNA, TRUDI] });
-
-      await expect.element(page.getByRole('status')).toMatchTextContent('Die Runde ist fertig. Bereit für die nächste?');
-      await press(page.getByRole('button', { name: 'Bereit' }));
-      await show({ ...NEW, canGetReady: true, isReady: true, waitingFor: ['Beat'] });
-
-      expect(api.calls).toEqual([['getReady', 'ABC234', true, createExampleRules()]]);
-      await expect.element(page.getByRole('status')).toMatchTextContent('Warten auf Beat');
-    });
-
-    it('should let them call an AI for a player who is away', async () => {
-      await show({ ...NEW, seats: [ANNA, { ...BEAT, isPresent: false, canStandIn: true }] });
-
-      await press(page.getByRole('button', { name: 'KI einspringen lassen' }));
-
-      expect(api.calls).toEqual([['standIn', 'ABC234', 3]]);
     });
   });
 

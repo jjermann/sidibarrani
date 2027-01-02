@@ -12,9 +12,9 @@ namespace SidiBarrani.Rooms;
 
 /// <summary>
 /// A table with its four seats, the agreed settings and the running game. A seat belongs to a person or is free, and on a free one an AI
-/// plays until somebody comes. Pure like the game: every command gives a new room or is refused. What stands against a command is asked
-/// here alone, by the command itself and by the screen that offers it. Time, connections and the AI's answers are the business of
-/// <see cref="RoomHost"/>.
+/// plays. Who sits where is settled before a game and stays so until it is over. Pure like the game: every command gives a new room or is
+/// refused. What stands against a command is asked here alone, by the command itself and by the screen that offers it. Time, connections
+/// and the AI's answers are the business of <see cref="RoomHost"/>.
 /// </summary>
 public sealed record Room
 {
@@ -71,11 +71,10 @@ public sealed record Room
 
     /// <summary>
     /// The people who have not agreed yet to the next cards. A game does not begin without somebody who has only gone for a moment; once it
-    /// runs, nobody waits for somebody who is away, or who has only come during the round.
+    /// runs, nobody waits for somebody who is away.
     /// </summary>
     public IEnumerable<Seat> NotReady =>
-        Seat.All.Where(seat => HolderOf(seat) is not null
-            && (IsPlaying ? !IsReady(seat) && IsThere(seat) && HasCards(seat) : !IsReady(seat) || !IsThere(seat)));
+        Seat.All.Where(seat => HolderOf(seat) is not null && (IsPlaying ? !IsReady(seat) && IsThere(seat) : !IsReady(seat) || !IsThere(seat)));
 
     /// <summary>
     /// The people who are there and keep others waiting: whoever is asked, or is not ready although somebody else is. Whoever plays alone
@@ -94,7 +93,7 @@ public sealed record Room
     }
 
     /// <summary>The one person this table was for has left it: nobody will come any more.</summary>
-    public bool IsDeserted => !IsShared && Holders.All(holder => holder is null);
+    public bool IsDeserted => !IsShared && IsEmpty;
 
     /// <summary>
     /// The seats that are strangers to the AIs: where a person played when the cards were dealt. That holds for the whole round, also if an
@@ -105,12 +104,6 @@ public sealed record Room
     /// <summary>A full trick lies on the table until it is put away or the next card is played.</summary>
     public bool HasFullTrick => Game is { Round.IsTrickFull: true } && !IsCleared;
 
-    /// <summary>Somebody is there who waits for the next deal. They do not see a full trick, so they cannot put it away.</summary>
-    public bool HasNewcomers => Seat.All.Any(seat => IsThere(seat) && !HasCards(seat));
-
-    /// <summary>Somebody is there who sees the cards.</summary>
-    public bool HasPlayers => Seat.All.Any(seat => IsThere(seat) && HasCards(seat));
-
     private bool IsCleared { get; init; }
 
     // For every seat the rules by which somebody there wants to play.
@@ -118,6 +111,8 @@ public sealed record Room
 
     // Who got the cards at the last deal, seat by seat. Only they ever see them.
     private ImmutableArray<Guid?> DealtTo { get; init; } = [null, null, null, null];
+
+    private bool IsEmpty => Holders.All(holder => holder is null);
 
     /// <summary>A new table. Whoever opens it has the first seat; alone they need no name, because nobody else reads it.</summary>
     public static Room Open(string code, Guid person, string name, bool isShared, bool isListed) =>
@@ -127,19 +122,12 @@ public sealed record Room
 
     public Seat? SeatOf(Guid person) => Seat.All.Cast<Seat?>().FirstOrDefault(seat => HolderOf(seat!.Value)?.Id == person);
 
-    /// <summary>The seat whose cards somebody was dealt before they left the running game: there they can simply go on.</summary>
-    public Seat? LeftBy(Guid person) =>
-        IsPlaying && SeatOf(person) is null ? Seat.All.Cast<Seat?>().FirstOrDefault(seat => DealtTo[seat!.Value.Number] == person) : null;
-
     /// <summary>What the AI of a seat is called. The code says where the list begins, so that not every table has the same AIs.</summary>
     public string AiNameOf(Seat seat) => AiNames[(Code.Sum(letter => letter) + seat.Number) % AiNames.Length];
 
     public bool IsReady(Seat seat) => Agreed[seat.Number] == Rules;
 
-    /// <summary>
-    /// The game as this person may see it, or null. Whoever comes during a round sees nothing of it: otherwise one could sit down for a
-    /// look at the cards of every AI, one after the other.
-    /// </summary>
+    /// <summary>The game as this person may see it, or null. Whoever only sits down once it is over sees nothing of it: it was not theirs.</summary>
     public GameView? ViewFor(Guid person) =>
         Game is { } game && SeatOf(person) is { } seat && DealtTo[seat.Number] == person ? GameView.Of(game, seat) : null;
 
@@ -160,27 +148,25 @@ public sealed record Room
         };
 
     /// <summary>
-    /// What stands against taking a seat: a person holds it, before a game as in a running one. Whoever plays stays where they are, and a
-    /// table that is not shared is nobody else's business.
+    /// What stands against taking a seat: a person holds it, or a game is running, and whoever comes meanwhile waits for the next one. A table
+    /// that is not shared is nobody else's business.
     /// </summary>
-    public Refusal? AgainstSitting(Guid person, Seat seat) =>
+    public Refusal? AgainstSitting(Seat seat) =>
         !IsShared || HolderOf(seat) is not null ? Refusal.SeatTaken
-        : IsPlaying && SeatOf(person) is not null ? Refusal.GameIsRunning
+        : IsPlaying ? Refusal.GameIsRunning
         : null;
 
-    /// <summary>
-    /// Takes a free seat, or changes to another one. In a running game its AI plays the round to its end, and the next cards are theirs.
-    /// </summary>
+    /// <summary>Takes a free seat, or changes to another one.</summary>
     public Room Sit(Guid person, string name, Seat seat)
     {
-        Refuse(AgainstSitting(person, seat));
-        Holder holder = new(person, NameOrRefuse(name)) { HasStandIn = IsPlaying && DealtTo[seat.Number] != person };
+        Refuse(AgainstSitting(seat));
+        Holder holder = new(person, NameOrRefuse(name));
         Room free = SeatOf(person) is { } old ? With(old, null) with { Agreed = Agreed.SetItem(old.Number, null) } : this;
 
         return free.With(seat, holder);
     }
 
-    /// <summary>Gives the seat back. In a running game its AI goes on, so that the others can finish.</summary>
+    /// <summary>Gives the seat back, for good: in a running game its AI goes on, so that the others can finish.</summary>
     public Room Leave(Guid person) => Freed(SeatOrRefuse(person));
 
     /// <summary>What stands against taking somebody off. Who lost the connection keeps the seat as long as the game runs.</summary>
@@ -249,15 +235,13 @@ public sealed record Room
         return this with { IsListed = isListed };
     }
 
-    public Refusal? AgainstGettingReady(Guid person) =>
-        SeatOf(person) is null ? Refusal.NoSeat : IsPlaying && !Game!.NeedsDeal ? Refusal.NotAllowedNow : null;
-
     /// <summary>"I am ready": for the first round, the next round or another game, by the rules this person has seen.</summary>
     public Room GetReady(Guid person, bool isReady, RuleSet rules)
     {
-        Refuse(AgainstGettingReady(person) ?? (isReady && rules != Rules ? Refusal.TooLate : null));
+        Seat seat = SeatOrRefuse(person);
+        Refuse(IsPlaying && !Game!.NeedsDeal ? Refusal.NotAllowedNow : isReady && rules != Rules ? Refusal.TooLate : null);
 
-        return this with { Agreed = Agreed.SetItem(SeatOrRefuse(person).Number, isReady ? rules : null) };
+        return this with { Agreed = Agreed.SetItem(seat.Number, isReady ? rules : null) };
     }
 
     public Room Deal(Deal deal, Seat firstOpener)
@@ -266,7 +250,6 @@ public sealed record Room
         {
             Agreed = Nobody,
             IsCleared = false,
-            Holders = [.. Holders.Select(holder => holder is { IsPresent: true } ? holder with { HasStandIn = false } : holder)],
             DealtTo = [.. Holders.Select(holder => holder?.Id)],
             Game = IsPlaying ? Game!.NextRound(deal) : GameState.Start(Rules, deal, firstOpener),
         };
@@ -277,9 +260,7 @@ public sealed record Room
     public Room Answer(Guid person, Answer answer, int moment)
     {
         Seat seat = SeatOrRefuse(person);
-
-        // Whoever does not see the cards must not play them either.
-        Refuse(Game is null || Game.Moment != moment ? Refusal.TooLate : AiOf(seat) is not null ? Refusal.NotAllowedNow : null);
+        Refuse(Game is null || Game.Moment != moment ? Refusal.TooLate : null);
 
         return AnswerFor(seat, answer);
     }
@@ -308,7 +289,7 @@ public sealed record Room
     /// <summary>Notes who is there and who is not. A stand-in ends by itself when its person is back.</summary>
     public Room SetPresence(Guid person, bool isPresent) =>
         SeatOf(person) is { } seat && HolderOf(seat) is { } holder
-            ? With(seat, holder with { IsPresent = isPresent, HasStandIn = holder.HasStandIn && !(isPresent && HasCards(seat)) })
+            ? With(seat, holder with { IsPresent = isPresent, HasStandIn = holder.HasStandIn && !isPresent })
             : this;
 
     /// <summary>Whoever of these still keeps the others waiting counts as away, although the connection may still look alive.</summary>
@@ -332,12 +313,6 @@ public sealed record Room
     public AiSettings? AiOf(Seat seat) =>
         HolderOf(seat) is not { } holder || (holder.HasStandIn && IsPlaying) ? Levels[seat.Number].Settings : null;
 
-    /// <summary>Whether somebody has come during this round: the cards of their seat are not theirs, and the next ones will be.</summary>
-    public bool IsNew(Seat seat) => IsPlaying && HolderOf(seat) is not null && !HasCards(seat);
-
-    // Whether whoever holds the seat was dealt its cards, and did not only come since.
-    private bool HasCards(Seat seat) => HolderOf(seat) is { } holder && DealtTo[seat.Number] == holder.Id;
-
     private bool IsThere(Seat seat) => HolderOf(seat) is { IsPresent: true };
 
     private static void Refuse(Refusal? refusal)
@@ -356,6 +331,11 @@ public sealed record Room
     private Room With(Seat seat, Holder? holder) => this with { Holders = Holders.SetItem(seat.Number, holder) };
 
     // Before a game everybody who is ready wants to play with whoever was there. With one more AI they decide anew: otherwise cards would
-    // be dealt because somebody goes.
-    private Room Freed(Seat seat) => With(seat, null) with { Agreed = IsPlaying ? Agreed.SetItem(seat.Number, null) : Nobody };
+    // be dealt because somebody goes. And with the last person their game ends, or whoever waits for its end would wait for ever.
+    private Room Freed(Seat seat)
+    {
+        Room freed = With(seat, null) with { Agreed = IsPlaying ? Agreed.SetItem(seat.Number, null) : Nobody };
+
+        return freed.IsEmpty ? freed with { Game = null } : freed;
+    }
 }

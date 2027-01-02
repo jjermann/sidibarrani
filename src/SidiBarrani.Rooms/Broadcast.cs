@@ -13,6 +13,7 @@ namespace SidiBarrani.Rooms;
 /// </summary>
 public sealed class Broadcast<TKey, TValue>
     where TKey : notnull
+    where TValue : class
 {
     private static readonly TimeSpan RepeatAfter = TimeSpan.FromSeconds(20);
     private static readonly BoundedChannelOptions NewestOnly = new(1) { FullMode = BoundedChannelFullMode.DropOldest };
@@ -31,6 +32,15 @@ public sealed class Broadcast<TKey, TValue>
         }
     }
 
+    /// <summary>Nothing more will come: every listener still gets the newest value, and that was the last one.</summary>
+    public void End()
+    {
+        lock (gate)
+        {
+            listeners.ForEach(listener => listener.Channel.Writer.TryComplete());
+        }
+    }
+
     public async IAsyncEnumerable<TValue> Listen(TKey key, Func<TValue> current, [EnumeratorCancellation] CancellationToken ct)
     {
         Channel<TValue> channel = Channel.CreateBounded<TValue>(NewestOnly);
@@ -44,9 +54,9 @@ public sealed class Broadcast<TKey, TValue>
 
         try
         {
-            while (!ct.IsCancellationRequested)
+            while (!ct.IsCancellationRequested && await NextOr(channel, current, ct) is { } next)
             {
-                yield return await NextOr(channel, current, ct);
+                yield return next;
             }
         }
         finally
@@ -58,7 +68,7 @@ public sealed class Broadcast<TKey, TValue>
         }
     }
 
-    private static async Task<TValue> NextOr(Channel<TValue> channel, Func<TValue> current, CancellationToken ct)
+    private static async Task<TValue?> NextOr(Channel<TValue> channel, Func<TValue> current, CancellationToken ct)
     {
         using CancellationTokenSource patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
         patience.CancelAfter(RepeatAfter);
@@ -66,6 +76,10 @@ public sealed class Broadcast<TKey, TValue>
         try
         {
             return await channel.Reader.ReadAsync(patience.Token);
+        }
+        catch (ChannelClosedException)
+        {
+            return null;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

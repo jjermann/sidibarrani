@@ -108,12 +108,10 @@ describe('SeatComponent', () => {
     expect(text()).toBe('Du');
   });
 
-  it('should mark somebody new as playing from the next round on, and somebody away as played by an AI', async () => {
-    await show({ isFree: false, name: 'Dora', isNew: true, hasStandIn: true });
-    const somebodyNew: string = text();
+  it('should mark somebody who is away, and that an AI plays for them', async () => {
     await show({ isFree: false, name: 'Beat', isPresent: false, hasStandIn: true });
 
-    expect([somebodyNew, text()]).toEqual(['Dora ab nächster Runde', 'Beat KI ist weg']);
+    expect(text()).toBe('Beat KI ist weg');
   });
 
   it('should offer an AI for somebody who is away', async () => {

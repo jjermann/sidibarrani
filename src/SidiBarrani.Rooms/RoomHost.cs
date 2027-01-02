@@ -32,9 +32,10 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     private CancellationTokenSource waiting = new();
     private DateTimeOffset? goesOnAt;
 
-    public Room Room { get; private set; } = room;
+    // When somebody who has a seat was here last. Whoever only waits for the next game does not count: no table is kept for them.
+    private DateTimeOffset lastSeen = time.GetUtcNow();
 
-    public DateTimeOffset LastSeen { get; private set; } = time.GetUtcNow();
+    public Room Room { get; private set; } = room;
 
     private RoomOptions Options { get; } = options;
 
@@ -112,12 +113,23 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         }
     }
 
-    public bool IsAbandoned() => connections.Count == 0 && Time.GetUtcNow() - LastSeen > Options.EmptyRoomLife;
+    /// <summary>Whether nobody who has a seat has been here for long. It is asked every minute, and notes each time who is there.</summary>
+    public bool IsAbandoned()
+    {
+        lock (gate)
+        {
+            DateTimeOffset now = Time.GetUtcNow();
+            lastSeen = connections.Keys.Any(person => Room.SeatOf(person) is not null) ? now : lastSeen;
+
+            return now - lastSeen > Options.EmptyRoomLife;
+        }
+    }
 
     public void Dispose()
     {
         waiting.Cancel();
         waiting.Dispose();
+        screens.End();
     }
 
     private static Deal Shuffle()
@@ -149,7 +161,6 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     private static bool CanCallOut(Room room) =>
         Seat.All.Any(seat => seat != room.Game!.Round.Asked
             && room.HolderOf(seat) is { IsPresent: true }
-            && room.AiOf(seat) is null
             && room.Game.Round.AllowedFor(seat).Contains(Answer.Nothing));
 
     private void Connect(Guid person, int change)
@@ -157,7 +168,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         lock (gate)
         {
             int count = connections.GetValueOrDefault(person) + change;
-            LastSeen = Time.GetUtcNow();
+            lastSeen = Room.SeatOf(person) is null ? lastSeen : Time.GetUtcNow();
 
             if (count > 0)
             {
@@ -230,12 +241,12 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         return answer!.Value;
     }
 
-    // How long a full trick lies there, or null if until somebody puts it away. Whoever does not see it cannot do that, and must not wait
-    // for ever for somebody who could.
+    // How long a full trick lies there, or null if until somebody puts it away. The last one of a game does not wait for ever: somebody may
+    // have sat down for the next game, and they do not see it.
     private TimeSpan? TrickStays(Room room) =>
-        !room.Pace.ClearByHand || (room.HasNewcomers && !room.HasPlayers) ? Options.TrickPause * room.Pace.Speed.Factor
-        : room.HasNewcomers ? Options.Patience
-        : null;
+        !room.Pace.ClearByHand ? Options.TrickPause * room.Pace.Speed.Factor
+        : room.IsPlaying ? null
+        : Options.Patience;
 
     // Whatever changes what the table waits for first ends the waiting.
     private async Task GoOn(NextStep next, CancellationToken ct)

@@ -102,7 +102,7 @@ public sealed class RoomTests
         Room[] rooms = [Alone(), Alone().Ready(Me).Deal(SomeDeal(), Anna), Alone().Leave(Me)];
 
         // Assert
-        rooms.ShouldAllBe(room => Seat.All.All(seat => room.AgainstSitting(eva, seat) == Refusal.SeatTaken));
+        rooms.ShouldAllBe(room => Seat.All.All(seat => ReasonAgainst(room, eva, seat) == Refusal.SeatTaken));
         Should.Throw<RefusedException>(() => Alone().ChangeListing(Me, isListed: true)).Refusal.ShouldBe(Refusal.NotAllowedNow);
         Room.Open("ABC234", Me, "", isShared: false, isListed: true).IsListed.ShouldBeFalse("whatever the server does with new tables");
         Alone().Ready(Me).NeedsDeal.ShouldBeTrue("nobody is missing");
@@ -189,7 +189,7 @@ public sealed class RoomTests
         // Assert
         ready.Sit(eva, "Eva", Dario).Ready.ShouldBe([Anna, Beat], "somebody new does not take it back");
         ready.Sit(Friend, "Beat", Dario).Sit(eva, "Eva", Beat).Ready.ShouldBe([Anna], "he sits elsewhere");
-        Running().AfterBidding().AfterCards(36).Ready(Friend).Leave(Friend).Sit(eva, "Eva", Beat).Ready.ShouldBeEmpty("Beat has left");
+        Running().AfterBidding().AfterCards(36).Ready(Friend).Leave(Friend).Ready.ShouldBeEmpty("he has left");
     }
 
     [TestMethod]
@@ -247,70 +247,62 @@ public sealed class RoomTests
 
         // Act
         Room stoodIn = room.SetPresence(Friend, isPresent: false).StandIn(Me, Beat);
-        Room joined = room.Sit(Guid.NewGuid(), "Eva", Carla);
 
         // Assert
         Table().Strangers.ShouldBeEmpty("nobody has cards yet");
         room.Strangers.ShouldBe([Anna, Beat]);
         stoodIn.Strangers.ShouldBe([Anna, Beat], "what Beat has bid was still a person's");
         room.Leave(Friend).Strangers.ShouldBe([Anna, Beat], "the same if he goes for good");
-        joined.Strangers.ShouldBe([Anna, Beat], "an AI plays Carla's round to its end");
     }
 
     [TestMethod]
     public void Strangers_OfTheNextRound_ShouldBeWhoeverPlaysThemselvesByThen()
     {
-        // Arrange: during the first round an AI stands in for Beat, and Eva comes
-        Room over = Running()
-            .SetPresence(Friend, isPresent: false)
-            .StandIn(Me, Beat)
-            .Sit(Guid.NewGuid(), "Eva", Carla)
-            .AfterBidding()
-            .AfterCards(36);
+        // Arrange: during the first round an AI stands in for Beat
+        Room over = Running().SetPresence(Friend, isPresent: false).StandIn(Me, Beat).AfterBidding().AfterCards(36);
 
         // Act
         Room dealt = over.Ready(Me).Deal(SomeDeal(2), Anna);
 
         // Assert
-        dealt.Strangers.ShouldBe([Anna, Carla], "the AI has Beat's cards from the beginning");
-        dealt.SetPresence(Friend, isPresent: true).Strangers.ShouldBe([Anna, Carla], "and has already bid when he comes back");
+        dealt.Strangers.ShouldBe([Anna], "the AI has Beat's cards from the beginning");
+        dealt.SetPresence(Friend, isPresent: true).Strangers.ShouldBe([Anna], "and has already bid when he comes back");
     }
 
     [TestMethod]
-    public void FreeSeat_InARunningGame_ShouldGoToSomebodyNewButItsCardsOnlyWithTheNextDeal()
+    public void Seats_ShouldBeSettledFromTheFirstDealUntilTheGameIsOver()
     {
         // Arrange
         Guid eva = Guid.NewGuid();
-        Room room = Running();
+        Room playing = Running();
+        Room betweenRounds = playing.AfterBidding().AfterCards(36);
 
         // Act
-        Room joined = room.Sit(eva, "Eva", Carla);
-        Room dealt = joined.AfterBidding().AfterCards(36).Ready(Me).Ready(Friend).Deal(SomeDeal(2), Anna);
+        Room next = Finished().Sit(eva, "Eva", Carla).Ready(Me).Ready(Friend).Ready(eva).Deal(SomeDeal(2), Anna);
 
         // Assert
-        joined.SeatOf(eva).ShouldBe(Carla);
-        joined.ViewFor(eva).ShouldBeNull("otherwise one could look at the cards of every AI, one after the other");
-        joined.AiOf(Carla).ShouldNotBeNull("the AI plays the round to its end");
-        joined.IsNew(Carla).ShouldBeTrue();
-        joined.Game.ShouldBe(room.Game);
-        dealt.ViewFor(eva)!.Hand.Count.ShouldBe(9);
-        dealt.AiOf(Carla).ShouldBeNull();
-        dealt.IsNew(Carla).ShouldBeFalse();
-        ReasonAgainst(room, eva, Beat).ShouldBe(Refusal.SeatTaken, "somebody sits there");
-        ReasonAgainst(room, Friend, Carla).ShouldBe(Refusal.GameIsRunning, "whoever has a seat stays there");
+        ReasonAgainst(playing, eva, Carla).ShouldBe(Refusal.GameIsRunning, "whoever comes meanwhile waits for the next game");
+        ReasonAgainst(betweenRounds, eva, Carla).ShouldBe(Refusal.GameIsRunning);
+        ReasonAgainst(playing, eva, Beat).ShouldBe(Refusal.SeatTaken, "somebody sits there");
+        ReasonAgainst(playing, Friend, Carla).ShouldBe(Refusal.GameIsRunning, "whoever has a seat stays there");
+        ReasonAgainst(playing.Leave(Friend), Friend, Beat).ShouldBe(Refusal.GameIsRunning, "he has gone for good");
+        next.ViewFor(eva)!.Hand.Count.ShouldBe(9);
     }
 
     [TestMethod]
-    public void Seat_OfSomebodyNew_ShouldStayWithItsAiUntilTheNextDealAlsoWhenTheyAreThere()
+    public void Game_ThatItsLastPersonLeaves_ShouldBeOverSoThatSomebodyElseCanSitDown()
     {
-        // Arrange
+        // Arrange: Beat has lost the connection and an AI stands in for him
         Guid eva = Guid.NewGuid();
-        Room joined = Running().Sit(eva, "Eva", Carla);
+        Room left = Running().SetPresence(Friend, isPresent: false).StandIn(Me, Beat).Leave(Me);
+
+        // Act
+        Room empty = left.Leave(Friend);
 
         // Assert
-        joined.SetPresence(eva, isPresent: true).AiOf(Carla).ShouldNotBeNull("she is there, but the cards are not hers");
-        joined.SetPresence(eva, isPresent: false).IsNew(Carla).ShouldBeTrue();
-        joined.Leave(eva).IsNew(Carla).ShouldBeFalse();
+        left.IsPlaying.ShouldBeTrue("he can still come back");
+        empty.Game.ShouldBeNull("or whoever waits for its end would wait for ever");
+        empty.Sit(eva, "Eva", Carla).Ready(eva).NeedsDeal.ShouldBeTrue();
     }
 
     [TestMethod]
@@ -318,89 +310,35 @@ public sealed class RoomTests
     {
         // Arrange
         Room away = Running().SetPresence(Friend, isPresent: false).StandIn(Me, Beat).AfterBidding().AfterCards(36);
-        Room shortGame = Table().Agree(Me, RuleSet.House with { Target = 100 }).Deal(SomeDeal(), Anna);
 
         // Act
         Room dealt = away.Ready(Me).Deal(SomeDeal(2), Anna);
-        Room over = shortGame.SetPresence(Friend, isPresent: false).StandIn(Me, Beat).AfterBidding().AfterCards(36);
+        Room over = Running(rules: RuleSet.House with { Target = 100 })
+            .SetPresence(Friend, isPresent: false)
+            .StandIn(Me, Beat)
+            .AfterBidding()
+            .AfterCards(36);
 
         // Assert
         dealt.AiOf(Beat).ShouldNotBeNull();
+        dealt.SetPresence(Friend, isPresent: true).ViewFor(Friend)!.Hand.Count.ShouldBe(9, "they are his cards, also if he was not there");
         over.IsPlaying.ShouldBeFalse();
         over.AiOf(Beat).ShouldBeNull("there is nothing to play");
-        over.Leave(Friend).LeftBy(Friend).ShouldBeNull("nor cards to come back to");
-    }
-
-    [TestMethod]
-    public void NextRound_ShouldNotWaitForSomebodyNewWhoIsNotReady()
-    {
-        Room over = Running().Sit(Guid.NewGuid(), "Eva", Carla).AfterBidding().AfterCards(36);
-
-        over.Ready(Me).Ready(Friend).NeedsDeal.ShouldBeTrue();
-    }
-
-    [TestMethod]
-    public void Answer_OfSomebodyWhoDoesNotSeeTheCards_ShouldBeRefused()
-    {
-        // Arrange: Eva sits where an AI plays the round to its end, and that seat is asked
-        Guid eva = Guid.NewGuid();
-        Room room = Running().Sit(eva, "Eva", Carla).After(Answer.Pass, Answer.Pass);
-
-        // Assert
-        Should.Throw<RefusedException>(() => room.Answer(eva, Bid(150), room.Game!.Moment)).Refusal.ShouldBe(Refusal.NotAllowedNow);
-    }
-
-    [TestMethod]
-    public void NextRound_WhenOnlySomebodyNewIsLeft_ShouldBeTheirs()
-    {
-        // Arrange: Eva comes during the round, and then everybody else leaves
-        Guid eva = Guid.NewGuid();
-        Room over = Running().Sit(eva, "Eva", Carla).AfterBidding().AfterCards(36).Leave(Me).Leave(Friend);
-
-        // Act
-        Room ready = over.Ready(eva);
-
-        // Assert
-        over.NeedsDeal.ShouldBeFalse();
-        ready.NeedsDeal.ShouldBeTrue();
-        ready.Deal(SomeDeal(2), Anna).ViewFor(eva)!.Hand.Count.ShouldBe(9);
-    }
-
-    [TestMethod]
-    public void Seat_LeftByMistake_ShouldGiveItsCardsBackButNoOtherOnes()
-    {
-        // Arrange
-        Room left = Running().Leave(Friend);
-
-        // Act
-        Room back = left.Sit(Friend, "Beat", Beat);
-        Room elsewhere = left.Sit(Friend, "Beat", Dario);
-
-        // Assert
-        back.ViewFor(Friend)!.Hand.ShouldBe(left.Game!.Round.HandOf(Beat).ToList());
-        back.AiOf(Beat).ShouldBeNull();
-        elsewhere.ViewFor(Friend).ShouldBeNull();
     }
 
     [TestMethod]
     public void Game_ThatIsOver_ShouldNotBeShownToSomebodyWhoComesAfterwards()
     {
-        // Arrange: a game of one round
+        // Arrange
         Guid eva = Guid.NewGuid();
-        Room over = Table().Agree(Me, RuleSet.House with { Target = 100 }).Deal(SomeDeal(), Anna).AfterBidding().AfterCards(36);
 
         // Act
-        Room joined = over.Sit(eva, "Eva", Carla);
+        Room joined = Finished().Sit(eva, "Eva", Carla);
 
         // Assert
         joined.ViewFor(Me).ShouldNotBeNull();
         joined.ViewFor(eva).ShouldBeNull();
-        joined.IsNew(Carla).ShouldBeFalse("there is no round for her to wait for");
     }
-
-    [TestMethod]
-    public void Ready_ShouldStayWhenSomebodyComesBetweenTwoRounds() =>
-        Running().AfterBidding().AfterCards(36).Ready(Me).Sit(Guid.NewGuid(), "Eva", Carla).Ready.ShouldBe([Anna]);
 
     [TestMethod]
     public void Listing_ShouldOnlyBeChangedByThoseAtTheTable()

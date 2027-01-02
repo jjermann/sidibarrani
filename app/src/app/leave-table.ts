@@ -9,8 +9,8 @@ export function leavingTables(): (table: RoomScreen) => Promise<boolean> {
   const api: RoomApi = inject(RoomApi);
   const me: Me = inject(Me);
 
-  return async ({ code, isPlaying, isShared }: RoomScreen): Promise<boolean> => {
-    const question: string = isShared ? TEXTS.table.leaveQuestion : TEXTS.table.endQuestion;
+  return async ({ code, isPlaying, isShared, isLastPerson }: RoomScreen): Promise<boolean> => {
+    const question: string = isLastPerson ? TEXTS.table.endQuestion : TEXTS.table.leaveQuestion;
     const isLeft: boolean = (!isPlaying || confirm(question)) && (await api.leave(code));
 
     if (isLeft) {

@@ -3,15 +3,15 @@
 
   @if (!room().isSeated) {
     <section class="box"><app-name-field /></section>
-  }
-  @if (!hasBar()) {
     <p class="words" role="status">{{ status() }}</p>
   }
 
   <section class="seats">
     @for (row of seats(); track row.seat) {
       <article class="seat seat--{{ places[row.place] }}">
-        @if (!row.isOpen || !row.isOffered) {
+        @if (row.isOffered) {
+          <button type="button" (click)="sit(row.seat)">{{ texts.setup.sitHere }}</button>
+        } @else {
           <div class="person" [class.person--free]="row.isOpen">
             <span class="person__name">{{ row.title }}</span>
             @if (row.hint) {
@@ -24,12 +24,6 @@
               <button type="button" class="icon seat__remove" [attr.aria-label]="row.removeLabel" (click)="clear(row.seat)">✕</button>
             }
           </div>
-        }
-        @if (row.isOffered) {
-          <button type="button" (click)="sit(row.seat)">{{ row.isLeftByMe ? texts.setup.goOn : texts.setup.sitHere }}</button>
-        }
-        @if (row.canStandIn) {
-          <button type="button" (click)="standIn(row.seat)">{{ texts.table.standIn }}</button>
         }
       </article>
     }
@@ -77,7 +71,7 @@
   }
 </main>
 
-@if (hasBar()) {
+@if (room().isSeated) {
   <footer class="bar">
     <p role="status">{{ news() || status() }}</p>
     @if (isAway()) {

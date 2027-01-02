@@ -34,7 +34,7 @@ public sealed class ScreenTests
         screen.IsSeated.ShouldBeFalse();
         screen.Table.ShouldBeNull();
         screen.Seats.ShouldAllBe(seat => !seat.IsMe && !seat.IsAsked && seat.LastCall == null);
-        screen.Seats.Select(seat => seat.CanSit).ShouldBe([false, false, true, true], "where AIs play somebody can sit down");
+        screen.Seats.ShouldAllBe(seat => !seat.CanSit, "whoever comes during a game waits for the next one");
     }
 
     [TestMethod]
@@ -60,22 +60,6 @@ public sealed class ScreenTests
         (alone.IsShared, alone.CanInvite).ShouldBe((false, false));
         (shared.IsShared, shared.CanInvite).ShouldBe((true, true));
         RoomScreenMapper.Map(Alone(), Guid.NewGuid(), left: null).Seats.ShouldAllBe(seat => !seat.CanSit);
-    }
-
-    [TestMethod]
-    public void Screen_OfSomebodyWhoTakesOverWithTheNextDeal_ShouldShowNothingOfTheGameAndTheOthersThatAnAiStillPlays()
-    {
-        // Arrange
-        Guid eva = Guid.NewGuid();
-        Room joined = Running().Sit(eva, "Eva", Carla);
-
-        // Act
-        RoomScreen hers = RoomScreenMapper.Map(joined, eva, left: null);
-        SeatScreen forOthers = SeatOf(ScreenOf(joined), Place.Partner);
-
-        // Assert
-        (hers.IsSeated, hers.IsPlaying, hers.Table).ShouldBe((true, true, null));
-        (forOthers.Name, forOthers.IsFree, forOthers.IsNew, forOthers.CanStandIn).ShouldBe(("Eva", false, true, false));
     }
 
     [TestMethod]
@@ -108,29 +92,18 @@ public sealed class ScreenTests
     [TestMethod]
     public void HasNewRules_ShouldTellWhetherAnotherGameWouldBeTheSame()
     {
-        // Arrange: a game of one round
-        Room over = Table().Agree(Me, RuleSet.House with { Target = 100 }).Deal(SomeDeal(), Anna).AfterBidding().AfterCards(36).Cleared();
-
-        // Assert
         ScreenOf(Table().Agree(Me, RuleSet.Published)).HasNewRules.ShouldBeFalse("nothing was played yet");
-        ScreenOf(over).HasNewRules.ShouldBeFalse();
-        ScreenOf(over.Agree(Me, RuleSet.Published)).HasNewRules.ShouldBeTrue();
+        ScreenOf(Finished()).HasNewRules.ShouldBeFalse();
+        ScreenOf(Finished().Agree(Me, RuleSet.Published)).HasNewRules.ShouldBeTrue();
     }
 
     [TestMethod]
-    public void Seat_LeftInARunningGame_ShouldBeMarkedForWhoeverHasItsCards()
+    public void IsLastPerson_ShouldTellThatTheGameIsOverWithoutThem()
     {
-        // Arrange
-        Room left = Running().Leave(Friend);
-
-        // Act
-        RoomScreen his = RoomScreenMapper.Map(left, Friend, left: null);
-        RoomScreen afterEva = RoomScreenMapper.Map(left.Sit(Guid.NewGuid(), "Eva", Beat), Friend, left: null);
-
-        // Assert
-        his.Seats.Where(seat => seat.CanSit).Select(seat => (seat.Seat, seat.IsLeftByMe))
-            .ShouldBe([(Beat, true), (Carla, false), (Dario, false)], ignoreOrder: true);
-        afterEva.Seats.ShouldAllBe(seat => !seat.IsLeftByMe);
+        ScreenOf(Running()).IsLastPerson.ShouldBeFalse();
+        ScreenOf(Running().SetPresence(Friend, isPresent: false)).IsLastPerson.ShouldBeFalse("Beat can still come back");
+        ScreenOf(Running().Leave(Friend)).IsLastPerson.ShouldBeTrue();
+        ScreenOf(Running().Leave(Me)).IsLastPerson.ShouldBeFalse("she is gone herself");
     }
 
     [TestMethod]
@@ -157,8 +130,8 @@ public sealed class ScreenTests
             over.SetPresence(Friend, isPresent: false),
             Table().SetPresence(Me, isPresent: false),
             Running().GiveUp(Seat.All),
-            Running().Sit(visitor, "Eva", Carla),
-            over.Sit(visitor, "Eva", Carla),
+            Finished(),
+            Finished().Sit(visitor, "Eva", Carla),
         ];
 
         foreach ((Room room, Guid person) in rooms.SelectMany(room => new[] { Me, Friend, visitor }.Select(person => (room, person))))
@@ -167,7 +140,6 @@ public sealed class ScreenTests
             RoomScreen screen = RoomScreenMapper.Map(room, person, left: null);
 
             // Assert
-            screen.CanGetReady.ShouldBe(IsCarriedOut(() => room.GetReady(person, isReady: true, room.Rules)));
             screen.CanSetUp.ShouldBe(IsCarriedOut(() => room.Agree(person, RuleSet.Published)));
             screen.CanSetUp.ShouldBe(IsCarriedOut(() => room.ChangeLevels(person, room.Levels)));
             screen.CanInvite.ShouldBe(IsCarriedOut(() => room.ChangeListing(person, isListed: true)));
@@ -337,8 +309,8 @@ public sealed class ScreenTests
     [TestMethod]
     public void Game_WhenWon_ShouldBeCalledSoToTheWinnersOnly()
     {
-        // Arrange: a game of one round
-        Room over = Table().Agree(Me, RuleSet.House with { Target = 100 }).Deal(SomeDeal(), Anna).AfterBidding().AfterCards(36).Cleared();
+        // Arrange
+        Room over = Finished();
         bool isAnnasTeam = over.Game!.Winner == Team.First;
 
         // Assert

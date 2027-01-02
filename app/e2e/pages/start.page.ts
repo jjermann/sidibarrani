@@ -1,7 +1,6 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
 import { takeDeck } from './deck-sheet';
-import { chooseRule } from './rules';
 import { SetupPage } from './setup.page';
 import { TablePage } from './table.page';
 
@@ -36,7 +35,11 @@ export class StartPage {
   public async chooseShortGame(): Promise<void> {
     await this.openSettings();
     await this.page.getByRole('combobox', { name: TEXTS.setup.level }).selectOption(TEXTS.levels.Beginner);
-    await chooseRule(this.page, 'target', '500');
+    await this.page.getByRole('button', { name: TEXTS.rules.adjust }).click();
+    await this.page.getByRole('combobox', { name: TEXTS.rules.names.target }).selectOption('500');
+    await this.page.getByRole('button', { name: TEXTS.common.back }).click();
+    // Whoever goes before it counts begins by the old rules.
+    await expect(this.page.getByRole('button', { name: TEXTS.rules.presets.Custom, pressed: true })).toBeVisible();
     await this.comeBack();
   }
 

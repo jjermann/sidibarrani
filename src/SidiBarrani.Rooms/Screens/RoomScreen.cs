@@ -47,12 +47,13 @@ public sealed record RoomScreen
 
     public required bool IsSeated { get; init; }
 
+    /// <summary>Nobody else has a seat: if this person leaves for good, the game is over.</summary>
+    public required bool IsLastPerson { get; init; }
+
     public required bool IsReady { get; init; }
 
     /// <summary>Whether this person may change the rules and how well the AIs play.</summary>
     public required bool CanSetUp { get; init; }
-
-    public required bool CanGetReady { get; init; }
 
     public required bool CanInvite { get; init; }
 
@@ -61,9 +62,7 @@ public sealed record RoomScreen
 
     public required IReadOnlyList<SeatScreen> Seats { get; init; }
 
-    /// <summary>
-    /// The table, for those who were dealt cards; null for everybody else, also for somebody who takes over with the next deal.
-    /// </summary>
+    /// <summary>The table, for those who were dealt cards; null for everybody else.</summary>
     public required TableScreen? Table { get; init; }
 }
 
@@ -73,7 +72,7 @@ public sealed record SeatScreen
 
     public required Place Place { get; init; }
 
-    /// <summary>No person holds the seat: an AI plays there until somebody comes.</summary>
+    /// <summary>No person holds the seat: an AI plays there.</summary>
     public required bool IsFree { get; init; }
 
     /// <summary>What the person is called, or the AI of a free seat.</summary>
@@ -87,9 +86,6 @@ public sealed record SeatScreen
 
     /// <summary>An AI answers for the person who holds the seat.</summary>
     public required bool HasStandIn { get; init; }
-
-    /// <summary>The person has come during this round, which an AI plays to its end, and gets the next cards.</summary>
-    public required bool IsNew { get; init; }
 
     public required bool IsAsked { get; init; }
 
@@ -106,9 +102,6 @@ public sealed record SeatScreen
     public required bool PlaysFirst { get; init; }
 
     public required bool CanSit { get; init; }
-
-    /// <summary>This person had the seat in the running game and has left it: its cards are still theirs.</summary>
-    public required bool IsLeftByMe { get; init; }
 
     public required bool CanClear { get; init; }
 

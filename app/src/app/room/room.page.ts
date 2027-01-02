@@ -86,7 +86,7 @@ export class RoomPage {
 
     return this.stream.isGone()
       ? TEXTS.refusals.RoomNotFound
-      : room !== null && !room.isSeated && !room.seats.some((seat: SeatScreen) => seat.canSit)
+      : room !== null && !room.isSeated && !room.seats.some((seat: SeatScreen) => seat.isFree)
         ? TEXTS.setup.allSeatsTaken
         : null;
   });

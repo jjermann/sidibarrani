@@ -74,7 +74,7 @@ public sealed class RoomRegistryTests
     }
 
     [TestMethod]
-    public void StartPage_ShouldShowATableAsLongAsSomebodyCanSitDown()
+    public void StartPage_ShouldShowATableAsLongAsItHasAFreeSeatAndSayWhetherAGameIsRunning()
     {
         // Arrange
         using RoomRegistry registry = RegistryOf(listsNewRooms: true);
@@ -83,7 +83,7 @@ public sealed class RoomRegistryTests
         // Act
         host.ExecuteFor(Me, _ => Running());
         RoomSummary playing = registry.List().ShouldHaveSingleItem();
-        host.ExecuteFor(Me, room => room.Sit(Guid.NewGuid(), "Carla", Carla).Sit(Guid.NewGuid(), "Dario", Dario));
+        host.ExecuteFor(Me, _ => Table().Sit(Guid.NewGuid(), "Carla", Carla).Sit(Guid.NewGuid(), "Dario", Dario));
 
         // Assert
         (playing.FreeSeats, playing.IsPlaying).ShouldBe((2, true));

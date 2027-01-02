@@ -126,11 +126,6 @@ export class TablePage {
     return this.page.getByText(text).first();
   }
 
-  /** From the result to the next round. */
-  public async goOn(): Promise<void> {
-    await this.nextRound.click();
-  }
-
   /** Does what is possible, the wish first, otherwise as little as possible, until `goal` is there. */
   public async playUntil(goal: Locator, wish: Wish = null): Promise<void> {
     while (!(await goal.isVisible())) {

@@ -84,13 +84,13 @@ describe('InviteComponent', () => {
 
     await press(page.getByRole('switch', { name: 'Auf der Startseite zeigen' }));
 
-    await expect.element(page.getByText('Wer die App öffnet, kann sich dazusetzen.')).toBeVisible();
+    await expect.element(page.getByText('Wer die App öffnet, findet den Tisch.')).toBeVisible();
     expect(api.calls).toEqual([['changeListing', 'ABC234', true]]);
   });
 
   it('should take the touch on the whole row, also where it says what the switch means', async () => {
     await open();
-    const hint: DOMRect = page.getByText('Wer die App öffnet, kann sich dazusetzen.').element().getBoundingClientRect();
+    const hint: DOMRect = page.getByText('Wer die App öffnet, findet den Tisch.').element().getBoundingClientRect();
 
     (document.elementFromPoint(hint.left + 20, hint.bottom - 5) as HTMLElement).click();
 

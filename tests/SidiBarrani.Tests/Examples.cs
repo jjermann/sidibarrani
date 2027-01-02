@@ -74,6 +74,9 @@ public static class Examples
     public static Room Running(Deal? deal = null, RuleSet? rules = null) =>
         Table().Agree(Me, rules ?? RuleSet.House).Ready(Me).Ready(Friend).Deal(deal ?? SomeDeal(), Anna);
 
+    /// <summary>A game of one round that has come to its end, with the last trick put away.</summary>
+    public static Room Finished() => Running(rules: RuleSet.House with { Target = 100 }).AfterBidding().AfterCards(36).Cleared();
+
     extension(Room room)
     {
         /// <summary>This person agrees to the rules as they are.</summary>

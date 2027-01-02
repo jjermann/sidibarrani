@@ -10,8 +10,8 @@ sees the cards of others, that nobody takes over the server, and that friends ca
 
 | Who | Can | Trusted with |
 | --- | --- | --- |
-| Anybody who finds the address | open tables; see those that somebody shows on the start page, with the names there, and sit down at them | nothing: whatever they send may be wrong or meant badly |
-| Somebody with the link or the code of a table | see who plays, take a free seat | not disturbing. A table is hidden until somebody shows it, and until then the code is the only key |
+| Anybody who finds the address | open tables; see those that somebody shows on the start page, with the names there, and sit down at them before a game | nothing: whatever they send may be wrong or meant badly |
+| Somebody with the link or the code of a table | see who plays, take a free seat before a game | not disturbing. A table is hidden until somebody shows it, and until then the code is the only key |
 | Somebody with a seat | change the rules, the pace and the AIs, show the table, let an AI stand in for somebody who is away | being a friend, but not with the cards of the others |
 | Whoever runs the site | the server, its logs, the GitHub account the image comes from | everything |
 

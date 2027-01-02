@@ -601,26 +601,25 @@ describe('GameTableComponent', () => {
   });
 
   describe('when somebody comes or goes', () => {
-    const WITH_DORA: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Dora', isNew: true }, { isPlaying: true });
+    const WITH_DORA: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Dora' });
 
     it('should say so in the middle, and to somebody who only hears it', async () => {
-      await show(createExamplePlay());
-
       await show(createExamplePlay(), WITH_DORA);
 
-      await expect.poll(announced).toBe('Dora kommt dazu');
-      await expect.element(page.getByText('ab nächster Runde')).toBeVisible();
-      expect(page.getByText('Dora kommt dazu').elements().length).toBe(2);
+      await show(createExamplePlay(), createExampleRoom({ isPlaying: true }));
+
+      await expect.poll(announced).toBe('Dora ist gegangen, eine KI spielt weiter');
+      expect(page.getByText('Dora ist gegangen, eine KI spielt weiter').elements().length).toBe(2);
     });
 
     it('should also be seen by somebody who is reading the result', async () => {
       const over: TableScreen = createExamplePlay({ question: 'None', result: createExampleResult({ hasWon: true }) });
       const layer = (selector: string): number => Number(getComputedStyle(document.querySelector(selector)!).zIndex);
+      await show(over);
+
       await show(over, WITH_DORA);
 
-      await show(over, createExampleRoom());
-
-      await expect.poll(announced).toBe('Dora ist gegangen');
+      await expect.poll(announced).toBe('Dora kommt dazu');
       expect(layer('app-announcement')).toBeGreaterThan(layer('app-round-result'));
     });
 
@@ -640,11 +639,11 @@ describe('GameTableComponent', () => {
 
     it('should not stand in the way of a Sidi', async () => {
       const contract = createExampleContract();
-      await show(createExampleTable({ contract }));
+      await show(createExampleTable({ contract }), WITH_DORA);
 
-      await show(createExampleTable({ contract: { ...contract, doubled: 'Sidi', doubledBy: 'Left' } }), WITH_DORA);
+      await show(createExampleTable({ contract: { ...contract, doubled: 'Sidi', doubledBy: 'Right' } }));
 
-      await expect.poll(announced).toMatch(/Dora\s*Sidi!/);
+      await expect.poll(announced).toMatch(/Trudi\s*Sidi!/);
     });
   });
 

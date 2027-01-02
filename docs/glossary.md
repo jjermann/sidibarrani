@@ -10,15 +10,15 @@ One word for one thing, in the code as in the documents. The left column is what
 | (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
 | Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |
 | | `Holder` | The person a seat belongs to; without one it is free ("frei") |
-| KI | `Ai` | Plays on a free seat until somebody comes, and *stands in* ("einspringen") for a person who is away |
+| KI | `Ai` | Plays on a free seat, and *stands in* ("einspringen") for a person who is away |
 | weg, nicht da | not `IsPresent` | Not connected, or silent for so long that the table no longer waits |
-| ab nächster Runde | `IsNew` | Has sat down during a round, which the AI of the seat plays to its end |
 | Auf der Startseite zeigen | `IsListed` | Whoever opens the app finds the table; otherwise only its link and its code lead there |
 | Stärke der KI | `AiLevel`, `AiSettings` | How much it thinks before it answers, and how careless it is; for all AIs of a table or for each seat |
 | | first sight | What an AI makes of a round without thinking: what every answer promises, and who holds the hidden cards |
 | | guess | One way the hidden cards could lie; an AI that thinks lets many of them go on to the end of the round |
 | | stranger | Somebody one has no agreements with: a bid means to them what it says, and no more. For the AIs, who have practised together, every person is one; in the training also an AI that has learned apart |
 | Spiel | game, `GameState` | Rounds until a team reaches the target |
+| Spiel läuft | `IsPlaying` | From the first deal until a team has won, or nobody has a seat any more. Meanwhile nobody sits down, and the rules stay |
 | Runde | `Round` | One deal, from the first bid to the last trick |
 | Gebot | `Bid` | A number of points and a game type |
 | Herz, Schaufel, Ecke, Kreuz, Obenabe, Undenufe | `GameType` | A suit as trump, or no trump with the high or the low cards winning |

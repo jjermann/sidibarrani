@@ -1,6 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { TEXTS } from '../../src/app/texts/texts';
-import { chooseRule } from './rules';
 import { TablePage } from './table.page';
 
 /** The button that begins: `Mit 2 KI starten` or `Bereit`. */
@@ -28,16 +27,11 @@ export class SetupPage {
     return this.page.getByRole('article').filter({ hasText: name });
   }
 
-  /** The first free seat; next to whoever opened the table, so an opponent. In a running game an AI plays the round to its end. */
+  /** The first free seat; next to whoever opened the table, so an opponent. Where a game is running this waits for its end. */
   public async sit(name: string): Promise<void> {
     await this.page.getByLabel(TEXTS.name.label).fill(name);
     await this.page.getByRole('button', { name: TEXTS.setup.sitHere }).first().click();
     await expect(this.page.getByRole('heading', { name: TEXTS.setup.friends })).toBeVisible();
-  }
-
-  /** So no round counts enough to win the whole game, and there is always a next deal. */
-  public async chooseNoDoubling(): Promise<void> {
-    await chooseRule(this.page, 'doubling', 'None');
   }
 
   /** Lets everybody who opens the app find the table. */

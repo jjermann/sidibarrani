@@ -10,9 +10,6 @@
 @if (hasFirst()) {
   <span class="note">{{ first() }}</span>
 }
-@if (seat().isNew) {
-  <span class="note">{{ texts.table.fromNextRound }}</span>
-}
 @if (seat().canStandIn) {
   <button type="button" class="standIn" (click)="standIn.emit()">{{ texts.table.standIn }}</button>
 } @else if (isBidding()) {

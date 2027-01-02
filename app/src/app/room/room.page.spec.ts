@@ -141,7 +141,13 @@ describe('RoomPage', () => {
     }
 
     it.each([
-      { how: 'with friends', room: {}, name: 'Spiel verlassen', question: 'Spiel verlassen? Eine KI spielt für dich weiter.' },
+      {
+        how: 'with friends',
+        room: { isLastPerson: false },
+        name: 'Spiel verlassen',
+        question: 'Spiel verlassen? Eine KI spielt es für dich zu Ende.',
+      },
+      { how: 'that friends have left', room: {}, name: 'Spiel beenden', question: 'Spiel beenden? Der Stand geht verloren.' },
       { how: 'alone', room: ALONE, name: 'Spiel beenden', question: 'Spiel beenden? Der Stand geht verloren.' },
     ])('should only do so in the middle of a game $how when it is meant', async ({ room, name, question }) => {
       const asked = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
@@ -186,7 +192,7 @@ describe('RoomPage', () => {
       });
       await play();
 
-      await press(page.getByRole('button', { name: 'Spiel verlassen' }));
+      await press(page.getByRole('button', { name: 'Spiel beenden' }));
 
       await expect.poll(() => visited).toEqual([['/']]);
       expect(page.getByRole('heading').elements()).toEqual([]);
@@ -197,7 +203,7 @@ describe('RoomPage', () => {
       api.refused.add('leave');
       await play();
 
-      await press(page.getByRole('button', { name: 'Spiel verlassen' }));
+      await press(page.getByRole('button', { name: 'Spiel beenden' }));
 
       await expect.element(page.getByRole('group', { name: 'Deine Karten' })).toBeVisible();
       expect(api.calls).toEqual([['leave', 'ABC234']]);
@@ -215,6 +221,12 @@ describe('RoomPage', () => {
     await press(page.getByRole('button', { name: 'Ich bin wieder da' }));
 
     expect(streams.length).toBe(2);
+  });
+
+  it('should have somebody wait who comes during a game', async () => {
+    streams[0]!.send({ ...createExampleRoom({ isSeated: false, isPlaying: true }), seats: [createExampleSeat()] });
+
+    await expect.element(page.getByRole('heading', { name: 'Spiel läuft' })).toBeVisible();
   });
 
   it('should only say so when there is no seat left for somebody', async () => {

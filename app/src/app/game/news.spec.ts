@@ -52,18 +52,23 @@ describe('announcementOf', () => {
 });
 
 describe('visitsOf', () => {
-  const WITH_BEAT: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' }, { isPlaying: true });
-  const WITHOUT: RoomScreen = createExampleRoom({ isPlaying: true });
+  const WITH_BEAT: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' });
+  const WITHOUT: RoomScreen = createExampleRoom();
 
   it.each([
     { what: 'somebody who sits down', before: WITHOUT, after: WITH_BEAT, words: ['Beat kommt dazu'] },
-    { what: 'somebody who goes', before: WITH_BEAT, after: WITHOUT, words: ['Beat ist gegangen, eine KI spielt weiter'] },
-    { what: 'somebody who goes after the game', before: WITH_BEAT, after: { ...WITHOUT, isPlaying: false }, words: ['Beat ist gegangen'] },
+    { what: 'somebody who goes', before: WITH_BEAT, after: WITHOUT, words: ['Beat ist gegangen'] },
+    {
+      what: 'somebody who goes in the middle of a game',
+      before: { ...WITH_BEAT, isPlaying: true },
+      after: { ...WITHOUT, isPlaying: true },
+      words: ['Beat ist gegangen, eine KI spielt weiter'],
+    },
     {
       what: 'one person in the place of another',
       before: WITH_BEAT,
-      after: createExampleRoomWith('Left', { isFree: false, name: 'Dora' }, { isPlaying: true }),
-      words: ['Beat ist gegangen, eine KI spielt weiter', 'Dora kommt dazu'],
+      after: createExampleRoomWith('Left', { isFree: false, name: 'Dora' }),
+      words: ['Beat ist gegangen', 'Dora kommt dazu'],
     },
     {
       what: 'a second person of the same name',
@@ -76,7 +81,7 @@ describe('visitsOf', () => {
     },
     {
       what: 'nobody who only changes the seat',
-      before: { ...WITH_BEAT, isPlaying: false },
+      before: WITH_BEAT,
       after: createExampleRoomWith('Right', { isFree: false, name: 'Beat' }),
       words: [],
     },

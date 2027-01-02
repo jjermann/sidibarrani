@@ -10,8 +10,8 @@ import { TEXTS } from '../texts/texts';
 import { PaceEditorComponent } from './pace-editor.component';
 
 /**
- * What can be done during a game beside playing: ask friends to come, change the pace for everybody, sounds and cards for oneself, look up the
- * rules, and go.
+ * What can be done during a game beside playing: ask friends to come for the next one, change the pace for everybody, sounds and cards for
+ * oneself, look up the rules, and go.
  */
 @Component({
   selector: 'app-table-menu',

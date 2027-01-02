@@ -20,7 +20,7 @@
   </section>
   <div class="buttons">
     <button type="button" (click)="home.emit()">{{ texts.common.toStart }}</button>
-    <button type="button" class="danger" (click)="leave.emit()">{{ room().isShared ? texts.table.leave : texts.table.end }}</button>
+    <button type="button" class="danger" (click)="leave.emit()">{{ room().isLastPerson ? texts.table.end : texts.table.leave }}</button>
   </div>
 </div>
 <app-deck-sheet #decks (toggle)="followDecks($event, opener)" />

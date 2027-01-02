@@ -30,7 +30,11 @@ const ALONE: RoomScreen = createExampleRoom({
   isPlaying: true,
   table: createExamplePlay({ score: { us: 65, them: 90 } }),
 });
-const FRIENDS: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' }, { code: 'FRIEND', isPlaying: true });
+const FRIENDS: RoomScreen = createExampleRoomWith(
+  'Left',
+  { isFree: false, name: 'Beat' },
+  { code: 'FRIEND', isPlaying: true, isLastPerson: false },
+);
 const WITH_BEAT: RoomSummary = { code: 'FRIEND', names: ['Anna', 'Beat'], freeSeats: 2, isPlaying: true };
 
 @Component({ template: '' })
@@ -442,7 +446,7 @@ describe('StartPage', () => {
 
       await press(page.getByRole('button', { name: 'Neuer Tisch' }));
 
-      expect(question.mock.calls).toEqual([['Spiel verlassen? Eine KI spielt für dich weiter.']]);
+      expect(question.mock.calls).toEqual([['Spiel verlassen? Eine KI spielt es für dich zu Ende.']]);
       expect(api.calls).toEqual([
         ['leave', 'FRIEND'],
         ['openRoom', expect.objectContaining({ isShared: true, isReady: false })],
@@ -525,7 +529,7 @@ describe('StartPage', () => {
 
       await connect([WITH_BEAT, { ...WITH_BEAT, code: 'OTHER2', names: ['Dora'] }]);
 
-      await expect.element(page.getByRole('button', { name: /Dora\s*Spiel läuft, 2 frei/ })).toBeVisible();
+      await expect.element(page.getByRole('button', { name: /Dora\s*Spiel läuft\s*$/ })).toBeVisible();
       expect(page.getByRole('button', { name: /Anna, Beat/ }).elements()).toEqual([]);
     });
   });

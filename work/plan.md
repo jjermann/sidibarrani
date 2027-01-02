@@ -18,14 +18,10 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 
 ## Next, in this order
 
-1. **Who plays is settled before the game,** decided by the maintainer on 2 January 2027. The seats stay as they are until it is over, and whoever
-   comes meanwhile waits for the next one ("Spiel läuft"). Whoever has a seat keeps it and comes back to it, also after a lost connection. That
-   takes code away: `IsNew`, `HasNewcomers`, `LeftBy`, the AI that plays a round to its end for somebody new, their texts and flows. It changes
-   the numbers 2 and 3 in `docs/product.md` and "Someone comes later" in `docs/architecture.md`.
-2. **Two small things to hear and see:** the sounds that come again and again (card, clear, turn) slightly softer, and confetti when a game is
+1. **Two small things to hear and see:** the sounds that come again and again (card, clear, turn) slightly softer, and confetti when a game is
    won: never in the way of the next tap, and none for whoever has switched movement off.
-3. **A server for friends,** see below.
-4. **The AI plays well with people,** see below.
+2. **A server for friends,** see below.
+3. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
@@ -87,4 +83,8 @@ of the others (nothing measurable).
   and name and game stay behind. The old address must never only lead to the new one: an installed app then goes on in its old version for good
   and says nothing (tried in Chromium).
 - **Sidi among people:** whoever is faster wins. To be tried with two people.
+- **Waiting for the next game:** whoever comes a minute too late waits for a whole game, because nobody can end a running one for all. If everybody
+  then taps "Nochmals spielen" at once, they miss the moment to sit down. And if the players have only closed the page, the table stays theirs for
+  twelve hours, and whoever waits can only open another one. Enough as it is? And should "Freunde einladen" stay in the menu of a running game,
+  where it only calls somebody to wait? To be tried among friends.
 - **The AI on a slow phone:** it thinks only as long as its pause, so "schnell" may make it weaker there. To be tried on real phones.

@@ -184,9 +184,9 @@ after the other and sends the views. The log of a game (settings, dealt cards, a
 `Rooms:KeptRounds` names a folder, every finished round is written there, to look later at what an AI did; only the start profile for
 development does that (`artifacts/rounds`).
 
-**A seat belongs to a person, or it is free,** and on a free one an AI plays until somebody comes. That holds before a game and during one, so
-nobody places an AI or takes one away. Every seat has an AI with a name and a level from the start. It plays whenever no person does: on a
-free seat, for somebody who is away, and for somebody new until the next deal.
+**A seat belongs to a person, or it is free,** and on a free one an AI plays, so nobody places an AI or takes one away. Who sits where is settled
+before a game and stays so until it is over. Every seat has an AI with a name and a level from the start. It plays whenever no person does: on
+a free seat, and for somebody who is away.
 
 **A table is shared, or it is for one person and three AIs** (`IsShared`). Then nobody else can sit down, nobody is invited, and it is never
 listed; everything else is the same room. The screen says which of the two it is, so what shows a table does not have to know where it runs.
@@ -207,9 +207,9 @@ the last trick can be looked at again at any time. A person who leads the next t
 | --- | --- |
 | an AI answers | a short pause, twice as long while a person could still call out a Sidi: it depends only on what everybody sees, so it tells nothing |
 | silence after "Sidi or nothing" counts as "nothing" | some seconds; everybody sees how many are left |
-| a full trick goes | some seconds, unless the table clears by hand: then a hand is needed, but somebody new who does not see it waits a minute at most |
+| a full trick goes | some seconds, unless the table clears by hand; the last one of a game goes after a minute at most, because somebody may have sat down for the next game who does not see it |
 | whoever keeps others waiting counts as away: because they are asked, or not ready although somebody else is | a minute: a frozen phone still looks connected |
-| a table where nobody is connected is closed | twelve hours |
+| a table is closed where nobody who has a seat is connected | twelve hours |
 
 Somebody who comes or goes does not start such a wait again. The **pace** of the table (speed, clearing by hand, counting along) belongs to
 the room and not to `RuleSet`: it changes nothing about the game, so it can change in the middle of one and nobody has to
@@ -219,10 +219,12 @@ agree again.
 - **Someone disappears:** the seat stays theirs as long as the game runs. While they are away, anyone at the table can let the AI of the seat
   stand in; it stops with the first thing they do. Only whoever is gone for some seconds counts as away, so reloading the page is nothing.
   Before a game the others can take somebody off who is gone.
-- **Someone comes later:** they get a free seat at once, and cards with the next deal; the AI plays the round to its end. If they saw its cards
-  or could play them, anybody with a second browser could do that with the hand of every AI.
-- **Someone goes:** to the start page, then game and seat stay; or for good, then the seat is free and its AI goes on, and a game alone is
-  over. From the result of a game one only goes for good, and the button says so: the others would wait for somebody who has gone home.
+- **Someone comes later:** they see who plays and that the game is running, and can sit down as soon as it is over. Rejected: a seat in the middle
+  of a game, with cards from the next deal on. It needed a state of its own for somebody who sits there and does not play yet, and it is strange
+  when somebody just jumps in.
+- **Someone goes:** to the start page, then game and seat stay; or for good, then the seat is free and its AI plays the game to its end. With the
+  last person the game is over, or whoever waits for the next one would wait for ever. From the result of a game one only goes for good, and the
+  button says so: the others would wait for somebody who has gone home.
 
 ## Alone on the device
 

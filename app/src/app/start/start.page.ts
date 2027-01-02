@@ -120,7 +120,7 @@ export class StartPage {
       .map(({ code, names, freeSeats, isPlaying }: RoomSummary) => ({
         code,
         names: names.join(', '),
-        state: fill(isPlaying ? TEXTS.start.playing : TEXTS.start.freeSeats, { count: freeSeats }),
+        state: isPlaying ? TEXTS.common.running : fill(TEXTS.start.freeSeats, { count: freeSeats }),
       })),
   );
 

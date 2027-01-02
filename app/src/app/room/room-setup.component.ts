@@ -26,7 +26,8 @@ interface SeatRow extends SeatScreen {
 
 /**
  * The table before a game with friends: who sits where, how well the AIs play, by which rules, and then it begins. For somebody who
- * followed a link it is the invitation. Alone nobody comes here: there the settings say how a game begins.
+ * followed a link it is the invitation, and while a game is running the place to wait for the next one. Alone nobody comes here: there the
+ * settings say how a game begins.
  */
 @Component({
   selector: 'app-room-setup',
@@ -64,14 +65,16 @@ export class RoomSetupComponent {
   );
 
   protected readonly title: Signal<string> = computed(() => {
-    const { isSeated }: RoomScreen = this.room();
+    const { isSeated, isPlaying }: RoomScreen = this.room();
     const names: string[] = this.others().map(({ name }: SeatScreen) => name);
 
     return isSeated
       ? TEXTS.setup.friends
-      : names.length === 0
-        ? TEXTS.setup.nobodyThere
-        : fill(names.length === 1 ? TEXTS.setup.invitation : TEXTS.setup.invitationOfMany, { names: listed(names) });
+      : isPlaying
+        ? TEXTS.common.running
+        : names.length === 0
+          ? TEXTS.setup.nobodyThere
+          : fill(names.length === 1 ? TEXTS.setup.invitation : TEXTS.setup.invitationOfMany, { names: listed(names) });
   });
   protected readonly seats: Signal<SeatRow[]> = computed(() => {
     const { isPlaying, isSeated, seats }: RoomScreen = this.room();
@@ -85,13 +88,7 @@ export class RoomSetupComponent {
         isOpen,
         isOffered: seat.canSit && isLooking,
         title: isOpen ? TEXTS.setup.free : seat.isMe ? fill(TEXTS.setup.me, { name: seat.name }) : seat.name,
-        hint: seat.isLeftByMe
-          ? TEXTS.setup.yourSeat
-          : seat.isFree && !isOpen
-            ? TEXTS.common.ai
-            : !seat.isPresent && !seat.isMe
-              ? TEXTS.setup.away
-              : '',
+        hint: seat.isFree && !isOpen ? TEXTS.common.ai : !seat.isPresent && !seat.isMe ? TEXTS.setup.away : '',
         removeLabel: fill(TEXTS.setup.remove, { name: seat.name }),
       };
     });
@@ -113,38 +110,31 @@ export class RoomSetupComponent {
   /** As long as nobody else is there, friends have to be told first: one thing on the page is yellow. */
   protected readonly isInvitingFirst: Signal<boolean> = computed(() => this.room().canInvite && this.others().length === 0);
   protected readonly isAway: Signal<boolean> = computed(() => this.room().seats.some((seat: SeatScreen) => seat.isMe && !seat.isPresent));
-  /** Only with something to touch there is a bar at the bottom; otherwise it is said above the seats. */
-  protected readonly hasBar: Signal<boolean> = computed(() => this.isAway() || this.room().canGetReady);
   private readonly changes: Signal<string> = ruleNews(this.room);
   /** What somebody else has changed about the rules, for those who have to agree to them. */
   protected readonly news: Signal<string> = computed(() => (this.room().canSetUp && !this.isAway() ? this.changes() : ''));
+  /** What there is to say: beside the button that begins, or to somebody who has no seat above the seats. */
   protected readonly status: Signal<string> = computed(() => {
-    const { isSeated, isPlaying, isReady, canGetReady, waitingFor }: RoomScreen = this.room();
+    const { isSeated, isPlaying, isReady, waitingFor }: RoomScreen = this.room();
 
     return !isSeated
       ? isPlaying
-        ? TEXTS.setup.joinRunning
+        ? TEXTS.setup.waitForEnd
         : TEXTS.setup.seatFirst
       : this.isAway()
         ? TEXTS.setup.givenUp
-        : !canGetReady
-          ? TEXTS.setup.fromNextRound
-          : isReady && waitingFor.length > 0
-            ? fill(TEXTS.setup.waitForOthers, { names: waitingFor.join(', ') })
-            : isPlaying && !isReady
-              ? TEXTS.setup.nextRound
-              : '';
+        : isReady && waitingFor.length > 0
+          ? fill(TEXTS.setup.waitForOthers, { names: waitingFor.join(', ') })
+          : '';
   });
   /** What happens with a touch on the button. */
-  protected readonly readyText: Signal<string> = computed(() => {
-    const { isReady, isPlaying }: RoomScreen = this.room();
-
-    return isReady
+  protected readonly readyText: Signal<string> = computed(() =>
+    this.room().isReady
       ? TEXTS.setup.notReady
-      : this.freeSeats().length > 0 && !isPlaying
+      : this.freeSeats().length > 0
         ? fill(TEXTS.setup.startWithAi, { count: this.freeSeats().length })
-        : TEXTS.setup.ready;
-  });
+        : TEXTS.setup.ready,
+  );
 
   protected toggleChangingSeat(): void {
     this.isChangingSeat.update((isChanging: boolean) => !isChanging);
@@ -169,11 +159,6 @@ export class RoomSetupComponent {
   protected async chooseLevelOfOne(chosen: string, { seat }: SeatScreen): Promise<void> {
     this.isChoosingEach.set(true);
     await this.changeLevels((other: SeatScreen) => (other.seat === seat ? (chosen as AiLevel) : other.level));
-  }
-
-  /** Somebody new does not see the table, but may be the only one who is left there. */
-  protected async standIn(seat: number): Promise<void> {
-    await this.api.standIn(this.room().code, seat);
   }
 
   protected async clear(seat: number): Promise<void> {

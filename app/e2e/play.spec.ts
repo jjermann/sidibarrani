@@ -59,15 +59,25 @@ test('one person plays with Swiss cards, in their words, and changes the deck in
   await expect(table.result).toBeVisible();
 });
 
-test('a whole game can be played again, and its rules are still there the next time', async ({ anna }) => {
+test('a whole game can be played again, also with somebody who has waited for its end, and its rules are still there the next time', async ({
+  anna,
+  beat,
+}) => {
   test.slow();
   await anna.start.chooseShortGame();
-  const table: TablePage = await playWithAis(anna);
+  const setup: SetupPage = await anna.start.openTable(anna.name);
+  await setup.begin();
+  const annas: TablePage = await setup.start();
 
-  await table.playUntil(table.again);
-  await table.again.click();
-  await expect(table.hand.getByRole('button')).toHaveCount(9);
-  await table.leave();
+  const waiting: SetupPage = await beat.start.enterCode(setup.code.toLowerCase());
+  await expect(beat.page.getByRole('heading', { name: TEXTS.common.running })).toBeVisible();
+  await annas.playUntil(annas.again);
+  await waiting.sit(beat.name);
+  await expect(annas.announced(fill(TEXTS.table.comes, { name: beat.name }))).toBeVisible();
+  await annas.again.click();
+  await waiting.begin();
+  await Promise.all([waiting.start(), expect(annas.hand.getByRole('button')).toHaveCount(9)]);
+  await annas.leave();
 
   await expect(anna.page.getByText(fill(TEXTS.start.choice.Beginner, { rules: TEXTS.start.rules.Custom }))).toBeVisible();
 });
@@ -94,23 +104,6 @@ test('the table counts along for everybody once one of them wants that', async (
   await expect(beats.announced(fill(TEXTS.table.startsCounting, { name: anna.name }))).toBeVisible();
   await expect(annas.count).toBeVisible();
   await expect(beats.count).toBeVisible();
-});
-
-test('somebody who comes later with the code is announced, and plays from the next deal on', async ({ anna, beat }) => {
-  test.slow();
-  const setup: SetupPage = await anna.start.openTable(anna.name);
-  await setup.chooseNoDoubling();
-  await setup.begin();
-  const annas: TablePage = await setup.start();
-
-  const invited: SetupPage = await beat.start.enterCode(setup.code.toLowerCase());
-  await expect(beat.page.getByRole('heading', { name: fill(TEXTS.setup.invitation, { names: anna.name }) })).toBeVisible();
-  await invited.sit(beat.name);
-  await expect(annas.announced(fill(TEXTS.table.comes, { name: beat.name }))).toBeVisible();
-  await annas.playRound();
-  await annas.goOn();
-
-  await Promise.all([invited.start(), expect(annas.hand.getByRole('button')).toHaveCount(9)]);
 });
 
 test('whoever leaves lands on the start page, and the others see that an AI goes on', async ({ anna, beat }) => {

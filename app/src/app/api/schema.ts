@@ -319,9 +319,9 @@ export interface components {
             countAlongBy: null | string;
             isPlaying: boolean;
             isSeated: boolean;
+            isLastPerson: boolean;
             isReady: boolean;
             canSetUp: boolean;
-            canGetReady: boolean;
             canInvite: boolean;
             waitingFor: string[];
             seats: components["schemas"]["SeatScreen"][];
@@ -389,14 +389,12 @@ export interface components {
             isPresent: boolean;
             isReady: boolean;
             hasStandIn: boolean;
-            isNew: boolean;
             isAsked: boolean;
             level: components["schemas"]["AiLevel"];
             lastCall: null | components["schemas"]["CallScreen"];
             lastBid: null | components["schemas"]["Bid"];
             playsFirst: boolean;
             canSit: boolean;
-            isLeftByMe: boolean;
             canClear: boolean;
             canStandIn: boolean;
         };

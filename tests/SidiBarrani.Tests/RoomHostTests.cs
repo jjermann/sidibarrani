@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shouldly;
 using SidiBarrani.Game.Rounds;
+using SidiBarrani.Game.Rules;
 using SidiBarrani.Rooms;
 using SidiBarrani.Rooms.Screens;
 using static SidiBarrani.Tests.Examples;
@@ -68,40 +69,6 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
-    public async Task FullTrick_ThatNobodySeesWhoIsThere_ShouldGoByItself()
-    {
-        // Arrange: Eva waits for the next deal, and the trick lies there for Anna and Beat
-        Guid eva = Guid.NewGuid();
-        RoomHost host = HostOf(WithTrickOfAnAi().Sit(eva, "Eva", Carla));
-
-        // Act
-        host.ExecuteFor(Me, room => room.Leave(Me));
-        await Pass(Options.Patience - Moment);
-        bool isStillThere = host.Room.HasFullTrick;
-        host.ExecuteFor(Friend, room => room.Leave(Friend));
-        await Pass(Options.TrickPause);
-
-        // Assert
-        isStillThere.ShouldBeTrue("Beat can put it away");
-        await Until(() => !host.Room.HasFullTrick, "nobody could put it away any more");
-    }
-
-    [TestMethod]
-    public async Task FullTrick_WhenSomebodyNewWaitsForAFrozenPhone_ShouldNotLieThereForEver()
-    {
-        // Arrange: Anna and Beat look connected, but nobody puts the trick away
-        Guid eva = Guid.NewGuid();
-        RoomHost host = HostOf(WithTrickOfAnAi());
-
-        // Act
-        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla));
-        await Pass(Options.Patience);
-
-        // Assert
-        await Until(() => !host.Room.HasFullTrick, "Eva waits for the next deal");
-    }
-
-    [TestMethod]
     public async Task FullTrick_WhenEverybodyIsAway_ShouldWaitForThem()
     {
         // Arrange
@@ -113,6 +80,26 @@ public sealed class RoomHostTests
 
         // Assert
         host.Room.HasFullTrick.ShouldBeTrue();
+    }
+
+    [TestMethod]
+    public async Task FullTrick_AtTheEndOfAGame_ShouldNotKeepSomebodyWaitingWhoSitsDownForTheNextOne()
+    {
+        // Arrange: Anna and Beat look connected, but nobody puts the last trick away, and Eva does not see it
+        Guid eva = Guid.NewGuid();
+        RoomHost host = HostOf(Running(rules: RuleSet.House with { Target = 100 }).AfterBidding().AfterCards(36));
+        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla).Ready(eva));
+
+        // Act
+        await Pass(Options.Patience - Moment);
+        bool isStillThere = host.Room.HasFullTrick;
+        await Pass(Moment);
+        await Until(() => !host.Room.HasFullTrick, "it has gone by itself");
+        await Pass(Options.Patience);
+
+        // Assert
+        isStillThere.ShouldBeTrue("somebody could still look at it");
+        await Until(() => !IsPresent(host, Anna) && !IsPresent(host, Beat), "now Eva can take them off and begin");
     }
 
     [TestMethod]
@@ -144,6 +131,22 @@ public sealed class RoomHostTests
 
         // Assert
         await Until(() => host.Room.Game!.Round.Steps.Length > 2, "Carla has answered");
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenTheLastPersonLeavesWhileItThinks_ShouldNotAnswerAnyMore()
+    {
+        // Arrange: Carla, an AI, is asked
+        RoomHost host = HostOf(Running().After(Answer.Pass, Answer.Pass));
+        host.ExecuteFor(Friend, room => room.Leave(Friend));
+
+        // Act
+        host.ExecuteFor(Me, room => room.Leave(Me));
+        await Pass(Options.AiPause);
+
+        // Assert
+        host.Room.Game.ShouldBeNull("nobody plays it any more");
+        Log.Collector.Count.ShouldBe(0);
     }
 
     [TestMethod]
@@ -332,21 +335,6 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
-    public async Task Ai_WhenSomebodyNewSitsWhereASidiCouldBeCalled_ShouldNotWaitForThem()
-    {
-        // Arrange: Dario has just sat down and plays from the next deal on
-        Guid dario = Guid.NewGuid();
-        Room aisOnly = Table().Leave(Friend).Ready(Me).Deal(SomeDeal(), Anna);
-        RoomHost host = HostOf(aisOnly.Sit(dario, "Dario", Dario).After(Bid(60)));
-
-        // Act
-        await Pass(Options.AiPause);
-
-        // Assert
-        await Until(() => host.Room.Game!.Round.Asked != Beat, "Beat has answered");
-    }
-
-    [TestMethod]
     public async Task Person_WhoIsNotReady_ShouldNotKeepTheOthersFromTheNextRoundForEver()
     {
         // Arrange: Anna wants to go on, Beat's phone is frozen
@@ -375,22 +363,6 @@ public sealed class RoomHostTests
 
         // Assert
         await Until(() => !IsPresent(host, Dario), "Dario is away");
-    }
-
-    [TestMethod]
-    public async Task Patience_WhenSomebodyNewComes_ShouldNotBeginAgain()
-    {
-        // Arrange: Anna is asked, and her phone is frozen
-        Guid eva = Guid.NewGuid();
-        RoomHost host = HostOf(Running());
-        await Pass(Options.Patience / 2);
-
-        // Act
-        host.ExecuteFor(eva, room => room.Sit(eva, "Eva", Carla));
-        await Pass(Options.Patience / 2);
-
-        // Assert
-        await Until(() => !IsPresent(host, Anna), "Anna is away");
     }
 
     [TestMethod]
@@ -509,6 +481,66 @@ public sealed class RoomHostTests
         // Assert
         isStillThere.ShouldBeTrue();
         await Until(() => !IsPresent(host, Beat), "Beat is away");
+    }
+
+    [TestMethod]
+    public async Task Table_ShouldBeKeptForThoseWhoHaveASeatAndNotForSomebodyWhoOnlyWaits()
+    {
+        // Arrange: at one table Anna has never closed the page, at the next one a visitor
+        RoomHost played = HostOf(Running());
+        RoomHost deserted = HostOf(Running());
+        await using IAsyncEnumerator<RoomScreen> ofAnna = played.Watch(Me, CancellationToken.None).GetAsyncEnumerator();
+        await using IAsyncEnumerator<RoomScreen> ofAVisitor = deserted.Watch(Guid.NewGuid(), CancellationToken.None).GetAsyncEnumerator();
+        await ofAnna.MoveNextAsync();
+        await ofAVisitor.MoveNextAsync();
+
+        // Act
+        Time.Advance(Options.EmptyRoomLife + Moment);
+
+        // Assert
+        played.IsAbandoned().ShouldBeFalse();
+        deserted.IsAbandoned().ShouldBeTrue();
+    }
+
+    [TestMethod]
+    public async Task Table_WhenSomebodyWhoHasASeatOnlyLooksIn_ShouldBeKeptAsLongAgain()
+    {
+        // Arrange
+        RoomHost host = HostOf(Running());
+        using CancellationTokenSource page = new();
+        await using IAsyncEnumerator<RoomScreen> screens = host.Watch(Friend, page.Token).GetAsyncEnumerator(page.Token);
+
+        // Act
+        Time.Advance(Options.EmptyRoomLife - Moment);
+        await screens.MoveNextAsync();
+        await page.CancelAsync();
+        await screens.MoveNextAsync();
+        Time.Advance(Options.EmptyRoomLife);
+        bool isKept = !host.IsAbandoned();
+        Time.Advance(Moment);
+
+        // Assert
+        isKept.ShouldBeTrue();
+        host.IsAbandoned().ShouldBeTrue();
+    }
+
+    [TestMethod]
+    [Timeout(5_000)]
+    public async Task Screens_OfATableThatIsGone_ShouldEndAfterTheLastOne()
+    {
+        // Arrange
+        RoomHost host = HostOf(Running());
+        await using IAsyncEnumerator<RoomScreen> screens = host.Watch(Me, CancellationToken.None).GetAsyncEnumerator();
+        await screens.MoveNextAsync();
+
+        // Act
+        host.ExecuteFor(Me, room => room.Leave(Me));
+        host.Dispose();
+
+        // Assert
+        (await screens.MoveNextAsync()).ShouldBeTrue();
+        screens.Current.IsSeated.ShouldBeFalse("whoever leaves still sees that they have");
+        (await screens.MoveNextAsync()).ShouldBeFalse("or somebody would wait at a table that is no longer there");
     }
 
     // Anna and Dario are people, Beat and Carla AIs.

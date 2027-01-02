@@ -1081,9 +1081,9 @@
           "countAlongBy",
           "isPlaying",
           "isSeated",
+          "isLastPerson",
           "isReady",
           "canSetUp",
-          "canGetReady",
           "canInvite",
           "waitingFor",
           "seats",
@@ -1130,13 +1130,13 @@
           "isSeated": {
             "type": "boolean"
           },
+          "isLastPerson": {
+            "type": "boolean"
+          },
           "isReady": {
             "type": "boolean"
           },
           "canSetUp": {
-            "type": "boolean"
-          },
-          "canGetReady": {
             "type": "boolean"
           },
           "canInvite": {
@@ -1380,14 +1380,12 @@
           "isPresent",
           "isReady",
           "hasStandIn",
-          "isNew",
           "isAsked",
           "level",
           "lastCall",
           "lastBid",
           "playsFirst",
           "canSit",
-          "isLeftByMe",
           "canClear",
           "canStandIn"
         ],
@@ -1415,9 +1413,6 @@
             "type": "boolean"
           },
           "hasStandIn": {
-            "type": "boolean"
-          },
-          "isNew": {
             "type": "boolean"
           },
           "isAsked": {
@@ -1450,9 +1445,6 @@
             "type": "boolean"
           },
           "canSit": {
-            "type": "boolean"
-          },
-          "isLeftByMe": {
             "type": "boolean"
           },
           "canClear": {

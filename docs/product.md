@@ -14,11 +14,11 @@ private project for a small circle, not a public platform.
    table. The game runs on your own device, and after the first visit also without internet.
 2. **Play with friends.** Someone opens a table and invites: with a link, a QR code, or a short code to read out. Whoever
    comes types a name and takes a seat. No account, no password. Only whoever was invited finds the table, unless somebody
-   shows it on the start page: then whoever opens the app can join. The game runs on a server, which shows everybody only their own cards; where
+   shows it on the start page: then whoever opens the app finds it. The game runs on a server, which shows everybody only their own cards; where
    there is none, this way is grey.
-3. **Mix.** A seat belongs to a person, or it is free and an AI plays there until somebody comes, before a game and in the
-   middle of one. Whoever comes during a round gets cards with the next deal. An AI can also stand in for someone who has
-   lost the connection.
+3. **Mix.** A seat belongs to a person, or it is free and an AI plays there. Who plays is settled before a game and stays so until it is over:
+   whoever comes meanwhile sees that it is running, and can sit down for the next one. An AI can also stand in for someone who has lost the
+   connection, until they are back.
 4. **Agree on the rules.** House rules or published ones with one touch, and every setting in `rules.md` can be changed. With
    friends the game starts once everyone who is there wants to, which counts for exactly the rules they have seen.
 5. **Set up the AIs.** Three levels for all of them, and at a table with friends also for each seat: a strong partner can sit with somebody

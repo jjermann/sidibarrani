@@ -20,7 +20,7 @@ public sealed class RoomOptions
     /// <summary>How long a connection can be gone before its person counts as away: reloading the page is not leaving.</summary>
     public required TimeSpan AwayAfter { get; init; }
 
-    /// <summary>How long a room stays when nobody is there.</summary>
+    /// <summary>How long a room stays when nobody who has a seat is there.</summary>
     public required TimeSpan EmptyRoomLife { get; init; }
 
     /// <summary>
