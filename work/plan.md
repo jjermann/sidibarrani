@@ -18,8 +18,14 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 
 ## Next, in this order
 
-1. **A server for friends,** see below.
-2. **The AI plays well with people,** see below.
+1. **Who plays is settled before the game,** decided by the maintainer on 2 January 2027. The seats stay as they are until it is over, and whoever
+   comes meanwhile waits for the next one ("Spiel läuft"). Whoever has a seat keeps it and comes back to it, also after a lost connection. That
+   takes code away: `IsNew`, `HasNewcomers`, `LeftBy`, the AI that plays a round to its end for somebody new, their texts and flows. It changes
+   the numbers 2 and 3 in `docs/product.md` and "Someone comes later" in `docs/architecture.md`.
+2. **Two small things to hear and see:** the sounds that come again and again (card, clear, turn) slightly softer, and confetti when a game is
+   won: never in the way of the next tap, and none for whoever has switched movement off.
+3. **A server for friends,** see below.
+4. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
@@ -75,8 +81,6 @@ of the others (nothing measurable).
   people set on Android? It makes the page as narrow as 280 px, and nobody has looked at that yet. On an iPhone: does a swipe back on a page that a
   row has opened ("So geht es", the rules) leave the app instead of closing that page? And once there is a server: alone, over to the friends and
   back, does it ever say that the game is open in another window?
-- **Joining a running game.** Whoever has the link or the code can take the seat of an AI at any time, with cards from the next deal
-  (`docs/product.md`, number 3). Is that right, or should it be settled before the game who plays?
 - **The old card pictures** are out of the history of every branch. GitHub keeps old commits for a while for whoever knows their number; only its
   support or a repository created anew removes them for good. Is that needed?
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,
