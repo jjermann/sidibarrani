@@ -8,30 +8,7 @@ import { TEXTS } from './texts/texts';
     <button type="button" class="icon icon--back" [attr.aria-label]="backTo()" (click)="back.emit()"></button>
     <h1>{{ title() }}</h1>
   `,
-  styles: `
-    :host {
-      display: flex;
-      align-items: center;
-      margin-left: -16px;
-    }
-
-    h1 {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-
-    .icon--back {
-      position: relative;
-
-      &::before {
-        right: 14px;
-        width: 0.6em;
-        height: 0.6em;
-        border-color: #fff;
-        rotate: 225deg;
-      }
-    }
-  `,
+  styleUrl: './page-head.component.scss',
 })
 export class PageHeadComponent {
   public readonly title: InputSignal<string> = input.required<string>();

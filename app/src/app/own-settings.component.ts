@@ -6,18 +6,7 @@ import { TEXTS } from './texts/texts';
 /** What concerns nobody else, at the start as during a game: sounds and cards. It stays in this browser. */
 @Component({
   selector: 'app-own-settings',
-  template: `
-    <label class="option">
-      <span>{{ texts.sounds }}</span>
-      <input type="checkbox" role="switch" [checked]="hasSounds()" (change)="toggleSounds()" />
-    </label>
-    @if (hasChoice()) {
-      <button type="button" class="option option--onwards" (click)="lookAtDecks.emit()">
-        <span>{{ texts.deck }}</span>
-        <span class="option__value">{{ decks.current()?.name }}</span>
-      </button>
-    }
-  `,
+  templateUrl: './own-settings.component.html',
 })
 export class OwnSettingsComponent {
   private readonly sounds: Sounds = inject(Sounds);

@@ -62,7 +62,7 @@
             "browsers": ["chromiumHeadless"],
             "coverage": true,
             "coverageInclude": ["src/app/**/*.ts"],
-            "coverageExclude": ["src/app/api/schema.ts", "src/app/testing/**", "src/app/offline/*.worker.ts"],
+            "coverageExclude": ["src/app/api/types/**", "src/app/testing/**", "src/app/offline/*.worker.ts"],
             "coverageReporters": ["text-summary"],
             "coverageThresholds": { "statements": 96, "branches": 94, "functions": 92, "lines": 96 }
           }

@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, Signal } from '@angular/core';
+import { computed, inject, Signal, Service } from '@angular/core';
 import { Deck, DeckSuits, GameType } from '../api/types';
 import { CARD_NAMES } from '../texts/texts';
 import { CardNames } from './card-names';
@@ -15,7 +15,7 @@ export interface SuitStyle {
  * The names and symbols that go with the deck this person has chosen. Whatever shows or says a suit or a card asks here, so another deck
  * changes all of it at once, also in the middle of a game.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Suits {
   private readonly decks: Decks = inject(Decks);
 

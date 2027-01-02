@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { RoomApi } from '../api/room-api';
-import { CheckedRules, Deck, RoomScreen, RuleCatalog, RulesChange, RuleSet } from '../api/types';
+import { CheckedRules, Deck, RoomScreen, RuleCatalogScreen, RulesChange, RuleSet } from '../api/types';
 import { createExampleCatalog, createExampleDeck, createExampleSwissDeck } from './example-factories';
 
 type Command = {
@@ -31,7 +31,7 @@ export interface RoomApiStub {
 
 const DECKS: Deck[] = [createExampleDeck(), createExampleDeck({ key: 'french-bellot', name: 'Pokerkarten' }), createExampleSwissDeck()];
 
-const CATALOG: RuleCatalog = createExampleCatalog();
+const CATALOG: RuleCatalogScreen = createExampleCatalog();
 
 /** Nothing gives way here, and the rules are called what they are. */
 function checked(rules: RuleSet): CheckedRules {

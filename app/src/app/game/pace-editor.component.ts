@@ -9,17 +9,7 @@ import { TEXTS } from '../texts/texts';
 @Component({
   selector: 'app-pace-editor',
   imports: [ChoiceComponent],
-  template: `
-    <app-choice [label]="texts.pace.title" [choices]="speeds" [chosen]="pace().speed" (picked)="chooseSpeed($event)" />
-    <label class="option">
-      <span>{{ texts.pace.clearByHand }}</span>
-      <input type="checkbox" role="switch" [checked]="pace().clearByHand" (change)="toggleClearByHand()" />
-    </label>
-    <label class="option">
-      <span>{{ texts.pace.countAlong }}</span>
-      <input type="checkbox" role="switch" [checked]="pace().countAlong" (change)="toggleCountAlong()" />
-    </label>
-  `,
+  templateUrl: './pace-editor.component.html',
 })
 export class PaceEditorComponent {
   private readonly api: RoomApi = inject(RoomApi);

@@ -4,34 +4,7 @@ import { Component, effect, ElementRef, inject, input, InputSignal } from '@angu
 @Component({
   selector: 'app-notice',
   template: `{{ text() }}`,
-  styles: `
-    // It never takes a touch.
-    :host {
-      position: fixed;
-      inset: calc(12px + env(safe-area-inset-top)) auto auto 50%;
-      width: max-content;
-      max-width: min(92vw, 420px);
-      margin: 0;
-      padding: 12px 18px;
-      border: 0;
-      border-radius: var(--radius);
-      background: var(--paper);
-      color: var(--ink);
-      font-weight: 600;
-      text-align: center;
-      opacity: 0;
-      translate: -50% -140%;
-      pointer-events: none;
-      transition:
-        opacity 0.2s,
-        translate 0.2s;
-    }
-
-    :host(.isVisible) {
-      opacity: 1;
-      translate: -50% 0;
-    }
-  `,
+  styleUrl: './notice.component.scss',
   host: { 'popover': 'manual', '[class.isVisible]': 'text() !== null' },
 })
 export class NoticeComponent {

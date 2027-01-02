@@ -1,0 +1,10 @@
+<label class="option">
+  <span>{{ texts.sounds }}</span>
+  <input type="checkbox" role="switch" [checked]="hasSounds()" (change)="toggleSounds()" />
+</label>
+@if (hasChoice()) {
+  <button type="button" class="option option--onwards" (click)="lookAtDecks.emit()">
+    <span>{{ texts.deck }}</span>
+    <span class="option__value">{{ decks.current()?.name }}</span>
+  </button>
+}

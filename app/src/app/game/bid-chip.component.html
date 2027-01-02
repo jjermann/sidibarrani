@@ -1,0 +1,7 @@
+<span class="chip" role="img" [attr.aria-label]="name()">
+  <span class="chip__points" [class.chip__points--missed]="isMade() === false">{{ points() }} </span>
+  <app-type-icon [type]="bid().type" />
+  @if (isMade()) {
+    <svg class="chip__check" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.4 8.7 14 15 6.6" /></svg>
+  }
+</span>

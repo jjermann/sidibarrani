@@ -1,0 +1,18 @@
+<div class="field">
+  <label for="own-name">{{ texts.name.label }}</label>
+  <input
+    id="own-name"
+    type="text"
+    autocomplete="nickname"
+    maxlength="20"
+    enterkeyhint="done"
+    aria-describedby="name-missing"
+    [attr.aria-invalid]="me.isNameMissing()"
+    [placeholder]="texts.name.placeholder"
+    [value]="me.name()"
+    (input)="rename($event)"
+  />
+  @if (me.asked() > 0) {
+    <span id="name-missing" class="soft" role="alert">{{ texts.name.missing }}</span>
+  }
+</div>

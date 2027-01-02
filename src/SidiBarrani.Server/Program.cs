@@ -1,9 +1,10 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SidiBarrani.Rooms;
@@ -17,12 +18,12 @@ const int LongestRequest = 16 * 1024;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = LongestRequest);
-builder.Services.AddOptions<RoomOptions>().Bind(builder.Configuration.GetSection("Rooms"))
-    .Validate(options => options.IsComplete, "The section Rooms is missing or not complete.").ValidateOnStart();
+builder.Services.Configure<RoomOptions>(builder.Configuration.GetSection("Rooms"));
 
 // Open pages reconnect by themselves: nobody has to wait for them when the server stops.
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(2));
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IDealer, Dealer>();
 builder.Services.AddSingleton<RoomRegistry>();
 builder.Services.AddHostedService(services => services.GetRequiredService<RoomRegistry>());
 builder.Services.AddProblemDetails();
@@ -31,6 +32,7 @@ builder.Services.ConfigureHttpJsonOptions(options => ApiJson.Configured(options.
 builder.Services.AddOpenApi(ApiDescription.Configure);
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
 builder.Services.AddResponseCompression();
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
 
 WebApplication app = builder.Build();
 string decks = Path.GetFullPath(app.Configuration["Decks"] ?? Path.Combine(app.Environment.ContentRootPath, "..", "..", "decks"));
@@ -43,9 +45,9 @@ if (Directory.Exists(decks))
     app.UseDecks(decks);
 }
 
-if (app.Configuration["Alone"] is { } alone)
+if (app.Configuration["Offline"] is { } offline)
 {
-    app.UseHalfForAlone(Path.GetFullPath(alone));
+    app.UseOfflineHalf(Path.GetFullPath(offline));
 }
 
 // Only after the files: otherwise the fallback of the app would answer /app/ too.

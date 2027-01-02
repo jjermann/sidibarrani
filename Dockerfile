@@ -1,13 +1,13 @@
-# One container with everything: the server also hands out both halves of the built app and the decks. The half for playing alone is also to be
+# One container with everything: the server also hands out both halves of the built app and the decks. The offline half is also to be
 # had by itself, as a folder of files for any host with HTTPS:
-#   docker build --target alone --output artifacts/alone .
+#   docker build --target offline --output artifacts/offline .
 FROM node:26-alpine AS app
 WORKDIR /source/app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci
 COPY app/ ./
 
-FROM app AS friends
+FROM app AS online
 RUN npm run build
 
 # The C# for the page is compiled ahead of time. That takes some minutes, but without it an AI would think many times slower.
@@ -32,16 +32,16 @@ COPY decks/ ../decks/
 COPY --from=tables /out /tables
 RUN npm run build:offline -- /tables ../decks
 
-FROM scratch AS alone
+FROM scratch AS offline
 COPY --from=packed /source/app/dist/offline/browser /
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0.1
 WORKDIR /srv
 COPY --from=server /out ./
-COPY --from=friends /source/app/dist/sidibarrani/browser ./wwwroot
-COPY --from=alone / ./alone
+COPY --from=online /source/app/dist/sidibarrani/browser ./wwwroot
+COPY --from=offline / ./offline
 COPY decks/ ./decks
-ENV Decks=/srv/decks Alone=/srv/alone
+ENV Decks=/srv/decks Offline=/srv/offline
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "SidiBarrani.Server.dll"]

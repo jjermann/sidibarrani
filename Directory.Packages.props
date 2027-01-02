@@ -17,7 +17,5 @@
     <PackageVersion Include="TorchSharp-cpu" Version="0.107.0" />
     <PackageVersion Include="TorchSharp-cuda-linux" Version="0.107.0" />
     <PackageVersion Include="TorchSharp-cuda-windows" Version="0.107.0" />
-    <!-- Not used directly: Aspire asks for 18.1.0, which has a known vulnerability (GHSA-r5w3-c3gf-w53h). -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 dist/
 .angular/
 coverage/
-src/app/api/schema.ts
+src/app/api/types/
 openapi.json
 package-lock.json
 playwright-report/

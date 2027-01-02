@@ -5,7 +5,7 @@ One word for one thing, in the code as in the documents. The left column is what
 | In the app | In the code | What it is |
 | --- | --- | --- |
 | Startseite | start page | The two ways into a game, alone and with friends, and the tables that are shown there. Each half has one |
-| | half | The app has two at one address: the *half for playing alone*, stored on the device, and the *half for friends*, always fresh from the server. One tap leads from each to the other |
+| | half | The app has two at one address: the *offline half*, stored on the device, which needs no server and is for one person, and the *online half*, always fresh from the server, for playing with friends. Called so as in other games: what separates them is where the tables run. One tap leads from each to the other |
 | Tisch | `Room` | Four seats with their settings and the running game; it has a code and a link. Others can come if it *is shared*; a game alone has a table that is not |
 | (the table itself) | `Table` | What one sees of a running game; "to clear the table" is to put a full trick away |
 | Platz | `Seat` | One of the four places, 0 to 3 in playing order; `Place` is the same seen from the own one: Me, Right, Partner, Left |

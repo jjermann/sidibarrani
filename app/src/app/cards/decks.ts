@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, Signal, WritableSignal } from '@angular/core';
+import { computed, inject, Signal, WritableSignal, Service } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { Deck } from '../api/types';
 import { stored } from '../shared/stored';
@@ -9,7 +9,7 @@ import { CARD_CODES } from './card-names';
 export const BACK: string = 'back';
 
 /** The decks of the server and the one this person chose. The server names the default first. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Decks {
   // As the server has described them last: so cards, names and symbols are right from the first moment, before it has answered.
   private readonly all: WritableSignal<Deck[]> = stored<Deck[]>('sidibarrani.decks', [], (decks: Deck[]) =>

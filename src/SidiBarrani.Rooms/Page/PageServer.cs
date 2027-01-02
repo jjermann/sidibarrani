@@ -21,12 +21,9 @@ public sealed class PageServer(TimeProvider time, ILogger<RoomHost> logger)
     private const int NotFound = 404;
     private const int Conflict = 409;
 
-    // The same times as in the appsettings.json of the server. Nobody can lose the connection to their own page.
+    // Nobody can lose the connection to their own page.
     private static readonly RoomOptions Times = new()
     {
-        AiPause = TimeSpan.FromSeconds(1.6),
-        TrickPause = TimeSpan.FromSeconds(2.5),
-        SidiPause = TimeSpan.FromSeconds(5),
         Patience = TimeSpan.FromDays(1),
         AwayAfter = TimeSpan.FromDays(1),
         EmptyRoomLife = TimeSpan.FromDays(1),
@@ -38,7 +35,7 @@ public sealed class PageServer(TimeProvider time, ILogger<RoomHost> logger)
     private static readonly JsonSerializerOptions Strict =
         new(ApiJson.Options) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
-    private RoomRegistry Rooms { get; } = new(Options.Create(Times), time, logger);
+    private RoomRegistry Rooms { get; } = new(Options.Create(Times), time, new Dealer(), logger);
 
     /// <summary>Answers a request, with the status and the text that the server would send.</summary>
     public (int Status, string Body) Send(string method, string path, string body)

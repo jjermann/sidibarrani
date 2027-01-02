@@ -1,4 +1,4 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-// The classes share nothing, and two of them take most of the time.
-[assembly: Parallelize(Scope = ExecutionScope.ClassLevel)]
+// The tests share nothing: each one has an object of its class for itself. Class by class all would wait for the longest.
+[assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]

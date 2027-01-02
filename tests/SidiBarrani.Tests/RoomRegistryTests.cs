@@ -163,6 +163,6 @@ public sealed class RoomRegistryTests
             ListsNewRooms = listsNewRooms,
         };
 
-        return new RoomRegistry(Options.Create(options), Time, NullLogger<RoomHost>.Instance);
+        return new RoomRegistry(Options.Create(options), Time, new Dealer(), NullLogger<RoomHost>.Instance);
     }
 }

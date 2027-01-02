@@ -1,6 +1,6 @@
 name: Publish the page
 
-# The public page with the half for playing alone, by hand: Actions → Publish the page → Run workflow. Installed apps find the new version by
+# The public page with the offline half, by hand: Actions → Publish the page → Run workflow. Installed apps find the new version by
 # themselves, so not every state of develop goes out.
 on:
   workflow_dispatch:
@@ -23,10 +23,10 @@ jobs:
       # The very files that CI has built and played for this commit on develop: what cannot be taken back on a phone has to be right.
       - run: |
           run=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --status success --limit 1 --json databaseId --jq '.[].databaseId')
-          gh run download "${run:?CI has not passed this commit}" --name alone --dir artifacts/alone
+          gh run download "${run:?CI has not passed this commit}" --name offline --dir artifacts/offline
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: node site/build.mjs artifacts/alone artifacts/site
+      - run: node site/build.mjs artifacts/offline artifacts/site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: artifacts/site

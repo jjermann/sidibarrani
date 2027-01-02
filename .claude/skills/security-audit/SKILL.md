@@ -26,9 +26,9 @@ of them, and what to settle before going online. This skill does not repeat it; 
 
 - **Known vulnerabilities:** `npm audit` in `app/`, `dotnet list package --vulnerable --include-transitive`, and the open Dependabot alerts
   (`gh api "repos/{owner}/{repo}/dependabot/alerts?state=open"`, which asks). Judge whether it is reachable: a lint tool is not the shipped app.
-- **Age of the image:** `gh run list --workflow docker-publish.yml`. A fix in .NET only reaches the server with the next image.
+- **Age of the image:** `gh run list --workflow publish-image.yml`. A fix in .NET only reaches the server with the next image.
 - **The history:** secrets in any commit, not only in the working tree.
-- **The site as in operation,** locally: the way `check.sh --e2e` starts it, with names and ports of its own, removed again afterwards.
+- **The site as in operation,** locally: the way `check.sh e2e` starts it, with a name and ports of its own, removed again afterwards.
   `docker inspect` says which user each container runs as, which ports are open and what its environment holds.
 - **The site itself:** only on the user's word, and read-only: GET and HEAD, for the headers, the certificate and the way from HTTP to HTTPS.
   Never open a table there.

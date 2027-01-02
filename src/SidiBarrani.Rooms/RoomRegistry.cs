@@ -12,7 +12,8 @@ using Microsoft.Extensions.Options;
 namespace SidiBarrani.Rooms;
 
 /// <summary>The rooms in use, and the list of those that the start page shows.</summary>
-public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider time, ILogger<RoomHost> logger) : BackgroundService
+public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider time, IDealer dealer, ILogger<RoomHost> logger)
+    : BackgroundService
 {
     // Without letters and digits that are easily confused: people read a code to each other.
     private const string CodeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -28,6 +29,8 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
     private RoomOptions Options { get; } = options.Value;
 
     private TimeProvider Time { get; } = time;
+
+    private IDealer Dealer { get; } = dealer;
 
     private ILogger<RoomHost> Logger { get; } = logger;
 
@@ -45,7 +48,7 @@ public sealed class RoomRegistry(IOptions<RoomOptions> options, TimeProvider tim
         {
             string itsCode = code ?? RandomNumberGenerator.GetString(CodeLetters, CodeLength);
             Room room = Room.Open(itsCode, person, name, isShared, Options.ListsNewRooms);
-            RoomHost host = new(room, Options, Time, Logger, OnChange);
+            RoomHost host = new(room, Options, Time, Dealer, Logger, OnChange);
 
             if (rooms.TryAdd(room.Code, host))
             {

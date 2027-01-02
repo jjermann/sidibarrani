@@ -1,0 +1,16 @@
+<section class="box">
+  <dl>
+    @for (credit of credits(); track credit.key) {
+      <dt>{{ credit.name }}</dt>
+      <dd>
+        @for (piece of credit.pieces; track $index) {
+          @if (piece.address === null) {
+            <span [textContent]="piece.text"></span>
+          } @else {
+            <a target="_blank" rel="noopener" [href]="piece.address" [textContent]="piece.text"></a>
+          }
+        }
+      </dd>
+    }
+  </dl>
+</section>

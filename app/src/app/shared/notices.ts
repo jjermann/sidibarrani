@@ -1,10 +1,10 @@
-import { Injectable, Signal } from '@angular/core';
+import { Signal, Service } from '@angular/core';
 import { passing, Passing } from './passing';
 
 const VISIBLE_FOR_MS: number = 3500;
 
 /** One short message at a time, at the edge of the screen. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Notices {
   private readonly newest: Passing<string> = passing<string>();
 

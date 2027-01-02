@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { Notices } from '../shared/notices';
 import { TEXTS } from '../texts/texts';
 import { Line } from './line';
@@ -13,7 +13,7 @@ import {
   RoomCommand,
   RoomOpened,
   RoomScreen,
-  RuleCatalog,
+  RuleCatalogScreen,
   RulesChange,
   RuleSet,
 } from './types';
@@ -39,7 +39,7 @@ const REASONS: Record<Refusal, string> = TEXTS.refusals;
  * The commands of the server. What they change arrives with the next view; a refusal becomes a notice. What is sent has to
  * satisfy the description of the server: a field with another name there does not build here.
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class RoomApi {
   private readonly line: Line = inject(Line);
   private readonly notices: Notices = inject(Notices);
@@ -111,8 +111,8 @@ export class RoomApi {
     return this.do(code, { do: 'StandIn', seat });
   }
 
-  public async rules(): Promise<RuleCatalog | null> {
-    return (await this.request<RuleCatalog>('GET', '/api/rules')).value;
+  public async rules(): Promise<RuleCatalogScreen | null> {
+    return (await this.request<RuleCatalogScreen>('GET', '/api/rules')).value;
   }
 
   /** What becomes of rules that somebody changes away from any table, or null if that is not possible. */

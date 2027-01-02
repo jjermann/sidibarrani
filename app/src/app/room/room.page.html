@@ -1,0 +1,26 @@
+@if (noWayIn(); as reason) {
+  <main class="page">
+    <app-page-head [title]="texts.common.appName" (back)="goHome()" />
+    <p>{{ reason }}</p>
+    <button type="button" class="primary" (click)="goHome()">{{ texts.common.toStart }}</button>
+  </main>
+} @else if (room(); as current) {
+  @if (table(); as running) {
+    <app-game-table
+      [room]="current"
+      [table]="running"
+      (leave)="leave(current)"
+      (home)="goHome()"
+      (cleared)="held.release()"
+      (back)="stream.reopen()"
+      (toSetup)="isAtSetup.set(true)"
+    />
+  } @else {
+    <app-room-setup [room]="current" (leave)="leave(current)" (home)="goHome()" (back)="stream.reopen()" />
+  }
+} @else if (stream.value() === null && !isCutOff()) {
+  <p class="soon soft" role="status">{{ texts.common.soon }}</p>
+}
+@if (isCutOff()) {
+  <app-notice class="cutOff" role="alert" [text]="texts.table.reconnecting" />
+}

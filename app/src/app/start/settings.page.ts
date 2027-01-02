@@ -12,26 +12,13 @@ import { NewGameSettingsComponent } from './new-game-settings.component';
 @Component({
   selector: 'app-settings-page',
   imports: [DeckSheetComponent, NameFieldComponent, NewGameSettingsComponent, OwnSettingsComponent, PageHeadComponent],
-  template: `
-    <main class="page">
-      <app-page-head [title]="texts.settings.title" [backTo]="texts.common.toStart" (back)="goHome()" />
-      <section class="box">
-        <h2 class="box__title">{{ texts.settings.forMe }}</h2>
-        @if (isShared) {
-          <app-name-field />
-        }
-        <app-own-settings (lookAtDecks)="decks.show()" />
-      </section>
-      <app-new-game-settings />
-    </main>
-    <app-deck-sheet #decks />
-  `,
+  templateUrl: './settings.page.html',
 })
 export class SettingsPage {
   private readonly router: Router = inject(Router);
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  /** In the half for playing alone nobody reads the name. */
+  /** In the offline half nobody reads the name. */
   protected readonly isShared: boolean = inject(Line).isShared;
 
   protected goHome(): void {

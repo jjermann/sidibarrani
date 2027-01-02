@@ -1,0 +1,20 @@
+<div class="field">
+  <label for="table-code">{{ texts.code }}</label>
+  <input
+    id="table-code"
+    type="text"
+    autocomplete="off"
+    autocapitalize="characters"
+    spellcheck="false"
+    aria-describedby="code-hint"
+    [maxLength]="length"
+    [attr.aria-invalid]="isUnknown()"
+    [placeholder]="texts.codePlaceholder"
+    (input)="look($event)"
+  />
+  @if (isUnknown()) {
+    <span id="code-hint" class="field__wrong" role="alert">{{ texts.codeUnknown }}</span>
+  } @else {
+    <span id="code-hint" class="soft">{{ texts.codeHint }}</span>
+  }
+</div>

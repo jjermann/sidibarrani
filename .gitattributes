@@ -2,3 +2,5 @@
 *.sh text eol=lf
 *.webp binary
 *.network binary
+app/openapi.json linguist-generated
+app/src/app/api/types/** linguist-generated

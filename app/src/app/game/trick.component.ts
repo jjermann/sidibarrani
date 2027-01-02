@@ -14,17 +14,7 @@ interface LyingCard extends TrickCard {
 @Component({
   selector: 'app-trick',
   imports: [PlayingCardComponent],
-  template: `
-    @for (card of lying(); track card.card) {
-      <app-playing-card
-        class="card card--{{ card.from }} card--to{{ card.to }}"
-        [class.card--winning]="card.isWinning"
-        [code]="card.card"
-        [by]="card.by"
-        animate.leave="card--leaving"
-      />
-    }
-  `,
+  templateUrl: './trick.component.html',
   styleUrl: './trick.component.scss',
 })
 export class TrickComponent {

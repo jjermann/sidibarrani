@@ -19,34 +19,8 @@ const ADDRESS: RegExp = /(https:\/\/[^\s),]+)/;
 /** Whose work the pictures of the cards are, as every deck says it itself. */
 @Component({
   selector: 'app-about',
-  template: `
-    <section class="box">
-      <dl>
-        @for (credit of credits(); track credit.key) {
-          <dt>{{ credit.name }}</dt>
-          <dd>
-            @for (piece of credit.pieces; track $index) {
-              @if (piece.address === null) {
-                <span [textContent]="piece.text"></span>
-              } @else {
-                <a target="_blank" rel="noopener" [href]="piece.address" [textContent]="piece.text"></a>
-              }
-            }
-          </dd>
-        }
-      </dl>
-    </section>
-  `,
-  styles: `
-    dd {
-      overflow-wrap: anywhere;
-    }
-
-    a {
-      color: var(--on-felt);
-      white-space: nowrap;
-    }
-  `,
+  templateUrl: './about.component.html',
+  styleUrl: './about.component.scss',
 })
 export class AboutComponent {
   private readonly decks: Decks = inject(Decks);

@@ -8,37 +8,8 @@ const CODE_LENGTH: number = 6;
 /** For a code that somebody has read out. With its last character the table is looked for. */
 @Component({
   selector: 'app-code-field',
-  template: `
-    <div class="field">
-      <label for="table-code">{{ texts.code }}</label>
-      <input
-        id="table-code"
-        type="text"
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-        aria-describedby="code-hint"
-        [maxLength]="length"
-        [attr.aria-invalid]="isUnknown()"
-        [placeholder]="texts.codePlaceholder"
-        (input)="look($event)"
-      />
-      @if (isUnknown()) {
-        <span id="code-hint" class="field__wrong" role="alert">{{ texts.codeUnknown }}</span>
-      } @else {
-        <span id="code-hint" class="soft">{{ texts.codeHint }}</span>
-      }
-    </div>
-  `,
-  styles: `
-    input {
-      text-transform: uppercase;
-
-      &::placeholder {
-        text-transform: none;
-      }
-    }
-  `,
+  templateUrl: './code-field.component.html',
+  styleUrl: './code-field.component.scss',
 })
 export class CodeFieldComponent {
   private readonly api: RoomApi = inject(RoomApi);

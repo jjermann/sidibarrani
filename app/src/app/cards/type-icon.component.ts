@@ -6,53 +6,8 @@ import { CardSymbol } from './symbols';
 /** A game type as it is shown everywhere: one drawing in its own colours, on paper. */
 @Component({
   selector: 'app-type-icon',
-  template: `
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      @for (shape of symbol(); track $index) {
-        <path [attr.class]="shape.colour" [attr.d]="shape.path" />
-      }
-    </svg>
-  `,
-  styles: `
-    :host {
-      display: inline-flex;
-    }
-
-    svg {
-      width: 1.15em;
-      height: 1.15em;
-      overflow: visible;
-    }
-
-    .ink {
-      fill: var(--ink);
-    }
-
-    .red {
-      fill: var(--red);
-    }
-
-    // What is bright would be lost on paper without an edge.
-    .yellow,
-    .green,
-    .white {
-      stroke: var(--ink);
-      stroke-width: 2.2;
-      stroke-linejoin: round;
-    }
-
-    .yellow {
-      fill: #fbd72b;
-    }
-
-    .green {
-      fill: #1a7036;
-    }
-
-    .white {
-      fill: #fff;
-    }
-  `,
+  templateUrl: './type-icon.component.html',
+  styleUrl: './type-icon.component.scss',
 })
 export class TypeIconComponent {
   private readonly suits: Suits = inject(Suits);

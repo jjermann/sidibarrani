@@ -8,21 +8,7 @@ import { PageHeadComponent } from './page-head.component';
 @Component({
   selector: 'app-sub-page',
   imports: [PageHeadComponent],
-  template: `
-    <button #row type="button" class="option option--onwards" (click)="open()">{{ title() }}</button>
-    <section
-      #page
-      class="page"
-      popover
-      role="dialog"
-      [attr.aria-label]="title()"
-      (toggle)="follow($event, row)"
-      (focusout)="stay($event, page)"
-    >
-      <app-page-head [title]="title()" (back)="page.hidePopover()" />
-      <ng-content />
-    </section>
-  `,
+  templateUrl: './sub-page.component.html',
 })
 export class SubPageComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

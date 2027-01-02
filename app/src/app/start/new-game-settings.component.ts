@@ -2,7 +2,7 @@ import { Component, computed, inject, Signal } from '@angular/core';
 import { RoomApi } from '../api/room-api';
 import { AiLevel, CheckedRules, RulesChange, RuleSet } from '../api/types';
 import { Choice, ChoiceComponent, choicesOf } from '../choice.component';
-import { RuleEditorComponent } from '../room/rule-editor.component';
+import { RuleEditorComponent } from '../rules/rule-editor.component';
 import { levelOfAll } from '../seats';
 import { ChosenRules, Me } from '../shared/me';
 import { TEXTS } from '../texts/texts';
@@ -11,13 +11,7 @@ import { TEXTS } from '../texts/texts';
 @Component({
   selector: 'app-new-game-settings',
   imports: [ChoiceComponent, RuleEditorComponent],
-  template: `
-    <section class="box">
-      <h2 class="box__title">{{ texts.settings.newGames }}</h2>
-      <app-choice [label]="texts.setup.level" [choices]="levels()" [chosen]="level() ?? ''" (picked)="chooseLevel($event)" />
-      <app-rule-editor [rules]="own()" [preset]="me.rules().preset" [isEditable]="true" (changed)="changeRules($event)" />
-    </section>
-  `,
+  templateUrl: './new-game-settings.component.html',
 })
 export class NewGameSettingsComponent {
   private readonly api: RoomApi = inject(RoomApi);

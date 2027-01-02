@@ -2,9 +2,9 @@ import { Component, input, InputSignal, output, OutputEmitterRef, signal, Writab
 import { RoomScreen } from '../api/types';
 import { DeckSheetComponent } from '../cards/deck-sheet.component';
 import { OwnSettingsComponent } from '../own-settings.component';
-import { InviteComponent } from '../room/invite.component';
-import { RuleEditorComponent } from '../room/rule-editor.component';
-import { RuleHelpComponent } from '../rule-help.component';
+import { InviteComponent } from '../invite/invite.component';
+import { RuleEditorComponent } from '../rules/rule-editor.component';
+import { RuleHelpComponent } from '../rules/rule-help.component';
 import { SubPageComponent } from '../sub-page.component';
 import { TEXTS } from '../texts/texts';
 import { PaceEditorComponent } from './pace-editor.component';

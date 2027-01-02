@@ -4,16 +4,22 @@ name: sidibarrani
 services:
   web:
     image: caddy:2.11.9-alpine
+    command: caddy reverse-proxy --from ${SITE:-localhost} --to server:8080
     restart: unless-stopped
     ports:
       - '${HTTP_PORT:-80}:80'
       - '${HTTPS_PORT:-443}:443'
       - '${HTTPS_PORT:-443}:443/udp'
-    environment:
-      SITE: ${SITE:-localhost}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
+    # Healthy is the site once it answers over HTTPS under its name, so with a certificate, and with our server behind it: `docker compose up
+    # --wait` waits for that, and fails if it does not happen. In here the name leads to Caddy itself, whatever the DNS says.
+    extra_hosts: ['${SITE:-localhost}:127.0.0.1']
+    healthcheck:
+      test: wget --quiet --spider --no-check-certificate https://${SITE:-localhost}/health
+      start_period: 2m
+      start_interval: 1s
+      interval: 30s
     logging: { driver: local }
 
   # Only Caddy reaches it: it has no port outside.
@@ -23,10 +29,8 @@ services:
     environment:
       # Believes Caddy that a request came over HTTPS.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true'
-      # As in appsettings.json, unless the environment says otherwise: the end-to-end tests do not want to wait.
-      Rooms__AiPause:
-      Rooms__TrickPause:
-      Rooms__SidiPause:
+      # The end-to-end tests name their own, with short pauses (appsettings.EndToEnd.json).
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
     logging: { driver: local }
 
 volumes:

@@ -1,0 +1,21 @@
+// Only if it takes a while: on a phone the tables in the page need some seconds to start, a server answers at once.
+.soon {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  animation: appear 0.2s 0.3s backwards;
+}
+
+// At the bottom, where the next step would be: it waits too, and no touch goes through to it. Most interruptions are over before
+// anybody has to know of them.
+.cutOff {
+  inset-block: auto calc(12px + env(safe-area-inset-bottom));
+  pointer-events: auto;
+  animation: appear 0.2s 0.4s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,10 +1,10 @@
 import { Location } from '@angular/common';
-import { DestroyRef, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { DestroyRef, inject, Signal, signal, WritableSignal, Service } from '@angular/core';
 
 const START_PAGE: string = '';
 
 /** The files of the app on this device, kept by `offline/sw.js`. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class KeptFiles {
   private readonly location: Location = inject(Location);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);

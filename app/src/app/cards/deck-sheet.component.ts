@@ -14,22 +14,7 @@ const SAMPLE: string[] = ['spades-10', 'diamonds-king', 'clubs-queen', 'hearts-j
 @Component({
   selector: 'app-deck-sheet',
   imports: [PlayingCardComponent],
-  template: `
-    @if (isOpen()) {
-      <h2 class="box__title">{{ texts.settings.deck }}</h2>
-      @for (deck of decks.available(); track deck.key) {
-        <button type="button" class="deck" [attr.aria-pressed]="deck.key === decks.current()?.key" (click)="choose(deck)">
-          <span class="deck__cards" aria-hidden="true">
-            @for (card of sample; track card) {
-              <app-playing-card [code]="card" [deck]="deck" />
-            }
-          </span>
-          <span class="deck__name">{{ deck.name }}</span>
-        </button>
-      }
-      <button type="button" (click)="hide()">{{ texts.common.close }}</button>
-    }
-  `,
+  templateUrl: './deck-sheet.component.html',
   styleUrl: './deck-sheet.component.scss',
   host: {
     'class': 'window',

@@ -4,6 +4,9 @@
 app/dist
 app/.angular
 app/coverage
+app/playwright-report
+app/test-results
+app/.vitest
 .git
 docs
 decks/*.local

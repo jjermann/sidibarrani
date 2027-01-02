@@ -1,0 +1,22 @@
+:host {
+  display: flex;
+  align-items: center;
+  margin-left: -16px;
+}
+
+h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.icon--back {
+  position: relative;
+
+  &::before {
+    right: 14px;
+    width: 0.6em;
+    height: 0.6em;
+    border-color: #fff;
+    rotate: 225deg;
+  }
+}

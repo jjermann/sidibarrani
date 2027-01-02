@@ -33,7 +33,7 @@ All documents and who they are for: `README.md`.
 - Ask before: a new concept, or a second way to do something that exists; a new dependency that ships with the app; a rule
   that `docs/rules.md` leaves open; anything that leaves this machine (push, publish, deploy).
 - Before a step is called finished: the checks are green, and a fresh agent that does not know your reasoning has
-  reviewed the change. For a small change `./check.sh` is enough here, because GitHub plays all games on every push. A review reads and
+  reviewed the change. For a small change `./check.sh` is enough here, because GitHub plays all games on every push to `develop`. A review reads and
   reasons, and does not repeat the checks: a quarter of an hour for a small change, longer where more could go wrong.
 - `develop` is the main line. Work happens on `feature/<name>` and is squashed into `develop`; nothing is committed to
   `develop` directly. `archive/<year>-<name>` keeps earlier attempts and is never changed.
@@ -46,13 +46,14 @@ All documents and who they are for: `README.md`.
 ## Commands
 
 - `dotnet run --project src/SidiBarrani.AppHost`: server and app for development, app on http://localhost:4200
-- `./check.sh`: build, tests, types, lint; `--e2e` adds the end-to-end tests through Caddy, as in operation (needs Docker, and once
-  `npx playwright install chromium webkit` in `app/`)
-- `./check.sh --alone`: builds the half for playing alone, a folder of files, into `artifacts/alone` and plays it (needs the same); from there
-  the development server hands it out under `/app/`
+- `./check.sh`: the quality gate, C# and app side by side; in PowerShell `.\check`. One part: `./check.sh app`, or `csharp`. With Docker also `e2e`, whole
+  games against the site as in operation, and `offline`, which builds the offline half into `artifacts/offline`, where the development
+  server finds it, and plays it. `all` is everything. Every step is a line with its time, its output stands in `artifacts/checks/`
+- `npm run e2e` in `app/`: the games on this working copy; it builds and starts the server by itself. One flow on one device:
+  `npm run e2e -- --project iphone -g "last trick"`. Once before: `npx playwright install chromium webkit`
 - `npm run types` in `app/` after a change of the API
 
-Never edit by hand: `app/openapi.json`, `app/src/app/api/schema.ts`.
+Never edit by hand: `app/openapi.json`, `app/src/app/api/types/`.
 
 ## Guidelines
 

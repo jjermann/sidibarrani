@@ -11,9 +11,9 @@ import { expect, test as base } from './fixtures';
 import { StartPage } from './pages/start.page';
 import { TablePage } from './pages/table.page';
 
-/** The half for playing alone, where `check.sh --alone` puts it. Here it is by itself: this host has no server of ours beside it. */
-const BUILT: string = join(__dirname, '../../artifacts/alone');
-/** The files of the first published version, as they stood on GitHub Pages. `check.sh --alone` takes them from the branch gh-pages. */
+/** The offline half, where `check.sh offline` puts it. Here it is by itself: this host has no server of ours beside it. */
+const BUILT: string = join(__dirname, '../../artifacts/offline');
+/** The files of the first published version, as they stood on GitHub Pages. `check.sh offline` takes them from the branch gh-pages. */
 const FIRST_VERSION: string = join(__dirname, '../../artifacts/first-version');
 const NEXT_SCRIPT: string = 'main-NEXT.js';
 /** The tables start anew with every page, which takes a busy computer a while. */
@@ -23,7 +23,7 @@ const rewrite = async (file: string, change: (text: string) => string): Promise<
   writeFile(file, change(await readFile(file, 'utf8')));
 
 const test = base.extend<{ caching: string; files: FileServer }, { nextVersion: string }>({
-  // The app looks for the half for friends there, and on this host there is none.
+  // The app looks for the online half there, and on this host there is none.
   unanswered: '/api/rooms',
   /** What a browser may keep by itself: nothing, or it would hide what the page has forgotten to keep. */
   caching: ['no-store', { option: true }],
@@ -63,9 +63,7 @@ const test = base.extend<{ caching: string; files: FileServer }, { nextVersion: 
   ],
 });
 
-test.skip(!existsSync(BUILT), 'The half for playing alone is not built.');
-test.slow();
-
+test.skip(!existsSync(BUILT), 'The offline half is not built.');
 /** The tables have started and everything is stored. */
 const arrived = (page: Page): Promise<void> => expect(page.getByText(TEXTS.offline.stored)).toBeVisible(A_WHILE);
 /** As if the app came into view again: then it looks for a new version. */
@@ -76,7 +74,7 @@ const nextScript = (page: Page): Locator => page.locator(`script[src="${NEXT_SCR
 const update = (page: Page): Locator => page.getByRole('button', { name: TEXTS.offline.update });
 const friends = (page: Page): Locator => page.getByRole('button', { name: TEXTS.start.friends });
 
-test('a game alone goes on without internet where it was left', async ({ anna, files }) => {
+test('should go on with a game where it was left when there is no internet', async ({ anna, files }) => {
   await arrived(anna.page);
   const table: TablePage = await anna.start.playAlone();
   await table.countAlong();
@@ -98,10 +96,7 @@ test('a game alone goes on without internet where it was left', async ({ anna, f
   await expect(anna.start.aloneAgain).toBeEnabled();
 });
 
-test('rules, strength and cards can be chosen without internet, and where there is no server nobody offers friends', async ({
-  anna,
-  files,
-}) => {
+test('should let everything be chosen without internet, and offer no friends when there is no server', async ({ anna, files }) => {
   await arrived(anna.page);
   await files.stop();
 
@@ -117,7 +112,7 @@ test('rules, strength and cards can be chosen without internet, and where there 
   await expect(anna.page.getByText(fill(TEXTS.start.choice.Beginner, { rules: TEXTS.start.rules.Custom }))).toBeVisible();
 });
 
-test('tables that miss one of their files say so, and start with the next try', async ({ page, files }) => {
+test('should say so when the tables miss one of their files, and start with the next try', async ({ page, files }) => {
   const names: string[] = await readdir(join(BUILT, 'tables'));
   const start: StartPage = new StartPage(page);
 
@@ -131,7 +126,7 @@ test('tables that miss one of their files say so, and start with the next try', 
   await start.playAlone();
 });
 
-test('one swipe back to a table that was left does not cost the running game', async ({ anna }) => {
+test('should keep the running game when somebody swipes back to a table that was left', async ({ anna }) => {
   const first: TablePage = await anna.start.playAlone();
   await first.leave();
   const second: TablePage = await anna.start.playAlone();
@@ -146,10 +141,14 @@ test('one swipe back to a table that was left does not cost the running game', a
   await expect.poll(() => second.cards(), A_WHILE).toEqual(cards);
 });
 
-test.describe('on GitHub Pages, where a browser may keep every file for ten minutes', () => {
+test.describe('when a browser may keep every file for ten minutes, as on GitHub Pages', () => {
   test.use({ caching: 'max-age=600' });
 
-  test('a new version waits for a touch on the start page, and the game goes on with it', async ({ anna, files, nextVersion }) => {
+  test('should wait with a new version for a touch on the start page, and go on with the game in it', async ({
+    anna,
+    files,
+    nextVersion,
+  }) => {
     await arrived(anna.page);
     await anna.page.evaluate(() => caches.open('another app at the same address'));
     const table: TablePage = await anna.start.playAlone();
@@ -178,7 +177,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     expect(await anna.page.evaluate(() => caches.has('another app at the same address'))).toBe(true);
   });
 
-  test('a new version that nobody wanted is there with the next start', async ({ anna, files, nextVersion }) => {
+  test('should take a new version that nobody wanted with the next start', async ({ anna, files, nextVersion }) => {
     await arrived(anna.page);
     files.folder = nextVersion;
     await comeIntoView(anna.page);
@@ -192,7 +191,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     await expect(update(nextStart)).toBeHidden();
   });
 
-  test('an app that no longer starts gets the next version', async ({ page, files, nextVersion }) => {
+  test('should bring the next version to an app that no longer starts', async ({ page, files, nextVersion }) => {
     await page.goto('./');
     await arrived(page);
     // The lock is the first thing it asks for, and now that breaks it.
@@ -209,10 +208,7 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     }).toPass(A_WHILE);
   });
 
-  test('a phone with the first version gets this one by itself, and nothing it has left there is in the way of a new game', async ({
-    page,
-    files,
-  }) => {
+  test('should replace the first version by itself, and begin a new game whatever that one has left', async ({ page, files }) => {
     test.skip(!existsSync(FIRST_VERSION), 'The files of the first version are not here.');
     files.folder = FIRST_VERSION;
     await page.goto('./');

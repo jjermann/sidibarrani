@@ -8,17 +8,7 @@ export interface Choice {
 /** A row with one of several values. It goes on showing what is in force until the server agrees: it may refuse. */
 @Component({
   selector: 'app-choice',
-  template: `
-    <label class="option option--onwards">
-      <span>{{ label() }}</span>
-      <span class="option__value" aria-hidden="true">{{ inWords() }}</span>
-      <select (change)="choose($event)">
-        @for (choice of choices(); track choice.value) {
-          <option [value]="choice.value" [selected]="choice.value === chosen()">{{ choice.label }}</option>
-        }
-      </select>
-    </label>
-  `,
+  templateUrl: './choice.component.html',
 })
 export class ChoiceComponent {
   public readonly label: InputSignal<string> = input.required<string>();

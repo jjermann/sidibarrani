@@ -150,6 +150,64 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
+    public void Cards_OnceEverybodyIsReady_ShouldBeThoseOfTheDealer()
+    {
+        // Arrange
+        KnownDealer dealer = new() { Cards = SomeDeal(seed: 7), First = Carla };
+        RoomHost host = HostOf(Table().Ready(Me), dealer);
+
+        // Act
+        host.ExecuteFor(Friend, room => room.Ready(Friend));
+
+        // Assert
+        Round round = host.Room.Game!.Round;
+        (round.Deal, round.Opener).ShouldBe((dealer.Cards, Carla));
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenItIsAsked_ShouldGiveTheAnswerOfItsPlayer()
+    {
+        // Arrange: Anna and Beat have passed, and Carla is an AI that bids
+        KnownDealer dealer = new() { Plays = (_, _) => Bid(90) };
+        RoomHost host = HostOf(Running().After(Answer.Pass, Answer.Pass), dealer);
+
+        // Act
+        await Pass(Options.AiPause);
+
+        // Assert
+        await Until(() => host.Room.Game!.Round.Steps.Length > 2, "Carla has answered");
+        host.Room.Game!.Round.Steps[2].ShouldBe(new Step(Carla, Bid(90)));
+    }
+
+    [TestMethod]
+    public async Task Ai_WhenTheTableGoesOnWithoutIt_ShouldStopThinking()
+    {
+        // Arrange: Carla, an AI, thinks for as long as somebody needs her answer
+        int begun = 0;
+        int stopped = 0;
+        KnownDealer dealer = new()
+        {
+            Plays = (_, ct) =>
+            {
+                Interlocked.Increment(ref begun);
+                ct.WaitHandle.WaitOne();
+                Interlocked.Increment(ref stopped);
+
+                throw new OperationCanceledException(ct);
+            },
+        };
+        using RoomHost host = HostOf(Running().After(Answer.Pass, Answer.Pass), dealer);
+        await Until(() => begun == 1, "Carla thinks");
+
+        // Act
+        host.ExecuteFor(Me, room => room.ChangePace(Me, new Pace { Speed = Speed.Fast }));
+
+        // Assert
+        await Until(() => stopped == 1, "nobody needs the first answer any more");
+        Log.Collector.GetSnapshot().ShouldBeEmpty("that is no mistake");
+    }
+
+    [TestMethod]
     public async Task Ai_WhenItIsAsked_ShouldHaveAThreadOfItsOwnToWaitOn()
     {
         // Arrange: a trace follows all that begins here, onto whatever thread it goes
@@ -255,6 +313,7 @@ public sealed class RoomHostTests
                 EmptyRoomLife = default
             },
             Time,
+            new KnownDealer(),
             Log,
             (_, _) => { });
 
@@ -425,25 +484,6 @@ public sealed class RoomHostTests
     }
 
     [TestMethod]
-    public void Options_WithoutOneOfTheTimes_ShouldNotBeComplete()
-    {
-        Options.IsComplete.ShouldBeTrue();
-        With(patience: 0, awayAfter: 1, life: 1).IsComplete.ShouldBeFalse();
-        With(patience: 1, awayAfter: 0, life: 1).IsComplete.ShouldBeFalse();
-        With(patience: 1, awayAfter: 1, life: 0).IsComplete.ShouldBeFalse();
-
-        static RoomOptions With(int patience, int awayAfter, int life) => new()
-        {
-            AiPause = default,
-            TrickPause = default,
-            SidiPause = default,
-            Patience = TimeSpan.FromSeconds(patience),
-            AwayAfter = TimeSpan.FromSeconds(awayAfter),
-            EmptyRoomLife = TimeSpan.FromSeconds(life),
-        };
-    }
-
-    [TestMethod]
     public async Task Person_WhoDoesNotAnswer_ShouldCountAsAwayUntilTheyDoSomething()
     {
         // Arrange: Anna is asked, and her phone still looks connected
@@ -577,9 +617,9 @@ public sealed class RoomHostTests
     }
 
     // The room is as it is from the first command on: only a change starts the clock.
-    private RoomHost HostOf(Room room)
+    private RoomHost HostOf(Room room, KnownDealer? dealer = null)
     {
-        RoomHost host = new(Table(), Options, Time, Log, (_, _) => { });
+        RoomHost host = new(Table(), Options, Time, dealer ?? new KnownDealer(), Log, (_, _) => { });
         host.ExecuteFor(Me, _ => room);
 
         return host;

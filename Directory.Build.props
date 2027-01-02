@@ -8,5 +8,7 @@
     <!-- IDE0005 (unnecessary usings) only runs in the build when XML documentation is generated; CS1591 is noise then. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- A package with a known hole is a warning. Only what ships, Server and Offline with all they use, does not build with a serious one. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 </Project>

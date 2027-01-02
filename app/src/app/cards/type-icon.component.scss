@@ -1,0 +1,38 @@
+:host {
+  display: inline-flex;
+}
+
+svg {
+  width: 1.15em;
+  height: 1.15em;
+  overflow: visible;
+}
+
+.ink {
+  fill: var(--ink);
+}
+
+.red {
+  fill: var(--red);
+}
+
+// What is bright would be lost on paper without an edge.
+.yellow,
+.green,
+.white {
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.yellow {
+  fill: #fbd72b;
+}
+
+.green {
+  fill: #1a7036;
+}
+
+.white {
+  fill: #fff;
+}

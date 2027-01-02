@@ -1,0 +1,13 @@
+<button #row type="button" class="option option--onwards" (click)="open()">{{ title() }}</button>
+<section
+  #page
+  class="page"
+  popover
+  role="dialog"
+  [attr.aria-label]="title()"
+  (toggle)="follow($event, row)"
+  (focusout)="stay($event, page)"
+>
+  <app-page-head [title]="title()" (back)="page.hidePopover()" />
+  <ng-content />
+</section>

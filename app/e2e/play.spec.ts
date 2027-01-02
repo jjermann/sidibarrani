@@ -1,4 +1,6 @@
 import { Locator } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fill } from '../src/app/texts/fill';
 import { CARD_NAMES, TEXTS } from '../src/app/texts/texts';
 import { expect, Person, test } from './fixtures';
@@ -6,8 +8,11 @@ import { SetupPage } from './pages/setup.page';
 import { TablePage } from './pages/table.page';
 
 const DOUBLED: RegExp = new RegExp(`${TEXTS.calls.doubled.Sidi}|${TEXTS.calls.doubled.SidiAndBarrani}`);
-/** The half for playing alone starts its tables anew with every page, which takes a busy computer a while. */
+/** The offline half starts its tables anew with every page, which takes a busy computer a while. */
 const A_WHILE: { timeout: number } = { timeout: 60_000 };
+/** A finished site has both halves. This working copy only has the offline one once `./check.sh offline` has built it. */
+const HAS_OFFLINE: boolean = process.env['E2E_BASE_URL'] !== undefined || existsSync(join(__dirname, '../../artifacts/offline'));
+const NO_OFFLINE: string = 'The offline half is not built here: ./check.sh offline';
 /** What stands over a result. One round can win the whole game, for example a doubled General. */
 const RESULT: RegExp = new RegExp(
   [TEXTS.result.roundWon, TEXTS.result.roundLost, TEXTS.result.nobodyBid, TEXTS.result.won, TEXTS.result.lost].join('|'),
@@ -33,7 +38,7 @@ async function playWithAis({ name, start }: Person): Promise<TablePage> {
   return setup.start();
 }
 
-test('one person plays a round against three AIs', async ({ anna }) => {
+test('should lead through a round to its result when one person plays with three AIs', async ({ anna }) => {
   const table: TablePage = await playWithAis(anna);
 
   await table.playRound();
@@ -42,7 +47,7 @@ test('one person plays a round against three AIs', async ({ anna }) => {
   await expect(table.clearTrick).toBeHidden();
 });
 
-test('one person plays with Swiss cards, in their words, and changes the deck in the middle of the round', async ({ anna }) => {
+test('should name the suits as the chosen deck does, also when it changes in the middle of a round', async ({ anna }) => {
   const namedBy = (names: Record<string, string>): RegExp => new RegExp(Object.values(names).join('|'));
   await anna.start.chooseDeck('Deutschschweizer Karten');
   const table: TablePage = await playWithAis(anna);
@@ -59,11 +64,10 @@ test('one person plays with Swiss cards, in their words, and changes the deck in
   await expect(table.result).toBeVisible();
 });
 
-test('a whole game can be played again, also with somebody who has waited for its end, and its rules are still there the next time', async ({
+test('should begin again with everybody, also whoever has waited, when a game is over, and keep its rules for the next time', async ({
   anna,
   beat,
 }) => {
-  test.slow();
   await anna.start.chooseShortGame();
   const setup: SetupPage = await anna.start.openTable(anna.name);
   await setup.begin();
@@ -82,8 +86,7 @@ test('a whole game can be played again, also with somebody who has waited for it
   await expect(anna.page.getByText(fill(TEXTS.start.choice.Beginner, { rules: TEXTS.start.rules.Custom }))).toBeVisible();
 });
 
-test('a Sidi is seen by everybody and stays until the round is written down', async ({ anna, beat }) => {
-  test.slow();
+test('should show a Sidi to everybody until the round is written down', async ({ anna, beat }) => {
   const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
 
   await Promise.all([annas.playUntil(annas.doubled, 'bid'), beats.playUntil(beats.doubled, 'sidi')]);
@@ -95,7 +98,7 @@ test('a Sidi is seen by everybody and stays until the round is written down', as
   await expect(beats.doubled).toBeVisible();
 });
 
-test('the table counts along for everybody once one of them wants that', async ({ anna, beat }) => {
+test('should count along for everybody when one of them wants that', async ({ anna, beat }) => {
   const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
   await expect(beats.count).toBeHidden();
 
@@ -106,7 +109,7 @@ test('the table counts along for everybody once one of them wants that', async (
   await expect(beats.count).toBeVisible();
 });
 
-test('whoever leaves lands on the start page, and the others see that an AI goes on', async ({ anna, beat }) => {
+test('should lead to the start page when somebody leaves, and tell the others that an AI goes on', async ({ anna, beat }) => {
   const [annas, beats]: [TablePage, TablePage] = await meet(anna, beat);
 
   await beats.leave();
@@ -116,8 +119,9 @@ test('whoever leaves lands on the start page, and the others see that an AI goes
   await expect(annas.announced(fill(TEXTS.table.goes, { name: beat.name }))).toBeVisible();
 });
 
-test('the game alone and the one with friends are one tap apart, and both go on where they were', async ({ anna }) => {
-  test.slow();
+test('should go on where each game was when somebody changes between playing alone and with friends', async ({ anna }) => {
+  test.skip(!HAS_OFFLINE, NO_OFFLINE);
+
   const swiss: RegExp = new RegExp(Object.values(CARD_NAMES.Swiss.types).join('|'));
   await anna.start.chooseDeck('Deutschschweizer Karten');
   const alone: TablePage = await anna.start.playAlone();
@@ -149,8 +153,9 @@ test('the game alone and the one with friends are one tap apart, and both go on 
   expect([...cards, ...cardsAmongFriends].filter((card: string) => !swiss.test(card))).toEqual([]);
 });
 
-test('a code leads to the table of the others, also from the half for playing alone', async ({ anna, beat }) => {
-  test.slow();
+test('should lead to the table of the others when somebody types its code, also in the offline half', async ({ anna, beat }) => {
+  test.skip(!HAS_OFFLINE, NO_OFFLINE);
+
   const setup: SetupPage = await anna.start.openTable(anna.name);
   await beat.page.goto('./app/');
   // Whoever leaves earlier breaks off what is still coming, and WebKit notes every file of that as an error.
@@ -161,7 +166,7 @@ test('a code leads to the table of the others, also from the half for playing al
   await expect(setup.seatOf(beat.name)).toBeVisible();
 });
 
-test('a table is on the start page of the others once somebody wants that', async ({ anna, beat }, { project }) => {
+test('should list a table on the start page of the others when somebody wants that', async ({ anna, beat }, { project }) => {
   // The other devices play on the same server at the same time.
   const name: string = `Anna ${project.name}`;
   const setup: SetupPage = await anna.start.openTable(name);
@@ -174,7 +179,7 @@ test('a table is on the start page of the others once somebody wants that', asyn
   await expect(setup.seatOf(beat.name)).toBeVisible();
 });
 
-test('the settings begin with their title, however far down somebody was on the start page', async ({ anna }) => {
+test('should show the title of the settings when somebody was far down on the start page', async ({ anna }) => {
   // A phone on its side: one has to scroll to reach them.
   await anna.page.setViewportSize({ width: 640, height: 320 });
 
@@ -183,7 +188,7 @@ test('the settings begin with their title, however far down somebody was on the 
   await expect(anna.page.getByRole('heading', { name: TEXTS.settings.title })).toBeInViewport();
 });
 
-test('the secret that keeps a seat never travels without HTTPS and is hidden from every script', async ({ anna, baseURL }) => {
+test('should hide the secret that keeps a seat from every script and every way without HTTPS', async ({ anna, baseURL }) => {
   await anna.start.openTable(anna.name);
 
   const [cookie] = await anna.page.context().cookies();
@@ -191,7 +196,7 @@ test('the secret that keeps a seat never travels without HTTPS and is hidden fro
   expect(cookie).toMatchObject({ secure: baseURL?.startsWith('https:'), httpOnly: true, sameSite: 'Lax' });
 });
 
-test('the last trick can be looked at while the next one is played', async ({ anna }) => {
+test('should show the last trick while the next one is played', async ({ anna }) => {
   const table: TablePage = await playWithAis(anna);
   await table.playUntil(table.lastTrick, 'bid');
 

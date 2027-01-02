@@ -1,0 +1,7 @@
+<div class="contract">
+  <span class="by">{{ by() }}</span>
+  <app-bid-chip class="bid" [bid]="contract().bid" [isMade]="count()?.isMade ?? null" />
+  @if (doubled(); as text) {
+    <span class="stamp">{{ text }}</span>
+  }
+</div>

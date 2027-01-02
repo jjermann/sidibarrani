@@ -4,8 +4,8 @@ What stands at https://jjermann.github.io/sidibarrani/: what the game is, how it
 game itself. Plain files for GitHub Pages, nothing is fetched from elsewhere.
 
 ```
-docker build --target alone --output artifacts/alone .
-node site/build.mjs artifacts/alone <output folder, new or empty>
+docker build --target offline --output artifacts/offline .
+node site/build.mjs artifacts/offline <output folder, new or empty>
 ```
 
 The output folder is what gets published. An app with other card pictures than those in `decks/` is refused: older builds carry some that must
@@ -14,7 +14,7 @@ not be passed on. To try it, serve the folder with any file server; over `http:/
 ## How installing works
 
 - **One manifest.** The page links to the one of the app. Name, start address and id are therefore those of `app/`, wherever somebody
-  installs from. Its scope is the folder above, where a server has the half for friends; here that takes in this page.
+  installs from. Its scope is the folder above, where a server has the online half; here that takes in this page.
 - **Chrome, Edge and relatives** say with `beforeinstallprompt` that they could install. Then the gold button opens their own question, and
   the steps by hand are folded away under "Klappt es nicht?". On a computer installing moves this page into the window of the app, and
   `page.js` leads on to `app/`.
@@ -28,9 +28,9 @@ not be passed on. To try it, serve the folder with any file server; over `http:/
 
 ## How an update arrives
 
-The next version goes to the same address, all of its files at once. Whoever has the app gets it without doing anything, see "Alone on the device" in
+The next version goes to the same address, all of its files at once. Whoever has the app gets it without doing anything, see "The offline half" in
 [docs/architecture.md](../docs/architecture.md); what must stay the same for that is there too. So nothing goes out but
-the files that CI has built and played for that commit (`./check.sh --alone`): what is on a phone cannot be taken back.
+the files that CI has built and played for that commit (`./check.sh offline`): what is on a phone cannot be taken back.
 
 ## Origin
 
@@ -39,7 +39,7 @@ the files that CI has built and played for that commit (`./check.sh --alone`): w
 | `pictures/` cards and back | `decks/french-jass`, scaled down by `take-pictures.mjs`, which also makes the next two |
 | `pictures/app-*.webp` | The app with that deck, 390 x 844. The round is laid out so that it shows the hand, the bids and the trick of the page |
 | `pictures/preview.jpg` | The first screen of this page at 1200 x 630; without its buttons; the text stays within the middle square, which some apps cut out |
-| `pictures/address.svg` | The address as a QR code, drawn by `app/src/app/room/qr-code.ts` |
+| `pictures/address.svg` | The address as a QR code, drawn by `app/src/app/invite/qr-code.ts` |
 | `lettering.woff2` | [Roboto Serif](https://github.com/googlefonts/RobotoSerif), condensed and bold, cut down to the letters needed; SIL Open Font License 1.1, named in the file |
 
 The address itself stands in `index.html` (for the link preview), in `404.html` and in the QR code. Everything else is relative.

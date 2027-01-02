@@ -1,0 +1,8 @@
+<span class="part" role="img" [attr.aria-label]="inWords()">
+  <span class="name">{{ texts.result.lines.CardPoints }} </span><strong>{{ points() }}</strong>
+</span>
+@if (count().trumpsLeft !== null) {
+  <span class="part">
+    <span class="name">{{ texts.table.trumpsLeft }} </span><strong>{{ count().trumpsLeft }}</strong>
+  </span>
+}

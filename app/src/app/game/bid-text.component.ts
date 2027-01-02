@@ -15,22 +15,8 @@ interface Parts {
 @Component({
   selector: 'app-bid-text',
   imports: [BidChipComponent],
-  template: `
-    {{ parts().before }}
-    @if (parts().bid; as drawn) {
-      <app-bid-chip [bid]="drawn" />
-    }
-    {{ parts().after }}
-  `,
-  styles: `
-    :host {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 0 0.35em;
-      align-items: center;
-      justify-content: center;
-    }
-  `,
+  templateUrl: './bid-text.component.html',
+  styleUrl: './bid-text.component.scss',
 })
 export class BidTextComponent {
   public readonly text: InputSignal<string> = input.required<string>();

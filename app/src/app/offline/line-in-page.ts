@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, DestroyRef, inject, Signal, signal, WritableSignal, Service } from '@angular/core';
 import { Line, News, Stream } from '../api/line';
 import { Obstacle, OtherHalf, wayTo } from '../api/other-half';
 import { Deck } from '../api/types';
@@ -22,7 +22,7 @@ const FAILED: string = '500{}';
  * The tables inside the page: the same rules, rooms and AIs as on a server, in a worker, so that an AI that thinks does not freeze what one
  * sees. The app does not notice the difference. The running game is kept in the browser, because a phone closes pages it needs no more.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class LineInPage extends Line {
   private readonly files: KeptFiles = inject(KeptFiles);
   private readonly notices: Notices = inject(Notices);

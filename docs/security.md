@@ -27,7 +27,7 @@ Nothing goes to others: no statistics, no fonts or scripts from elsewhere.
 
 ## What each layer enforces
 
-**Caddy** (`deploy/`) is the only thing that can be reached from outside, on the ports 80 and 443. It speaks HTTPS, renews the certificate by itself
+**Caddy** (`deploy/compose.yaml`) is the only thing that can be reached from outside, on the ports 80 and 443. It speaks HTTPS, renews the certificate by itself
 and leads everybody from HTTP to HTTPS. It tells our server how a request came in, and ignores what a visitor claims about that.
 
 **The server** decides everything; the app only draws. What somebody may do and see is decided in `src/SidiBarrani.Rooms` and
@@ -41,23 +41,23 @@ and leads everybody from HTTP to HTTPS. It tells our server how a request came i
 - **How much there can be:** 200 tables (`RoomRegistry`), and for all AIs together half of the processors, or the only one there is (`Workers`).
 - **What a page may do** (`AppFiles`): load only what comes from our server, so a script that somebody has smuggled in does not run; not appear inside
   another page; not tell other sites the address of a table. For a year a browser then only comes by HTTPS. Below `/app/`, and only there, a page
-  may also run WebAssembly (`'wasm-unsafe-eval'`), because the half for playing alone brings the C# along.
+  may also run WebAssembly (`'wasm-unsafe-eval'`), because the offline half brings the C# along.
 
 **The app** shows names as text, never as part of the page, and knows no secret.
 
 **The containers.** Our server runs as a user without rights, and its image holds no secret. Caddy runs in the official image as it comes, as
 root inside its own container.
 
-**The half for playing alone** asks a server only whether there is one, and nothing of a game leaves the device. Nobody else's words ever get
+**The offline half** asks a server only whether there is one, and nothing of a game leaves the device. Nobody else's words ever get
 there, so there is nobody who could smuggle something in: that counts where its files come from GitHub Pages, which sends no page policy along.
 Whoever may publish them decides what runs on every device that has the app: that is one more reason for the two factors below.
 
 **What runs there** has exact versions. Dependabot proposes newer ones every week and security fixes for packages at once; for .NET and Caddy
-themselves there are only the weekly ones. With a .NET package that has a known vulnerability nothing even builds. The image is made by GitHub, on
+themselves there are only the weekly ones. What ships does not build with a .NET package that has a serious known hole. The image is made by GitHub, on
 a tag or by hand.
 
 Tests hold this: `ServerTests` the headers of both halves and broken requests, `RoomRegistryTests` and `WorkersTests` the limits, `ScreenTests`
-and `GameTests` what each seat sees. Every end-to-end flow with the server runs through Caddy as in operation, and fails on whatever the browser
+and `GameTests` what each seat sees. On GitHub every end-to-end flow with the server runs through Caddy as in operation, and everywhere it fails on whatever the browser
 refuses to a page.
 
 ## Risks we take
@@ -77,7 +77,7 @@ refuses to a page.
    at the old one.
 2. **GitHub:** two factors for the account, because what it publishes runs on the server; Dependabot alerts and security updates switched on.
 3. **The server:** login with a key only, security updates of the system by themselves, no open ports but 22, 80 and 443.
-4. **The commit** that is published has passed `./check.sh --e2e`.
+4. **The commit** that is published has passed `./check.sh e2e`.
 5. **After the first start:** the browser shows no warning, `http://` leads to `https://`, and a round on a phone, without the WLAN at home, works.
 
 Then once a month: merge what Dependabot proposes, publish an image, update ([deploy/README.md](../deploy/README.md)). The skill `/security-audit` compares the app with

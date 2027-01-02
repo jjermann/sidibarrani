@@ -6,7 +6,7 @@
       "applicationUrl": "http://localhost:5080",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "Alone": "../../artifacts/alone",
+        "Offline": "../../artifacts/offline",
         "Rooms__KeptRounds": "../../artifacts/rounds",
         "Rooms__ListsNewRooms": "true"
       }

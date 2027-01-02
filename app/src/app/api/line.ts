@@ -1,4 +1,4 @@
-import { Injectable, Signal, signal } from '@angular/core';
+import { Signal, signal, Service } from '@angular/core';
 import { OtherHalf, wayTo } from './other-half';
 
 /** An open stream, as far as the app uses it: what a browser calls an `EventSource`. */
@@ -11,10 +11,10 @@ export interface News {
 }
 
 /**
- * How a half of the app reaches its tables: here over the network, for friends. The half for playing alone has them inside the page
+ * How a half of the app reaches its tables: here over the network, for friends. The offline half has them inside the page
  * (`offline/`).
  */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Line {
   /** Whether its tables are for friends. Otherwise they are for one person alone, and those for friends are in the other half. */
   public readonly isShared: boolean = true;

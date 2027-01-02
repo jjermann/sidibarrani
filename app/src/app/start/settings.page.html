@@ -1,0 +1,12 @@
+<main class="page">
+  <app-page-head [title]="texts.settings.title" [backTo]="texts.common.toStart" (back)="goHome()" />
+  <section class="box">
+    <h2 class="box__title">{{ texts.settings.forMe }}</h2>
+    @if (isShared) {
+      <app-name-field />
+    }
+    <app-own-settings (lookAtDecks)="decks.show()" />
+  </section>
+  <app-new-game-settings />
+</main>
+<app-deck-sheet #decks />

@@ -27,7 +27,7 @@ namespace SidiBarrani.Tests;
 public sealed class ServerTests
 {
     private static readonly WebApplicationFactory<Program> Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
-        .UseSetting("Alone", "a folder that nobody has built yet")
+        .UseSetting("Offline", "a folder that nobody has built yet")
         .UseSetting("Rooms:AiPause", "00:00:00")
         .UseSetting("Rooms:TrickPause", "00:00:00")
         .UseSetting("Rooms:SidiPause", "00:00:00.010"));
@@ -44,30 +44,30 @@ public sealed class ServerTests
         Levels: [AiLevel.Strong, AiLevel.Strong, AiLevel.Strong, AiLevel.Strong],
         Pace: null);
 
-    private static readonly DirectoryInfo FriendsFiles = Directory.CreateTempSubdirectory("sidibarrani");
-    private static readonly DirectoryInfo AloneFiles = Directory.CreateTempSubdirectory("sidibarrani");
+    private static readonly DirectoryInfo OnlineFiles = Directory.CreateTempSubdirectory("sidibarrani");
+    private static readonly DirectoryInfo OfflineFiles = Directory.CreateTempSubdirectory("sidibarrani");
 
     /// <summary>The same server with a tiny app to hand out, in its two halves.</summary>
     private static readonly WebApplicationFactory<Program> WithApp = Factory.WithWebHostBuilder(host => host
-        .UseSetting("webroot", FriendsFiles.FullName)
-        .UseSetting("Alone", AloneFiles.FullName));
+        .UseSetting("webroot", OnlineFiles.FullName)
+        .UseSetting("Offline", OfflineFiles.FullName));
 
     [ClassInitialize]
     public static void BuildApp(TestContext _)
     {
-        File.WriteAllText(Path.Combine(FriendsFiles.FullName, "index.html"), "with friends");
-        File.WriteAllText(Path.Combine(FriendsFiles.FullName, "main-K5JF3DDC.js"), new string('x', 5000));
-        File.WriteAllText(Path.Combine(AloneFiles.FullName, "index.html"), "alone");
-        File.WriteAllText(Path.Combine(AloneFiles.FullName, "main-7QXWB2MA.js"), new string('y', 5000));
-        File.WriteAllText(Path.Combine(AloneFiles.FullName, "sw.js"), new string('z', 5000));
+        File.WriteAllText(Path.Combine(OnlineFiles.FullName, "index.html"), "online");
+        File.WriteAllText(Path.Combine(OnlineFiles.FullName, "main-K5JF3DDC.js"), new string('x', 5000));
+        File.WriteAllText(Path.Combine(OfflineFiles.FullName, "index.html"), "offline");
+        File.WriteAllText(Path.Combine(OfflineFiles.FullName, "main-7QXWB2MA.js"), new string('y', 5000));
+        File.WriteAllText(Path.Combine(OfflineFiles.FullName, "sw.js"), new string('z', 5000));
     }
 
     [ClassCleanup]
     public static void DeleteApp()
     {
         WithApp.Dispose();
-        FriendsFiles.Delete(recursive: true);
-        AloneFiles.Delete(recursive: true);
+        OnlineFiles.Delete(recursive: true);
+        OfflineFiles.Delete(recursive: true);
     }
 
     [TestMethod]
@@ -308,12 +308,12 @@ public sealed class ServerTests
     }
 
     [TestMethod]
-    [DataRow("/", "with friends")]
-    [DataRow("/tisch/ABC234", "with friends")]
-    [DataRow("/apple", "with friends")]
-    [DataRow("/app/tisch/ABC234", "with friends")]
-    [DataRow("/app/", "alone")]
-    [DataRow("/app", "alone")]
+    [DataRow("/", "online")]
+    [DataRow("/tisch/ABC234", "online")]
+    [DataRow("/apple", "online")]
+    [DataRow("/app/tisch/ABC234", "online")]
+    [DataRow("/app/", "offline")]
+    [DataRow("/app", "offline")]
     public async Task App_ShouldLeadToTheHalfOfTheAddress(string path, string expected)
     {
         // Arrange
@@ -328,16 +328,16 @@ public sealed class ServerTests
     }
 
     [TestMethod]
-    public async Task HalfForAlone_BeforeSomebodyHasBuiltIt_ShouldSayHow()
+    public async Task OfflineHalf_BeforeSomebodyHasBuiltIt_ShouldSayHow()
     {
-        // Arrange: as in development, where only the half for friends is built by itself
+        // Arrange: as in development, where only the online half is built by itself
         using HttpClient client = Factory.CreateClient();
 
         // Act
         string answer = await client.GetStringAsync(new Uri("/app/", UriKind.Relative));
 
         // Assert
-        answer.ShouldContain("docker build --target alone --output artifacts/alone .");
+        answer.ShouldContain("docker build --target offline --output artifacts/offline .");
     }
 
     [TestMethod]

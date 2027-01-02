@@ -18,13 +18,13 @@ public static class AppFiles
     private const string PagePolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; "
         + "form-action 'self'; frame-ancestors 'none'";
 
-    // The half for playing alone brings its C# along, and a browser only compiles that where it is allowed.
-    private const string PolicyForAlone = PagePolicy + "; script-src 'self' 'wasm-unsafe-eval'";
+    // The offline half brings its C# along, and a browser only compiles that where it is allowed.
+    private const string PolicyForOffline = PagePolicy + "; script-src 'self' 'wasm-unsafe-eval'";
 
     private static readonly StaticFileOptions Options = new() { OnPrepareResponse = served => Prepare(served, PagePolicy) };
 
-    // Only in development: there the half for playing alone is built by hand, because that takes some minutes.
-    private const string NotBuilt = "Not built yet: docker build --target alone --output artifacts/alone .";
+    // Only in development: there the offline half is built by hand, because that takes some minutes.
+    private const string NotBuilt = "Not built yet: docker build --target offline --output artifacts/offline .";
 
     // The pictures of a deck hardly ever change, and a white card on the table is worse than an old one for a day.
     private const string DeckCaching = "public, max-age=86400";
@@ -38,12 +38,12 @@ public static class AppFiles
             OnPrepareResponse = served => served.Context.Response.Headers.CacheControl = DeckCaching,
         });
 
-        /// <summary>The half for playing alone, with an address and a start page of its own.</summary>
-        public void UseHalfForAlone(string folder)
+        /// <summary>The offline half, with an address and a start page of its own.</summary>
+        public void UseOfflineHalf(string folder)
         {
             SharedOptions files = new() { FileProvider = new PhysicalFileProvider(folder), RequestPath = "/app" };
             app.UseDefaultFiles(new DefaultFilesOptions(files));
-            app.UseStaticFiles(new StaticFileOptions(files) { OnPrepareResponse = served => Prepare(served, PolicyForAlone) });
+            app.UseStaticFiles(new StaticFileOptions(files) { OnPrepareResponse = served => Prepare(served, PolicyForOffline) });
         }
 
         public void UseAppFiles()
@@ -54,7 +54,7 @@ public static class AppFiles
             app.UseStaticFiles(Options);
         }
 
-        /// <summary>Every other address belongs to the half for friends, except in the API: there it is a mistake.</summary>
+        /// <summary>Every other address belongs to the online half, except in the API: there it is a mistake.</summary>
         public void MapAppFallback()
         {
             app.MapFallback("/api/{**rest}", () => TypedResults.NotFound());

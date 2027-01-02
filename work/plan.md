@@ -22,8 +22,8 @@ app only if it does better with the stranger `apart3` and is no weaker in the `d
 2. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
-are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
-`openapi-typescript`, which gets no more updates.
+are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names;
+the layers of the image kept on GitHub, where it is built twice for each push, about three minutes each time.
 
 Not now: a program for the app stores. iPhone: a Mac, 99 USD a year, or reinstalling every 7 days. Android: registration with Google, and every
 update is a new file. And a program's pages come from another origin than the server, which breaks cookie, stream and links. The same files can
@@ -41,7 +41,7 @@ One process keeps all tables in memory, behind Caddy: how that runs is in `docs/
 1. **Tables that survive a restart: only if it costs next to nothing.** The maintainer accepts that a restart or an update ends the running
    games. The library needs a kept table for the device anyway; if a file per table is then a few lines more, they come along, otherwise not.
    Trial code: `artifacts/reviews/server.diff`.
-2. **Once for real:** publish an image, a server, a name. What to settle before is in `docs/security.md`.
+2. **Once for real:** first the image, for which one needs no server: `publish-image.yml` has never run. Then a server and a name. What to settle before is in `docs/security.md`.
 
 A login later brings the same seat on a second device and results over the years, no protection against cheating: everybody only gets their own
 cards anyway. It would plug in at `Person` alone; nothing has to be prepared.
@@ -70,6 +70,8 @@ of the others (nothing measurable).
 
 ## Open with the maintainer
 
+- **Security updates of development tools** could merge themselves once all checks are green. Not for now, decided on 2 January 2027: it ends the work
+  by hand, but then nobody looks any more. To be taken up again if that work becomes too much.
 - **On the first two phones,** Android and iPhone: how long does the first start take, and the next one? Is the game still there after a locked
   phone, and after a day? Does a touch answer at once while an AI thinks? Is everything still in reach with the large text that many older
   people set on Android? It makes the page as narrow as 280 px, and nobody has looked at that yet. On an iPhone: does a swipe back on a page that a

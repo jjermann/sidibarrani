@@ -14,48 +14,7 @@ type Piece = Readonly<Record<`--${string}`, string>>;
       <i [style]="piece"></i>
     }
   `,
-  styles: `
-    :host {
-      position: fixed;
-      z-index: 13;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-    }
-
-    i {
-      position: absolute;
-      top: 45%;
-      left: 50%;
-      width: var(--size);
-      height: calc(var(--size) * 1.6);
-      background: var(--colour);
-      animation: fly 2s var(--late) both;
-    }
-
-    @keyframes fly {
-      from {
-        scale: 0.3;
-        animation-timing-function: cubic-bezier(0.1, 0.85, 0.35, 1);
-      }
-
-      35% {
-        scale: 1;
-        translate: var(--x) var(--y);
-        animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-      }
-
-      75% {
-        opacity: 1;
-      }
-
-      to {
-        opacity: 0;
-        rotate: var(--turn);
-        translate: calc(var(--x) * 1.1) calc(var(--y) + 60dvh);
-      }
-    }
-  `,
+  styleUrl: './confetti.component.scss',
   host: { 'aria-hidden': 'true' },
 })
 export class ConfettiComponent {

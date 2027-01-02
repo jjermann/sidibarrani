@@ -10,22 +10,7 @@ import { TEXTS } from '../texts/texts';
 @Component({
   selector: 'app-hand',
   imports: [PlayingCardComponent],
-  template: `
-    <div class="hand">
-      @for (card of hand(); track card.card) {
-        <button
-          type="button"
-          class="handCard"
-          [class.handCard--blocked]="isMyTurn() && card.answer === null"
-          [class.handCard--lifted]="lifted() === card.card"
-          [disabled]="card.answer === null"
-          (click)="touch(card)"
-        >
-          <app-playing-card [code]="card.card" />
-        </button>
-      }
-    </div>
-  `,
+  templateUrl: './hand.component.html',
   styleUrl: './hand.component.scss',
   host: { 'role': 'group', '[attr.aria-label]': 'texts.table.hand' },
 })

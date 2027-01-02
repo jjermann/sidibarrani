@@ -1,4 +1,4 @@
-import { DestroyRef, inject, Injectable, WritableSignal } from '@angular/core';
+import { DestroyRef, inject, WritableSignal, Service } from '@angular/core';
 import { stored } from './stored';
 
 export type Sound = 'card' | 'clear' | 'turn' | 'call' | 'double' | 'roundWon' | 'roundLost' | 'gameWon' | 'gameLost';
@@ -76,7 +76,7 @@ const OVERTONE: { readonly times: number; readonly volume: number; readonly ring
 const ROOM: { readonly seconds: number; readonly volume: number } = { seconds: 0.45, volume: 0.35 };
 
 /** Short sounds, made in the browser: no files to load and none to license. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Sounds {
   private context: AudioContext | null = null;
   private table: AudioNode | null = null;

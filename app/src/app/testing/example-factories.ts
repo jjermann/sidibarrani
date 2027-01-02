@@ -10,7 +10,7 @@ import {
   Place,
   ResultScreen,
   RoomScreen,
-  RuleCatalog,
+  RuleCatalogScreen,
   RuleSet,
   SeatScreen,
   TableScreen,
@@ -199,7 +199,7 @@ export function createExampleSwissDeck(): Deck {
 }
 
 /** One setting of each kind: a number, a choice and a switch. */
-export function createExampleCatalog(): RuleCatalog {
+export function createExampleCatalog(): RuleCatalogScreen {
   return {
     house: createExampleRules(),
     published: createExampleRules({ counting: 'Points', multiplies: 'BidOnly' }),

@@ -15,57 +15,8 @@ import { RoomSetupComponent } from './room-setup.component';
 @Component({
   selector: 'app-room-page',
   imports: [GameTableComponent, NoticeComponent, PageHeadComponent, RoomSetupComponent],
-  template: `
-    @if (noWayIn(); as reason) {
-      <main class="page">
-        <app-page-head [title]="texts.common.appName" (back)="goHome()" />
-        <p>{{ reason }}</p>
-        <button type="button" class="primary" (click)="goHome()">{{ texts.common.toStart }}</button>
-      </main>
-    } @else if (room(); as current) {
-      @if (table(); as running) {
-        <app-game-table
-          [room]="current"
-          [table]="running"
-          (leave)="leave(current)"
-          (home)="goHome()"
-          (cleared)="held.release()"
-          (back)="stream.reopen()"
-          (toSetup)="isAtSetup.set(true)"
-        />
-      } @else {
-        <app-room-setup [room]="current" (leave)="leave(current)" (home)="goHome()" (back)="stream.reopen()" />
-      }
-    } @else if (stream.value() === null && !isCutOff()) {
-      <p class="soon soft" role="status">{{ texts.common.soon }}</p>
-    }
-    @if (isCutOff()) {
-      <app-notice class="cutOff" role="alert" [text]="texts.table.reconnecting" />
-    }
-  `,
-  styles: `
-    // Only if it takes a while: on a phone the tables in the page need some seconds to start, a server answers at once.
-    .soon {
-      display: grid;
-      place-content: center;
-      min-height: 100dvh;
-      animation: appear 0.2s 0.3s backwards;
-    }
-
-    // At the bottom, where the next step would be: it waits too, and no touch goes through to it. Most interruptions are over before
-    // anybody has to know of them.
-    .cutOff {
-      inset-block: auto calc(12px + env(safe-area-inset-bottom));
-      pointer-events: auto;
-      animation: appear 0.2s 0.4s backwards;
-    }
-
-    @keyframes appear {
-      from {
-        opacity: 0;
-      }
-    }
-  `,
+  templateUrl: './room.page.html',
+  styleUrl: './room.page.scss',
 })
 export class RoomPage {
   private readonly router: Router = inject(Router);

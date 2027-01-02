@@ -5,7 +5,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 ## The parts
 
 ```
-   the half for playing alone          the half for friends
+   the offline half                    the online half
    app (Angular), on the device        app (Angular), fresh from the server
       │ commands    ▲ views               │ commands    ▲ views
       ▼             │                     ▼             │
@@ -23,7 +23,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | --- | --- | --- |
 | `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
 | `Players` (C# library) | how an AI answers a question, knowing only the view of its seat and which of the others are strangers; its networks, settings and levels | rooms, network, other players' cards |
-| `Rooms` (C# library) | rooms with their seats, people and whether they are there, the commands and the screens, everything that takes time, and how a table is kept while its page is closed | any rule of the game; how somebody reaches it, so it runs on a server and inside a page |
+| `Rooms` (C# library) | rooms with their seats, people and whether they are there, the commands and the screens, everything that takes time, and how a table is kept while its page is closed | any rule of the game; the network, so it runs on a server and inside a page. What answers the page instead of a server, `PageServer`, lies here too, because the tests cannot load `Offline` |
 | `Server` (ASP.NET Core) | addresses, the cookie that says who somebody is, the files of both halves, limits for requests and pages | what a command does, any rule of the game |
 | `Offline` (C# inside the page) | the bridge between the page and `Rooms` | everything else |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
@@ -33,7 +33,7 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 
 ## Two halves at one address
 
-| | The half for playing alone | The half for friends |
+| | The offline half | The online half |
 | --- | --- | --- |
 | Address | `/app/`, its own addresses behind a `#` | everything else |
 | Comes from | the device, after the first visit: about 10 MB to load, most of it C# | the server, always the newest: about 100 KB to load |
@@ -47,7 +47,7 @@ ends the address (`?play`, or `?code` to type one) and happens there at once. Th
 loading anew begins again.
 
 **Nobody leaves for the other half before somebody has answered there** (`wayTo`): the files on the device, or whoever is at the address. Otherwise
-one stays and reads why not. That is also how the half for playing alone finds out whether its host has a server of ours: on GitHub Pages there is
+one stays and reads why not. That is also how the offline half finds out whether its host has a server of ours: on GitHub Pages there is
 none, and everything with friends is grey.
 
 **Each half looks after its own table.** It asks what has become of it, and forgets it once it is gone. Of the other one it knows only the code,
@@ -86,7 +86,7 @@ screen; nothing has to be caught up.
 
 **With friends** in the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the
 state. The browser keeps nothing of the game, only what leads back to it: the secret cookie that gets its person the seat, and the code of the
-table. **Alone** it is the other way round, see "Alone on the device".
+table. **Alone** it is the other way round, see "The offline half".
 
 | What follows from that | |
 | --- | --- |
@@ -226,9 +226,9 @@ agree again.
   last person the game is over, or whoever waits for the next one would wait for ever. From the result of a game one only goes for good, and the
   button says so: the others would wait for somebody who has gone home.
 
-## Alone on the device
+## The offline half
 
-In the half for playing alone `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule, level and deck.
+In the offline half `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule, level and deck.
 `PageServer` takes the same requests as `RoomEndpoints`, with the same list of commands, and a test checks that it answers the same;
 `LineInPage` stands where the network was. What a page has to take care of and a server does not:
 
@@ -247,10 +247,10 @@ In the half for playing alone `Rooms` runs in a worker of the page, and one pers
 
 | | What runs |
 | --- | --- |
-| Development | `dotnet run --project src/SidiBarrani.AppHost`: server and the half for friends with live reload, one overview page; the half for playing alone as it was built last into `artifacts/alone` |
+| Development | `dotnet run --project src/SidiBarrani.AppHost`: server and the online half with live reload, one overview page; the offline half as it was built last into `artifacts/offline` |
 | Like in operation, locally and in CI | the two containers of `deploy/`: our image with the server and both halves, and Caddy for HTTPS in front of it; the end-to-end tests play against them |
 | Operation | the same two on a small Linux server: `deploy/README.md` |
-| The half for playing alone by itself | a folder of files on any host with HTTPS, at the moment GitHub Pages: `docker build --target alone --output artifacts/alone .` |
+| The offline half by itself | a folder of files on any host with HTTPS, at the moment GitHub Pages: `docker build --target offline --output artifacts/offline .` |
 
 ## Tests
 
@@ -261,7 +261,7 @@ Each question is answered at the lowest level that can answer it.
 | Rules, players (`tests/`) | Is every rule kept, does every example of `rules.md` come out right, does no view tell too much? | plain calls |
 | Room and server (`tests/`) | What does each seat see, what happens by itself and when? Does the page answer like the server, does a kept table come back the same? | a clock that only moves when told to |
 | App (`*.spec.ts`) | Does a touch send the right number, does the screen say the right words, is a card within reach of a finger on a small phone? | a real browser, `testing/example-factories.ts` instead of a server |
-| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the half for playing alone by itself (`./check.sh --alone`) a file server that goes away or brings the next version, also after the first one that was published |
+| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation (`./check.sh e2e`), or this working copy (`npm run e2e`); computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the offline half by itself (`./check.sh offline`) a file server that goes away or brings the next version, also after the first one that was published |
 
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
@@ -275,13 +275,13 @@ Each question is answered at the lowest level that can answer it.
 | --- | --- | --- |
 | Browser to server | HTTP commands | simple, refusals have a code, described by OpenAPI |
 | Server to browser | one open HTTP response per person (server-sent events) | others' moves have to arrive by themselves; no library, no polling |
-| API description | OpenAPI, written at every build; the app's types are generated from it | everything is required, "no value" is `null` |
+| API description | OpenAPI, written by ASP.NET Core at every build; Orval makes the app's types from it. Both are in git, and CI checks that they are current | everything is required, "no value" is `null`. Only the types: the requests go through `RoomApi`, because one half of the app has no network. Rejected: the generator of openapitools, which needs Java, and Hey API, which has no stable version yet |
 | State | rooms in the server's memory, one server | a running game needs one place that decides; a database could store the logs later |
 | Database | none for now | nothing has to survive a restart yet |
 | Identity | random id in a cookie, read in one place (`Person`) | a login (Keycloak) would replace this one place; rooms and game stay as they are |
 | Development | Aspire starts server and app | one command, one overview page |
-| Containers | one image with the server and both halves of the app, `Dockerfile` and `deploy/compose.yaml` written by hand, not generated from Aspire | there are only two |
-| HTTPS | Caddy in front of our server | it gets and renews the certificate by itself, in three lines; nginx would need many more, and a second program for the certificate |
+| Containers | one image with the server and both halves of the app, `Dockerfile` and `deploy/compose.yaml` written by hand, not generated from Aspire | there are only two, and development runs neither of them: to generate the file the AppHost would have to describe both only for that |
+| HTTPS | Caddy in front of our server | it gets and renews the certificate by itself, with one line in `deploy/compose.yaml`; nginx would need a file of its own, and for the certificate a second program or an extra module |
 | C# | nullable types, sealed records, extension blocks, central package versions, warnings as errors | |
 | Angular | signals, no zone.js, standalone components, no UI library | the table is drawn by hand anyway; about 100 KB transferred |
 | Texts | one file in the app | a second language is a second file of the same shape |

@@ -1,0 +1,24 @@
+<section class="box">
+  <p>{{ help.bidding }}</p>
+  <p>{{ help.result }}</p>
+</section>
+<section class="box">
+  <dl>
+    <dt>{{ help.withTrump }}</dt>
+    <dd>{{ trump() }}</dd>
+    @if (rules()?.noTrumpGames !== false) {
+      <dt><app-type-icon type="Obenabe" /> {{ names().types.Obenabe }}</dt>
+      <dd>{{ help.Obenabe }}</dd>
+      <dt><app-type-icon type="Undenufe" /> {{ names().types.Undenufe }}</dt>
+      <dd>{{ help.Undenufe }}</dd>
+    }
+    @if (rules()?.doubling !== 'None') {
+      <dt>{{ doubled.Sidi }}</dt>
+      <dd>{{ sidi() }}</dd>
+    }
+    @if ((rules()?.doubling ?? 'SidiAndBarrani') === 'SidiAndBarrani') {
+      <dt>{{ doubled.SidiAndBarrani }}</dt>
+      <dd>{{ barrani() }}</dd>
+    }
+  </dl>
+</section>

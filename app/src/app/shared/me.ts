@@ -1,4 +1,4 @@
-import { computed, Injectable, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, Signal, signal, WritableSignal, Service } from '@angular/core';
 import { AiLevel, OpenRoomRequest, Pace } from '../api/types';
 import { TEXTS } from '../texts/texts';
 import { stored } from './stored';
@@ -16,7 +16,7 @@ export type Preferences = Pick<OpenRoomRequest, 'preset' | 'rules' | 'levels' | 
 export const USUAL: Preferences = { preset: 'House', rules: null, levels: ['Strong', 'Strong', 'Strong', 'Strong'], pace: null };
 
 /** What this browser knows about the person in front of it. Who they are to the server is a cookie no script can read. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class Me {
   public readonly name: WritableSignal<string> = stored('sidibarrani.name', '');
   /** The code of the table where this person plays alone, for the way back, and of the one with friends; empty if there is none. */

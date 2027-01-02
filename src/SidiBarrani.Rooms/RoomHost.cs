@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using SidiBarrani.Game.Cards;
 using SidiBarrani.Game.Games;
 using SidiBarrani.Game.Rounds;
 using SidiBarrani.Players;
@@ -18,7 +16,8 @@ namespace SidiBarrani.Rooms;
 /// Keeps one room in use: carries out one command after the other, deals, sends everybody their own view, and lets time
 /// pass where the game needs it. Everything about the game itself is decided in <see cref="Room"/>.
 /// </summary>
-public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, ILogger logger, Action<Room, Room> changed) : IDisposable
+public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, IDealer dealer, ILogger logger, Action<Room, Room> changed)
+    : IDisposable
 {
     // So many times longer an AI waits while a person could still call out a Sidi before it speaks.
     private const double LongerForASidi = 2;
@@ -40,6 +39,8 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
     private RoomOptions Options { get; } = options;
 
     private TimeProvider Time { get; } = time;
+
+    private IDealer Dealer { get; } = dealer;
 
     private ILogger Logger { get; } = logger;
 
@@ -74,7 +75,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         {
             before = Room;
             Room done = command(before);
-            after = done.NeedsDeal ? done.Deal(Shuffle(), new Seat(RandomNumberGenerator.GetInt32(Seat.Count))) : done;
+            after = done.NeedsDeal ? done.Deal(Dealer.Deal(), Dealer.FirstOpener()) : done;
             Room = after;
 
             bool isNew = isTimeUp || !WaitsForTheSame(before, after);
@@ -130,14 +131,6 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
         waiting.Cancel();
         waiting.Dispose();
         screens.End();
-    }
-
-    private static Deal Shuffle()
-    {
-        Card[] pack = [.. CardSet.Full.ToList()];
-        RandomNumberGenerator.Shuffle(pack.AsSpan());
-
-        return Deal.FromPack(pack);
     }
 
     // Somebody who comes or goes does not make the table wait longer. Nor does a "nothing" that somebody has said without being asked:
@@ -207,7 +200,7 @@ public sealed class RoomHost(Room room, RoomOptions options, TimeProvider time, 
 
             return new NextStep(pause, async ct =>
             {
-                IPlayer player = AiPlayer.For(ai, room.Strangers, pause * ShareToThink, Random.Shared, ct);
+                IPlayer player = Dealer.PlayerFor(ai, room.Strangers, pause * ShareToThink, ct);
                 Answer answer = await AnswerOf(player, GameView.Of(room.Game, seat), ct);
 
                 return current => current.AnswerFor(seat, answer);

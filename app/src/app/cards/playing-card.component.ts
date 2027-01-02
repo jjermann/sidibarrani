@@ -9,31 +9,8 @@ import { Suits } from './suits';
 /** One card in the chosen deck, as it is printed and with nothing on it; without a code it shows its back. */
 @Component({
   selector: 'app-playing-card',
-  template: `
-    @if (source(); as address) {
-      <!-- sync: a browser with much to do would otherwise paint the card first, white, and its picture a moment later. -->
-      <img [src]="address" [alt]="name()" decoding="sync" draggable="false" />
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-      width: var(--card-width);
-      aspect-ratio: 400 / 625;
-      border-radius: calc(var(--card-width) * 0.07);
-      background: #fff;
-      box-shadow: 0 1px 3px rgb(0 0 0 / 45%);
-      overflow: hidden;
-    }
-
-    img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      user-select: none;
-    }
-  `,
+  templateUrl: './playing-card.component.html',
+  styleUrl: './playing-card.component.scss',
 })
 export class PlayingCardComponent {
   private readonly decks: Decks = inject(Decks);

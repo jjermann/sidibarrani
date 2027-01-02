@@ -52,7 +52,7 @@ describe('StartPage', () => {
   let obstacle: WritableSignal<Obstacle | ''>;
   let crossings: string[];
 
-  /** Somebody comes with this browser, and with what it remembers, to the half for friends. */
+  /** Somebody comes with this browser, and with what it remembers, to the online half. */
   function arrive(): void {
     streams = stubEventSource();
     visited = [];
@@ -91,7 +91,7 @@ describe('StartPage', () => {
     await fixture.whenStable();
   }
 
-  /** Before the page opens: this is the half for playing alone. */
+  /** Before the page opens: this is the offline half. */
   function beAlone(): void {
     Object.assign(TestBed.inject(Line), { isShared: false });
   }
@@ -643,7 +643,7 @@ describe('StartPage', () => {
     await expect.element(page.getByRole('button', { name: /Allein spielen\s*Gleich geht es los …/ })).toBeDisabled();
   });
 
-  it('should stay and say so when the half for playing alone cannot be reached', async () => {
+  it('should stay and say so when the offline half cannot be reached', async () => {
     await open();
     await connect();
 
@@ -655,7 +655,7 @@ describe('StartPage', () => {
     expect(yellow()).toEqual([]);
   });
 
-  describe('when it is the half for playing alone', () => {
+  describe('when it is the offline half', () => {
     it.each([
       { button: /Mit Freunden spielen\s*Tisch öffnen und einladen/, wish: 'play' },
       { button: 'Code eingeben', wish: 'code' },

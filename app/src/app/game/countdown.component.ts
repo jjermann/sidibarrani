@@ -8,34 +8,7 @@ const TICK_MS: number = 250;
   selector: 'app-countdown',
   template: `<span class="seconds">{{ seconds() }}</span
     ><span class="line"><span class="line__left" [style.width.%]="percent()"></span></span>`,
-  styles: `
-    :host {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .seconds {
-      min-width: 1.3em;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
-
-    .line {
-      width: 72px;
-      height: 6px;
-      border-radius: 3px;
-      background: rgb(0 0 0 / 35%);
-      overflow: hidden;
-
-      &__left {
-        display: block;
-        height: 100%;
-        background: currentcolor;
-        transition: width 0.25s linear;
-      }
-    }
-  `,
+  styleUrl: './countdown.component.scss',
 })
 export class CountdownComponent {
   public readonly milliseconds: InputSignal<number> = input.required<number>();

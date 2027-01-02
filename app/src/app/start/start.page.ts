@@ -21,7 +21,7 @@ import { AiLevel, OpenRoomRequest, RoomScreen, RoomSummary, SeatScreen, UsAndThe
 import { leavingTables } from '../leave-table';
 import { NameFieldComponent } from '../name-field.component';
 import { PageHeadComponent } from '../page-head.component';
-import { RuleHelpComponent } from '../rule-help.component';
+import { RuleHelpComponent } from '../rules/rule-help.component';
 import { levelOfAll } from '../seats';
 import { ChosenRules, Me, USUAL } from '../shared/me';
 import { Notices } from '../shared/notices';
@@ -66,7 +66,7 @@ export class StartPage {
 
   protected readonly texts: typeof TEXTS = TEXTS;
   protected readonly news: Signal<News | null> = this.line.news;
-  /** Whether this is the half for friends. */
+  /** Whether this is the online half. */
   protected readonly isShared: boolean = this.line.isShared;
   private readonly here: Way = this.isShared ? 'friends' : 'alone';
   private readonly there: Way = this.isShared ? 'alone' : 'friends';

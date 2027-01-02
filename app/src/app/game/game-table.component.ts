@@ -21,7 +21,7 @@ import { cardName } from '../cards/card-names';
 import { Decks } from '../cards/decks';
 import { PlayingCardComponent } from '../cards/playing-card.component';
 import { Suits } from '../cards/suits';
-import { ruleNews } from '../room/rule-texts';
+import { ruleNews } from '../rules/rule-texts';
 import { PLACE_CLASSES } from '../seats';
 import { keepAwake } from '../shared/keep-awake';
 import { passing, Passing } from '../shared/passing';

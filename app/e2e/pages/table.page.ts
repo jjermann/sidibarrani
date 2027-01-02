@@ -5,7 +5,7 @@ import { takeDeck } from './deck-sheet';
 const CARDS_PER_HAND: number = 9;
 const ENABLED: { disabled: false } = { disabled: false };
 const NEXT_LOOK_MS: number = 1000;
-/** On the first visit to the half for playing alone everything comes at once, and the pictures of the cards wait for their turn. */
+/** On the first visit to the offline half everything comes at once, and the pictures of the cards wait for their turn. */
 const ALL_PICTURES: { timeout: number } = { timeout: 30_000 };
 
 /** What somebody does before anything else, whenever it is possible. */
@@ -49,12 +49,14 @@ export class TablePage {
     this.hand = page.getByRole('group', { name: TEXTS.table.hand });
     this.bidding = page.getByRole('group', { name: TEXTS.table.bidding });
     this.result = page.getByRole('dialog');
-    this.clearTrick = page.getByRole('button', { name: /wegräumen$/ });
+    this.clearTrick = page.getByRole('button', {
+      name: new RegExp(`^(${TEXTS.table.clearYours}|${TEXTS.table.clearOf.replace('{name}', '.+')})$`),
+    });
     this.lastTrick = page.getByRole('button', { name: TEXTS.table.lastTrick });
     this.again = this.result.getByRole('button', { name: TEXTS.result.again });
     this.menu = page.getByRole('button', { name: TEXTS.table.menu });
     this.leaveIt = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.Pass}|${TEXTS.calls.Nothing})$`), ...ENABLED });
-    this.bid = this.bidding.getByRole('button', { name: /bieten$/, ...ENABLED }).last();
+    this.bid = this.bidding.getByRole('button', { name: new RegExp(`^${TEXTS.table.bid.replace('{bid}', '.+')}$`), ...ENABLED }).last();
     this.sidi = this.bidding.getByRole('button', { name: new RegExp(`^(${TEXTS.calls.saySidi}|${TEXTS.calls.sayAgain})$`), ...ENABLED });
     this.nextRound = this.result.getByRole('button', { name: TEXTS.result.next });
     this.playable = this.hand.getByRole('button', ENABLED);

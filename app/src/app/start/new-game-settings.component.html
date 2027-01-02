@@ -1,0 +1,5 @@
+<section class="box">
+  <h2 class="box__title">{{ texts.settings.newGames }}</h2>
+  <app-choice [label]="texts.setup.level" [choices]="levels()" [chosen]="level() ?? ''" (picked)="chooseLevel($event)" />
+  <app-rule-editor [rules]="own()" [preset]="me.rules().preset" [isEditable]="true" (changed)="changeRules($event)" />
+</section>

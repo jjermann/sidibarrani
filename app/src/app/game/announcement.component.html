@@ -1,0 +1,7 @@
+<span class="who">{{ text().who }}</span>
+@if (text().call; as call) {
+  <span class="stamp">{{ call }}</span>
+}
+@if (text().bid; as bid) {
+  <app-bid-chip [bid]="bid" />
+}

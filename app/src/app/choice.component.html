@@ -1,0 +1,9 @@
+<label class="option option--onwards">
+  <span>{{ label() }}</span>
+  <span class="option__value" aria-hidden="true">{{ inWords() }}</span>
+  <select (change)="choose($event)">
+    @for (choice of choices(); track choice.value) {
+      <option [value]="choice.value" [selected]="choice.value === chosen()">{{ choice.label }}</option>
+    }
+  </select>
+</label>

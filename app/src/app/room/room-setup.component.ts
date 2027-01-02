@@ -4,15 +4,15 @@ import { AiLevel, RoomScreen, RulesChange, SeatScreen } from '../api/types';
 import { Choice, ChoiceComponent, choicesOf } from '../choice.component';
 import { NameFieldComponent } from '../name-field.component';
 import { PageHeadComponent } from '../page-head.component';
-import { RuleHelpComponent } from '../rule-help.component';
+import { RuleHelpComponent } from '../rules/rule-help.component';
 import { levelOfAll, PLACE_CLASSES } from '../seats';
 import { Me } from '../shared/me';
 import { SubPageComponent } from '../sub-page.component';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
-import { InviteComponent } from './invite.component';
-import { RuleEditorComponent } from './rule-editor.component';
-import { ruleNews } from './rule-texts';
+import { InviteComponent } from '../invite/invite.component';
+import { RuleEditorComponent } from '../rules/rule-editor.component';
+import { ruleNews } from '../rules/rule-texts';
 
 interface SeatRow extends SeatScreen {
   /** As long as friends may still come, a free seat is free, and not that of an AI. */

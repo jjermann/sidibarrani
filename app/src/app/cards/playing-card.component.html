@@ -1,0 +1,4 @@
+@if (source(); as address) {
+  <!-- sync: a browser with much to do would otherwise paint the card first, white, and its picture a moment later. -->
+  <img [src]="address" [alt]="name()" decoding="sync" draggable="false" />
+}
