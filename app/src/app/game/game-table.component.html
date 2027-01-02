@@ -1,13 +1,13 @@
-<div class="table" [class.table--bidding]="isBidding()">
-  <header class="head" [class.head--doubled]="isDoubled()">
+<div class="table" [class.table--bidding]="isBidding()" [class.table--doubled]="isDoubled()">
+  <header class="head">
     <div class="board">
       <span class="board__cell">
         <span class="board__name">{{ texts.common.us }}</span>
-        <strong>{{ table().score.us }}</strong>
+        <strong [attr.data-target]="table().target">{{ table().score.us }}</strong>
       </span>
       <span class="board__cell">
         <span class="board__name">{{ texts.common.them }}</span>
-        <strong>{{ table().score.them }}</strong>
+        <strong [attr.data-target]="table().target">{{ table().score.them }}</strong>
       </span>
       <span class="board__cell board__cell--target">
         <span class="board__name">{{ texts.table.target }}</span>

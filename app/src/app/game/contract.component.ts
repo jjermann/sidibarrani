@@ -8,57 +8,31 @@ import { BidChipComponent } from './bid-chip.component';
   selector: 'app-contract',
   imports: [BidChipComponent],
   template: `
-    <span class="by">{{ by() }}</span>
     <div class="contract">
-      <app-bid-chip [bid]="contract().bid" [isMade]="count()?.isMade ?? null" />
+      <span class="by">{{ by() }}</span>
+      <app-bid-chip class="bid" [bid]="contract().bid" [isMade]="count()?.isMade ?? null" />
       @if (doubled(); as text) {
         <span class="stamp">{{ text }}</span>
       }
     </div>
   `,
   styles: `
+    // It may go almost up to the menu.
     :host {
-      display: grid;
-      gap: 1px;
-      justify-items: start;
       min-width: 0;
+      margin-right: -6px;
+      container-type: inline-size;
     }
 
     .contract {
-      display: flex;
-      gap: 8px;
+      display: grid;
+      grid-template: 'by by' 'bid stamp' / max-content minmax(0, 1fr);
+      gap: 1px 8px;
       align-items: center;
-      font-size: 1.05rem;
-    }
-
-    .stamp {
-      font-size: 0.875rem;
-    }
-
-    // With a mark, or with wide letters, a narrow phone has no room for the whole stamp. It may go almost up to the menu, and if that is
-    // not enough, only its last word is seen: how many times the round counts.
-    :host(.isCounted) {
-      margin-right: -6px;
-
-      .contract {
-        min-width: 0;
-        max-width: 100%;
-      }
-
-      .stamp {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        box-sizing: content-box;
-        height: 1lh;
-        overflow: hidden;
-        text-align: center;
-        white-space: normal;
-      }
     }
 
     .by {
-      max-width: 100%;
+      grid-area: by;
       overflow: hidden;
       color: var(--on-felt-soft);
       font-size: 0.875rem;
@@ -66,8 +40,40 @@ import { BidChipComponent } from './bid-chip.component';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
+    .bid {
+      grid-area: bid;
+      font-size: min(1.05rem, 4.8vw);
+    }
+
+    // A narrow phone has no room for the whole of it. Then only its last word is seen: how many times the round counts.
+    .stamp {
+      display: flex;
+      flex-direction: column;
+      grid-area: stamp;
+      justify-content: flex-end;
+      justify-self: start;
+      box-sizing: content-box;
+      max-width: calc(100% - 1.1em);
+      height: 1lh;
+      overflow: hidden;
+      font-size: 0.875rem;
+      text-align: center;
+      white-space: normal;
+    }
+
+    // Where not even that has room beside the longest bid, it stands beside the name.
+    @container (width < 19ch) {
+      .contract:has(.stamp) {
+        grid-template: 'by stamp' 'bid bid' / minmax(0, max-content) 38px;
+      }
+
+      .stamp {
+        margin-block: -3px -1px;
+        line-height: 1;
+      }
+    }
   `,
-  host: { '[class.isCounted]': 'count() !== null' },
 })
 export class ContractComponent {
   public readonly contract: InputSignal<ContractScreen> = input.required<ContractScreen>();

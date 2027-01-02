@@ -203,11 +203,12 @@ describe('GameTableComponent', () => {
 
   describe('when the table counts along', () => {
     const NOTHING_YET: CountScreen = createExampleCount({ cardPoints: { us: 0, them: 0 }, trumpsLeft: null });
-    /** The most that has to stand in the head: three digits for both teams, a name instead of a number, and a Barrani. */
+    /** The most that has to stand in the head: four digits for both teams, the longest name of a bid, and a Barrani. */
     const LONGEST: Partial<TableScreen> = {
-      score: { us: 185, them: 172 },
+      score: { us: 1985, them: 1972 },
+      target: 2000,
       contract: createExampleContract({
-        bid: createExampleBid({ points: 257 }),
+        bid: createExampleBid({ points: 500 }),
         by: 'Partner',
         doubled: 'SidiAndBarrani',
         doubledBy: 'Partner',
@@ -293,13 +294,18 @@ describe('GameTableComponent', () => {
       expect(overlapping({ partner: partner!, bid, leads: leads!, me: me! })).toEqual([]);
     });
 
-    it.each([{ isMade: null }, { isMade: true }, { isMade: false }])(
-      'should let nothing overlap on a narrow phone, also with wide letters, when the mark is $isMade',
-      async ({ isMade }) => {
+    it.each([
+      { width: 320, isMade: null },
+      { width: 320, isMade: true },
+      { width: 320, isMade: false },
+      { width: 360, isMade: true },
+    ])(
+      'should have room for the fullest head on a phone of $width pixels, also with wide letters, when the mark is $isMade',
+      async ({ width, isMade }) => {
         useWideFont();
         await show(createExamplePlay({ count: createExampleCount({ cardPoints: { us: 104, them: 53 }, isMade }), ...LONGEST }));
 
-        await useScreen(360, 740);
+        await useScreen(width, 740);
 
         const head: Locator = page.getByRole('banner');
         const stamp: Element = head.getByText('Barrani ×4').first().element();
@@ -308,9 +314,9 @@ describe('GameTableComponent', () => {
         howOften.setEnd(stamp.firstChild!, 'Barrani ×4'.length);
         expect(
           overlapping({
-            us: head.getByText('185').element(),
-            them: head.getByText('172').element(),
-            bid: head.getByRole('img', { name: /^Match Ecke/ }).element(),
+            us: head.getByText('1985').element(),
+            them: head.getByText('1972').element(),
+            bid: head.getByRole('img', { name: /^General Ecke/ }).element(),
             stamp,
             menu: head.getByRole('button', { name: 'Menü' }).element(),
             points: page.getByRole('img', { name: /^Kartenpunkte/ }).element(),
@@ -343,6 +349,26 @@ describe('GameTableComponent', () => {
       expect([left, top, feltTop()]).toEqual([0, 56, 56]);
       expect(overlaps).toEqual([]);
     });
+  });
+
+  it.each([
+    { target: 200, scores: [0, 27, 102] },
+    { target: 2000, scores: [0, 157, 1985] },
+  ])('should have room for as many digits as $target has, so that nothing moves in the head while the points grow', async (game) => {
+    const places: number[][] = [];
+    await show(createExamplePlay({ target: game.target }));
+    await useScreen(320, 568);
+
+    for (const points of game.scores) {
+      await show(createExamplePlay({ target: game.target, score: { us: points, them: points } }));
+      places.push(
+        ['Gegner', 'Ziel', 'Trudi spielt'].map(
+          (text: string) => page.getByRole('banner').getByText(text, { exact: true }).element().getBoundingClientRect().left,
+        ),
+      );
+    }
+
+    expect(places).toEqual(game.scores.map(() => places[0]));
   });
 
   it('should not let a touch through that only closes the last trick', async () => {

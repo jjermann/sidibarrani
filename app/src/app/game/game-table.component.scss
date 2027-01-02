@@ -1,4 +1,7 @@
 .table {
+  // Between what stands in the head: less on the narrowest phones.
+  --gap: clamp(8px, 15vw - 42px, 14px);
+
   display: grid;
   // minmax: the hand has to shrink to the screen, not the screen to grow with the hand.
   grid-template-columns: minmax(0, 1fr);
@@ -13,8 +16,6 @@
 
 // How it stands on the left, what is played on the right: two things that are never mixed up.
 .head {
-  --gap: 14px;
-
   grid-area: head;
   display: flex;
   gap: var(--gap);
@@ -37,21 +38,31 @@
   }
 }
 
+// Words above, numbers below.
 .board {
-  display: flex;
-  gap: var(--gap);
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  column-gap: var(--gap);
+  align-items: baseline;
+  line-height: 1.2;
 
   &__cell {
-    display: grid;
-    line-height: 1.2;
+    display: contents;
 
     strong {
-      font-size: 1.35rem;
+      font-size: min(1.35rem, 5.5vw);
+
+      // As wide as the target from the start: nothing beside it moves when the points grow.
+      &::after {
+        content: attr(data-target);
+        display: block;
+        height: 0;
+        visibility: hidden;
+      }
     }
 
     &--target {
-      align-content: space-between;
-      padding-bottom: 3px;
       color: var(--on-felt-soft);
     }
   }
@@ -64,7 +75,7 @@
 
 // A phone has no room for both: as long as the round is doubled, the target gives its place to the stamp, and the rest moves together.
 @media (width < 520px) {
-  .head--doubled {
+  .table--doubled {
     --gap: 8px;
 
     .board__cell--target {
@@ -76,17 +87,11 @@
 // From the bidding to the result it is there, so that nothing below it moves when the tricks begin.
 .count {
   grid-area: count;
-  padding: 0 8px 5px 14px;
+  padding: 0 8px 5px var(--gap);
   background: rgb(0 0 0 / 22%);
 
   + .felt {
     --count: 24px;
-  }
-}
-
-@media (width < 520px) {
-  .head--doubled + .count {
-    padding-left: 8px;
   }
 }
 
