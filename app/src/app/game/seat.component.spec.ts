@@ -29,21 +29,21 @@ describe('SeatComponent', () => {
   it('should show what somebody bid before, also after they passed', async () => {
     await show({ lastCall: { number: 5, kind: 'Pass' }, lastBid: createExampleBid({ points: 60, type: 'Clubs' }) });
 
-    expect(text()).toBe('Trudi KI Weiter 60');
+    expect(text()).toBe('Trudi KI Passen 60');
     await expect.element(page.getByRole('img', { name: '60 Kreuz' })).toBeVisible();
   });
 
   it('should let the same word pop up again when it is said again', async () => {
     await show({ lastCall: { number: 1, kind: 'Pass' } });
-    const first: Element = page.getByText('Weiter').element();
+    const first: Element = page.getByText('Passen').element();
 
     await show({ lastCall: { number: 5, kind: 'Pass' } });
 
-    expect(page.getByText('Weiter').element()).not.toBe(first);
+    expect(page.getByText('Passen').element()).not.toBe(first);
   });
 
   it('should fade a pass that was said before the highest bid', async () => {
-    const opacity = (): string => getComputedStyle(page.getByText('Weiter').element()).opacity;
+    const opacity = (): string => getComputedStyle(page.getByText('Passen').element()).opacity;
 
     await show({ lastCall: { number: 3, kind: 'Pass' } }, 2);
     const afterTheBid: string = opacity();

@@ -24,8 +24,8 @@ One word for one thing, in the code as in the documents. The left column is what
 | Herz, Schaufel, Ecke, Kreuz, Obenabe, Undenufe | `GameType` | A suit as trump, or no trump with the high or the low cards winning |
 | Rosen, Schilten, Schellen, Eicheln; Under, Ober, Banner | `Hearts`, `Spades`, `Diamonds`, `Clubs`; `jack`, `queen`, `10` | What suits and cards are called with Swiss cards. The code has one name for both |
 | (above, in the middle) | `Contract` | The highest bid so far, later what is played: by whom, and whether it is doubled |
-| Weiter (while bidding) | `Pass` | Not bidding |
-| Mit 2 KI starten, Bereit, Weiter (after a round), Nochmals spielen | `Ready` | Wanting to go on |
+| Passen | `Pass` | Not bidding |
+| Mit 2 KI starten, Bereit, Weiter, Nochmals spielen | `Ready` | Wanting to go on |
 | Nichts sagen | `Nothing` | Not calling a Sidi or Barrani when asked; the others do not learn of it |
 | Sidi, Barrani | `Sidi`, `Barrani`; both: `Doubling` | Doubling by the opponents, redoubling by the bidding team |
 | | call | What everybody hears in the bidding: a bid, a pass, a Sidi, a Barrani |

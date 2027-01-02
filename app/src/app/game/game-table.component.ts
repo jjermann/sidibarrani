@@ -120,7 +120,7 @@ export class GameTableComponent {
     return by === undefined ? '' : by === 'Me' ? TEXTS.result.you : this.names()[by];
   });
   protected readonly ruleNews: Signal<string> = ruleNews(this.room);
-  /** The number of the highest bid among everything said: a "Weiter" from before it is no answer to it. */
+  /** The number of the highest bid among everything said: a pass from before it is no answer to it. */
   protected readonly highestCall: Signal<number> = computed(
     () => this.room().seats.find((seat: SeatScreen) => seat.place === this.table().contract?.by)?.lastCall?.number ?? 0,
   );

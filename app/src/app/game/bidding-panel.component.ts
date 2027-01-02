@@ -85,7 +85,7 @@ export class BiddingPanelComponent {
     return step === null || chosen === null ? null : { points: step.points, type: chosen.type };
   });
 
-  /** "Weiter" and "Nichts sagen" are the same wish: leave it as it is. */
+  /** "Passen" and "Nichts sagen" are the same wish: leave it as it is. */
   protected readonly leaveIt: Signal<number | null> = computed(() => this.table().pass ?? this.table().nothing);
   protected readonly leaveItText: Signal<string> = computed(() => (this.table().nothing === null ? TEXTS.calls.Pass : TEXTS.calls.Nothing));
   protected readonly double: Signal<number | null> = computed(() => this.table().barrani ?? this.table().sidi);

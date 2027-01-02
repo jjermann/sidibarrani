@@ -39,7 +39,7 @@ export const TEXTS = defineTexts({
     back: 'Verdeckte Karte',
   },
   calls: {
-    Pass: 'Weiter',
+    Pass: 'Passen',
     Sidi: 'Sidi!',
     Barrani: 'Barrani!',
     Nothing: 'Nichts sagen',
@@ -160,7 +160,7 @@ export const TEXTS = defineTexts({
       bid157: '157 bieten: alle Punkte, auch ohne alle Stiche',
       matchBonus: 'Match zählt 257',
       general: 'General (einer macht alle Stiche)',
-      afterPassing: 'Nach «Weiter»',
+      afterPassing: 'Nach dem Passen',
       nobodyBids: 'Niemand bietet: neu geben',
       doubling: 'Verdoppeln',
       sidiChance: 'Bis wann darf man Sidi sagen?',
@@ -194,7 +194,7 @@ export const TEXTS = defineTexts({
       sidiChance: {
         InTurn: 'nur wenn man selbst an der Reihe ist',
         UntilNextSpeaks: 'nur gleich nach dem Gebot',
-        UntilOwnPass: 'bis man selbst «Weiter» sagt',
+        UntilOwnPass: 'bis man selbst passt',
       },
       firstCard: { Opener: 'wer das Bieten beginnt', HighestBidder: 'wer am höchsten bietet' },
       undertrumping: { OnlyWithNothingElse: 'nur wer nichts als Trumpf hat', WithoutLedSuit: 'wer nicht angeben kann', Always: 'immer' },
@@ -281,7 +281,7 @@ export const TEXTS = defineTexts({
   /** For somebody who does not see the table. */
   spoken: {
     bids: '{name} bietet {bid}.',
-    passes: '{name} sagt weiter.',
+    passes: '{name} passt.',
     doubles: '{name} sagt {call}',
     plays: '{name} spielt {card}.',
     takes: 'Stich für {name}.',

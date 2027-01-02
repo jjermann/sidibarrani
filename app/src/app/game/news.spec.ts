@@ -170,7 +170,7 @@ describe('sentencesOf', () => {
   it.each([
     { said: BID, names: FRENCH, words: 'Heidi bietet 60 Schaufel.' },
     { said: BID, names: SWISS, words: 'Heidi bietet 60 Schilten.' },
-    { said: { lastCall: { number: 2, kind: 'Pass' } }, names: SWISS, words: 'Heidi sagt weiter.' },
+    { said: { lastCall: { number: 2, kind: 'Pass' } }, names: SWISS, words: 'Heidi passt.' },
   ] as const)('should say "$words"', ({ said, names, words }) => {
     const table: TableScreen = createExampleTable(OTHERS_TURN);
 

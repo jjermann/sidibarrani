@@ -8,7 +8,7 @@ import { createRoomApiStub } from '../testing/room-api.stub';
 import { BiddingPanelComponent } from './bidding-panel.component';
 
 const MAY_DOUBLE: Partial<TableScreen> = { sidi: 38, contract: createExampleContract(), moment: 1 };
-const LEAVE_IT: RegExp = /^(Weiter|Nichts sagen)$/;
+const LEAVE_IT: RegExp = /^(Passen|Nichts sagen)$/;
 
 describe('BiddingPanelComponent', () => {
   let fixture: ComponentFixture<BiddingPanelComponent>;
@@ -93,7 +93,7 @@ describe('BiddingPanelComponent', () => {
     await press(button('Herz'));
 
     await expect.element(button('40 Herz bieten')).toBeDisabled();
-    await expect.element(button('Weiter')).toBeDisabled();
+    await expect.element(button('Passen')).toBeDisabled();
   });
 
   it('should call a Sidi only with the second tap', async () => {
@@ -164,7 +164,7 @@ describe('BiddingPanelComponent', () => {
 
     await show(createExampleTable());
 
-    await expect.element(button('Weiter')).toBeEnabled();
+    await expect.element(button('Passen')).toBeEnabled();
     expect(button(/Sidi/).elements()).toEqual([]);
   });
 });

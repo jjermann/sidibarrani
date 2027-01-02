@@ -402,7 +402,7 @@ describe('GameTableComponent', () => {
   it('should offer no Sidi when the rules know none', async () => {
     await show(createExampleTable(), createExampleRoom({ rules: createExampleRules({ doubling: 'None' }) }));
 
-    await expect.element(page.getByRole('button', { name: 'Weiter' })).toBeEnabled();
+    await expect.element(page.getByRole('button', { name: 'Passen' })).toBeEnabled();
     expect(page.getByRole('button', { name: 'Sidi sagen' }).elements()).toEqual([]);
   });
 
