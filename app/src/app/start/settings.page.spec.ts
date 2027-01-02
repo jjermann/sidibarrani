@@ -60,8 +60,8 @@ describe('SettingsPage', () => {
     await expect.element(page.getByRole('button', { name: 'Kartenbild Pokerkarten' })).toBeVisible();
   });
 
-  it('should not ask for a name where nobody else can come', async () => {
-    Object.assign(TestBed.inject(Line), { canShare: false });
+  it('should not ask for a name in the half for playing alone', async () => {
+    Object.assign(TestBed.inject(Line), { isShared: false });
     await open();
 
     await expect.element(page.getByRole('switch', { name: 'Ton' })).toBeVisible();

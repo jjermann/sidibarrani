@@ -1,4 +1,4 @@
-// Puts the version for the phone together: the built app, the tables compiled for the page, the decks, the licences, and the list of all files.
+// Puts the half for playing alone together: the built app, the tables compiled for the page, the decks, the licences, and the list of all files.
 // Usage: node offline/pack.mjs <folder with the published SidiBarrani.Offline> <folder with the decks>
 import { createHash } from 'node:crypto';
 import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

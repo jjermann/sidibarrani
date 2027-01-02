@@ -43,6 +43,14 @@ if (Directory.Exists(decks))
     app.UseDecks(decks);
 }
 
+if (app.Configuration["Alone"] is { } alone)
+{
+    app.UseHalfForAlone(Path.GetFullPath(alone));
+}
+
+// Only after the files: otherwise the fallback of the app would answer /app/ too.
+app.UseRouting();
+
 app.MapOpenApi();
 app.MapGet("/api/decks", () => DeckCatalog.In(decks)).WithTags("Decks").WithName("ListDecks");
 app.MapGet("/api/rules", () => RuleCatalog.Screen).WithTags("Rules").WithName("GetRules");

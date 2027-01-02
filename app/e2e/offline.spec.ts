@@ -11,9 +11,9 @@ import { expect, test as base } from './fixtures';
 import { StartPage } from './pages/start.page';
 import { TablePage } from './pages/table.page';
 
-/** The version for the phone, where `check.sh --phone` puts it. */
-const BUILT: string = join(__dirname, '../../artifacts/phone');
-/** The files of the first published version, as they stood on GitHub Pages. `check.sh --phone` takes them from the branch gh-pages. */
+/** The half for playing alone, where `check.sh --alone` puts it. Here it is by itself: this host has no server of ours beside it. */
+const BUILT: string = join(__dirname, '../../artifacts/alone');
+/** The files of the first published version, as they stood on GitHub Pages. `check.sh --alone` takes them from the branch gh-pages. */
 const FIRST_VERSION: string = join(__dirname, '../../artifacts/first-version');
 const NEXT_SCRIPT: string = 'main-NEXT.js';
 /** The tables start anew with every page, which takes a busy computer a while. */
@@ -23,6 +23,8 @@ const rewrite = async (file: string, change: (text: string) => string): Promise<
   writeFile(file, change(await readFile(file, 'utf8')));
 
 const test = base.extend<{ caching: string; files: FileServer }, { nextVersion: string }>({
+  // The app looks for the half for friends there, and on this host there is none.
+  unanswered: '/api/rooms',
   /** What a browser may keep by itself: nothing, or it would hide what the page has forgotten to keep. */
   caching: ['no-store', { option: true }],
   files: async ({ caching }, use) => {
@@ -61,7 +63,7 @@ const test = base.extend<{ caching: string; files: FileServer }, { nextVersion: 
   ],
 });
 
-test.skip(!existsSync(BUILT), 'The version for the phone is not built.');
+test.skip(!existsSync(BUILT), 'The half for playing alone is not built.');
 test.slow();
 
 /** The tables have started and everything is stored. */
@@ -72,6 +74,7 @@ const isNextVersionStored = (page: Page): Promise<boolean> =>
   page.evaluate(async () => (await navigator.serviceWorker.ready).waiting !== null);
 const nextScript = (page: Page): Locator => page.locator(`script[src="${NEXT_SCRIPT}"]`);
 const update = (page: Page): Locator => page.getByRole('button', { name: TEXTS.offline.update });
+const friends = (page: Page): Locator => page.getByRole('button', { name: TEXTS.start.friends });
 
 test('a game alone goes on without internet where it was left', async ({ anna, files }) => {
   await arrived(anna.page);
@@ -87,14 +90,23 @@ test('a game alone goes on without internet where it was left', async ({ anna, f
   await expect.poll(() => table.cards(), A_WHILE).toEqual(cards);
   await expect(table.count).toHaveAccessibleName(counted);
   await table.playUntil(table.handOf(cards.length - 1));
+  await table.goHome();
+  await expect(friends(anna.page)).toContainText(TEXTS.start.obstacles.NoConnection);
+  // Whoever tries all the same stays here, and not on a page of the browser.
+  await friends(anna.page).click();
+  await expect(friends(anna.page)).toContainText(TEXTS.start.obstacles.NoConnection);
+  await expect(anna.start.aloneAgain).toBeEnabled();
 });
 
-test('rules, strength and cards can be chosen without internet, and nobody offers friends', async ({ anna, files }) => {
+test('rules, strength and cards can be chosen without internet, and where there is no server nobody offers friends', async ({
+  anna,
+  files,
+}) => {
   await arrived(anna.page);
   await files.stop();
 
-  await expect(anna.page.getByRole('button', { name: TEXTS.start.friends })).toBeDisabled();
-  await expect(anna.page.getByText(TEXTS.start.noFriends)).toBeVisible();
+  await expect(friends(anna.page)).toBeDisabled();
+  await expect(friends(anna.page)).toContainText(TEXTS.start.obstacles.NotHere);
   await anna.start.chooseDeck('Deutschschweizer Karten');
   await anna.start.chooseShortGame();
   const table: TablePage = await anna.start.playAlone();

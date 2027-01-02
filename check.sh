@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Everything CI checks, in two parts that run beside each other there:
-#   ./check.sh          C# and app; with --e2e also whole games against the site as it runs in operation
-#   ./check.sh --phone  the version for the phone: builds it into artifacts/phone and plays it
+#   ./check.sh          C# and app; with --e2e also whole games against the site as it runs in operation, with both halves of the app
+#   ./check.sh --alone  the half for playing alone by itself: builds it into artifacts/alone and plays it where there is no server
 set -euo pipefail
 
 # What hangs ends by itself and says so: otherwise whoever waits for it waits for nothing.
@@ -14,14 +14,14 @@ fi
 
 cd "$(dirname "$0")"
 
-if [ "${1:-}" = "--phone" ]; then
-  echo "== The version for the phone"
+if [ "${1:-}" = "--alone" ]; then
+  echo "== The half for playing alone, by itself"
   # Whoever still has the version that was published first has to get this one. Its files stand on the branch gh-pages.
   git fetch --quiet origin gh-pages
   mkdir -p artifacts/first-version
   git archive FETCH_HEAD:app | tar x -C artifacts/first-version
-  rm -rf artifacts/phone
-  docker build --quiet -f Dockerfile.offline --output artifacts/phone .
+  rm -rf artifacts/alone
+  docker build --quiet --target alone --output artifacts/alone .
   (cd app && npm run --silent e2e -- offline)
   echo "all good"
   exit

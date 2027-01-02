@@ -4,7 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace SidiBarrani.Rooms.Api;
 
-/// <summary>How requests are read and screens written, the same for the server and for the version inside the page.</summary>
+/// <summary>How requests are read and screens written, the same on the server and inside the page.</summary>
 public static class ApiJson
 {
     public static readonly JsonSerializerOptions Options = Configured(new JsonSerializerOptions(JsonSerializerDefaults.Web));

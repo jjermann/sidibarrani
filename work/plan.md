@@ -8,48 +8,29 @@ and stays in `git log`.
 The page was published for the first time on 1 January 2027, and the maintainer's devices have updated themselves from the very first version. Left:
 **try one Android phone and one iPhone** of somebody who has never installed it. The shorter steps for installing go out with the next publishing.
 
-Left from the reviews, all branches are merged: the last fixes of the solo version were tested but not reviewed by a fresh agent; scripts smuggled in through a name were only looked for in the code, not tried in
-the finished app; the base images were not checked for known holes; on a small phone on its side (up to about 670 px wide) the stamp of a Sidi lies
-over the end of the sentence beside it in the head of the table.
+Left from the reviews, all branches are merged: scripts smuggled in through a name were only looked for in the code, not tried in the finished
+app; the base images were not checked for known holes; on a small phone on its side (up to about 670 px wide) the stamp of a Sidi lies over the end
+of the sentence beside it in the head of the table.
 
 The long training starts on 1 January at 22:00 (`artifacts/training/tonight.sh`), results in `artifacts/training/night-results.txt`. `joint4` goes into the
 app only if it does better with the stranger `apart3` and is no weaker in the `duel`. `joint3` was not better in the duel (+0.5 ± 1.8) and stayed out.
 
 ## Next, in this order
 
-1. **One app,** see below: alone on the device, with friends on the server, one address.
-2. **A server for friends,** see below.
-3. **The AI plays well with people,** see below.
+1. **A server for friends,** see below.
+2. **The AI plays well with people,** see below.
 
 Later: look back at a finished round with open hands; the score sheet at the side on tablet and computer; spoken bids; how rounds
 are summed and rounded; when a team may declare victory; Weisen and Stöck (extra points only); login; team names; a successor for
 `openapi-typescript`, which gets no more updates.
 
+Not now: a program for the app stores. iPhone: a Mac, 99 USD a year, or reinstalling every 7 days. Android: registration with Google, and every
+update is a new file. And a program's pages come from another origin than the server, which breaks cookie, stream and links. The same files can
+still be wrapped later, if the iPhone loses games, if invitations have to open the app, or if the phone is too slow for the AI.
+
 `artifacts/` is outside git: `site/` is what stands on GitHub Pages, `site-next/` what comes next, `first-version/` the app that was published
 first, for a test, `training/` has networks and logs, `rounds/` the finished rounds of the development server, `reviews/` the trial code of the
 two architecture reviews.
-
-## One app
-
-Today there are two: the version for the phone plays alone, the app that our server hands out plays alone and with friends. They become one app
-with two halves behind one address. Nothing has to be installed, and a game with friends is decided on the server only. The maintainer's word of
-1 January 2027: also while there is no server on the internet yet, and without a domain of our own.
-
-```
-/app/   playing alone   the version for the phone as it is: C# in the page, stored on the device; runs on GitHub Pages too
-/       with friends    always fresh from the server, without a service worker, so never older than the server
-```
-
-**A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
-there is a server at its address; where there is none, friends are grey as today. Each half looks only after its own table: today both ask
-for the codes of both, do not find the other one's and forget it. One end-to-end flow goes through both halves.
-
-**Rejected: one single build for both.** An installed app keeps its files, so after an update of the server it would be older than the server;
-everybody who follows an invitation would load about 10 MB; and it saves about 30 lines. It can still come later, on top of this.
-
-**Not now:** a program for the app stores. iPhone: a Mac, 99 USD a year, or reinstalling every 7 days. Android: registration with Google, and
-every update is a new file. And a program's pages come from another origin than the server, which breaks cookie, stream and links. The same files
-can still be wrapped later, if the iPhone loses games, if invitations have to open the app, or if the phone is too slow for the AI.
 
 ## A server for friends
 
@@ -90,7 +71,11 @@ of the others (nothing measurable).
 
 - **On the first two phones,** Android and iPhone: how long does the first start take, and the next one? Is the game still there after a locked
   phone, and after a day? Does a touch answer at once while an AI thinks? Is everything still in reach with the large text that many older
-  people set on Android? It makes the page as narrow as 280 px, and nobody has looked at that yet.
+  people set on Android? It makes the page as narrow as 280 px, and nobody has looked at that yet. On an iPhone: does a swipe back on a page that a
+  row has opened ("So geht es", the rules) leave the app instead of closing that page? And once there is a server: alone, over to the friends and
+  back, does it ever say that the game is open in another window?
+- **Joining a running game.** Whoever has the link or the code can take the seat of an AI at any time, with cards from the next deal
+  (`docs/product.md`, number 3). Is that right, or should it be settled before the game who plays?
 - **The old card pictures** are out of the history of every branch. GitHub keeps old commits for a while for whoever knows their number; only its
   support or a repository created anew removes them for good. Is that needed?
 - **For the server:** whose account, which address? The address should be final before friends install the app: another one is another app,

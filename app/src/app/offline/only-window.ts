@@ -50,7 +50,12 @@ function hold(options: LockOptions, lost: () => void): Promise<boolean> {
         isHeld = true;
         resolve(true);
 
-        return new Promise<void>(() => undefined);
+        // Some iPhones keep the lock of a page that was only left (WebKit 283528), and the next one would say that the game is open elsewhere.
+        return new Promise<void>((giveBack) => {
+          window.addEventListener('pagehide', () => {
+            giveBack();
+          });
+        });
       })
       .catch(() => {
         if (isHeld) {

@@ -1,10 +1,10 @@
 import { DestroyRef, effect, inject, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { whenBack } from '../shared/when-back';
 import { Line, Stream } from './line';
 
 const RETRY_AFTER_MS: number = 1500;
 // The server repeats the newest value every 20 seconds: longer silence means that the connection is dead.
 const SILENCE_MS: number = 45_000;
-const NETWORK_CHANGES: string[] = ['online', 'offline'];
 
 export interface Live<T> {
   /** The newest value, or null as long as there is none. */
@@ -96,13 +96,6 @@ export function live<T>(url: () => string | null): Live<T> {
     }
   };
 
-  // A stream that lived through a locked phone or a change of the network may look open and be dead, so it is always opened again.
-  const wakeUp: () => void = () => {
-    if (document.visibilityState === 'visible') {
-      reopen();
-    }
-  };
-
   effect(() => {
     const address: string | null = url();
     value.set(null);
@@ -116,17 +109,9 @@ export function live<T>(url: () => string | null): Live<T> {
     }
   });
 
-  document.addEventListener('visibilitychange', wakeUp);
-  NETWORK_CHANGES.forEach((change: string) => {
-    window.addEventListener(change, wakeUp);
-  });
-  inject(DestroyRef).onDestroy(() => {
-    document.removeEventListener('visibilitychange', wakeUp);
-    NETWORK_CHANGES.forEach((change: string) => {
-      window.removeEventListener(change, wakeUp);
-    });
-    close();
-  });
+  // A stream that lived through a locked phone or a change of the network may look open and be dead, so it is always opened again.
+  whenBack(reopen);
+  inject(DestroyRef).onDestroy(close);
 
   return { value, isConnected, isGone, reopen };
 }

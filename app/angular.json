@@ -34,6 +34,7 @@
               "index": { "input": "src/index.offline.html", "output": "index.html" },
               "webWorkerTsConfig": "tsconfig.worker.json",
               "outputPath": "dist/offline",
+              "optimization": { "styles": { "inlineCritical": false } },
               "assets": [
                 { "glob": "**/*", "input": "public" },
                 { "glob": "**/*", "input": "offline/public" }

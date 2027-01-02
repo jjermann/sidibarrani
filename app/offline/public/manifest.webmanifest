@@ -4,7 +4,7 @@
   "description": "Sidi Barrani gegen KI, auch ohne Internet",
   "lang": "de-CH",
   "start_url": "./",
-  "scope": "./",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#12382a",
   "theme_color": "#12382a",

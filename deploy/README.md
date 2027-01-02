@@ -1,7 +1,8 @@
 # Putting it online
 
 One small Linux server, a name that leads to it, and two containers (`compose.yaml`): Caddy, which gets the certificate for HTTPS by itself, and
-our server behind it. What to settle before: [docs/security.md](../docs/security.md).
+our server behind it. The server hands out the whole app: under `/` the half for friends, under `/app/` the one for playing alone. What to settle
+before: [docs/security.md](../docs/security.md).
 
 > **Untried so far:** a real server, a certificate for a real name, and the workflow that publishes the image. Tried with every
 > `./check.sh --e2e`: the same two containers on one's own computer.
@@ -28,7 +29,7 @@ our server behind it. What to settle before: [docs/security.md](../docs/security
 
 | | |
 | --- | --- |
-| Update; running games end | the new tag into `.env`, then `git pull && docker compose pull && docker compose up --detach --force-recreate` |
+| Update; running games with friends end | the new tag into `.env`, then `git pull && docker compose pull && docker compose up --detach --force-recreate` |
 | Back to an earlier version | the same with its tag |
 | Look at the logs | `docker compose logs --follow server`; without `server` also those of Caddy, which notes "aborting with incomplete response" whenever somebody leaves a table |
 | Is everything running? | `docker compose ps` |

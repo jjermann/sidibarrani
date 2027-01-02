@@ -1,7 +1,9 @@
 import { computed, DestroyRef, inject, Injectable, Signal, signal, WritableSignal } from '@angular/core';
 import { Line, News, Stream } from '../api/line';
+import { Obstacle, OtherHalf, wayTo } from '../api/other-half';
 import { Deck } from '../api/types';
 import { Notices } from '../shared/notices';
+import { stored } from '../shared/stored';
 import { TEXTS } from '../texts/texts';
 import { KeptFiles } from './kept-files';
 import { FromTables, ToTables } from './messages';
@@ -36,7 +38,7 @@ export class LineInPage extends Line {
   private last: number = 0;
   private tables: Worker | null = this.start();
 
-  public override readonly canShare: boolean = false;
+  public override readonly isShared: boolean = false;
   public override readonly news: Signal<News | null> = computed(() =>
     this.isTableLost()
       ? { text: TEXTS.offline.tableLost, button: null }
@@ -87,6 +89,18 @@ export class LineInPage extends Line {
     this.send({ kind: 'open', id, code });
 
     return stream;
+  }
+
+  /**
+   * These files may come from our server or from a host like GitHub Pages, where there is none. What was in the way last time is most likely
+   * still there: so nothing changes before one's eyes with every start.
+   */
+  public override otherHalf(): OtherHalf {
+    return wayTo(
+      '../',
+      '../api/rooms',
+      stored<Obstacle | ''>('sidibarrani.wayToFriends', '', (obstacle: Obstacle | '') => obstacle in TEXTS.start.obstacles),
+    );
   }
 
   private start(): Worker {

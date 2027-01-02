@@ -71,8 +71,8 @@ export const TEXTS = defineTexts({
     friendsAgain: 'Mit Freunden weiterspielen',
     nobodyElse: 'Dein Tisch ist noch offen',
     newTable: 'Neuer Tisch',
-    noConnection: 'Keine Verbindung',
-    noFriends: 'Geht in dieser Version noch nicht',
+    /** What keeps somebody from one of the two ways. */
+    obstacles: { NotHere: 'Geht in dieser Version noch nicht', NoConnection: 'Keine Verbindung' },
     enterCode: 'Code eingeben',
     code: 'Code vom Tisch',
     codePlaceholder: 'sechs Zeichen',

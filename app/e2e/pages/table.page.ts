@@ -5,6 +5,8 @@ import { takeDeck } from './deck-sheet';
 const CARDS_PER_HAND: number = 9;
 const ENABLED: { disabled: false } = { disabled: false };
 const NEXT_LOOK_MS: number = 1000;
+/** On the first visit to the half for playing alone everything comes at once, and the pictures of the cards wait for their turn. */
+const ALL_PICTURES: { timeout: number } = { timeout: 30_000 };
 
 /** What somebody does before anything else, whenever it is possible. */
 export type Wish = 'bid' | 'sidi' | null;
@@ -60,9 +62,10 @@ export class TablePage {
   }
 
   public static async of(page: Page): Promise<TablePage> {
+    // The way here may lead to the other half of the app, and a page that is about to go answers no question.
+    await page.getByRole('group', { name: TEXTS.table.hand }).waitFor();
     const table: TablePage = new TablePage(page, await page.evaluate(() => !matchMedia('(hover: hover)').matches));
-    await table.hand.waitFor();
-    await expect.poll(async () => (await table.cards()).length).toBe(CARDS_PER_HAND);
+    await expect.poll(async () => (await table.cards()).length, ALL_PICTURES).toBe(CARDS_PER_HAND);
 
     return table;
   }

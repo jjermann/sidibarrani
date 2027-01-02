@@ -43,7 +43,7 @@ h1 {
 
   // Why it cannot be touched has to be read.
   &--off:disabled,
-  &--opening:disabled {
+  &--taken:disabled {
     opacity: 1;
   }
 }

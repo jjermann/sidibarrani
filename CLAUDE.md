@@ -48,7 +48,8 @@ All documents and who they are for: `README.md`.
 - `dotnet run --project src/SidiBarrani.AppHost`: server and app for development, app on http://localhost:4200
 - `./check.sh`: build, tests, types, lint; `--e2e` adds the end-to-end tests through Caddy, as in operation (needs Docker, and once
   `npx playwright install chromium webkit` in `app/`)
-- `./check.sh --phone`: builds the version for the phone, a folder of files, into `artifacts/phone` and plays it (needs the same)
+- `./check.sh --alone`: builds the half for playing alone, a folder of files, into `artifacts/alone` and plays it (needs the same); from there
+  the development server hands it out under `/app/`
 - `npm run types` in `app/` after a change of the API
 
 Never edit by hand: `app/openapi.json`, `app/src/app/api/schema.ts`.

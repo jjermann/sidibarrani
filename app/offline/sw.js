@@ -27,6 +27,9 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// What the page asks a server beside its own files does not go through here.
 self.addEventListener('fetch', (event) => {
-  event.respondWith(caches.match(event.request, { cacheName: VERSION, ignoreSearch: true }).then((kept) => kept ?? fetch(event.request)));
+  if (event.request.url.startsWith(self.registration.scope)) {
+    event.respondWith(caches.match(event.request, { cacheName: VERSION, ignoreSearch: true }).then((kept) => kept ?? fetch(event.request)));
+  }
 });

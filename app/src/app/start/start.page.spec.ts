@@ -1,8 +1,13 @@
-import { signal, WritableSignal } from '@angular/core';
+import { Location } from '@angular/common';
+import { provideLocationMocks, SpyLocation } from '@angular/common/testing';
+import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { Line, News } from '../api/line';
+import { Obstacle } from '../api/other-half';
 import { Reply, RoomApi } from '../api/room-api';
 import { OpenRoomRequest, RoomScreen, RoomSummary } from '../api/types';
 import { Me, Preferences } from '../shared/me';
@@ -28,24 +33,47 @@ const ALONE: RoomScreen = createExampleRoom({
 const FRIENDS: RoomScreen = createExampleRoomWith('Left', { isFree: false, name: 'Beat' }, { code: 'FRIEND', isPlaying: true });
 const WITH_BEAT: RoomSummary = { code: 'FRIEND', names: ['Anna', 'Beat'], freeSeats: 2, isPlaying: true };
 
+@Component({ template: '' })
+class SomeTable {}
+
 describe('StartPage', () => {
   let fixture: ComponentFixture<StartPage>;
   let api: RoomApiStub;
   let me: Me;
   let streams: EventSourceStub[];
   let visited: unknown[];
+  let navigation: MockInstance<Router['navigate']>;
   let news: WritableSignal<News | null>;
+  /** What is in the way to the other half, and every wish that somebody has gone there with. */
+  let obstacle: WritableSignal<Obstacle | ''>;
+  let crossings: string[];
 
-  /** Somebody comes with this browser, and with what it remembers. */
+  /** Somebody comes with this browser, and with what it remembers, to the half for friends. */
   function arrive(): void {
     streams = stubEventSource();
     visited = [];
+    crossings = [];
     api = createRoomApiStub([ALONE, FRIENDS]);
     news = signal<News | null>(null);
-    TestBed.configureTestingModule({
-      providers: [api.provider, provideRouter([]), { provide: Line, useFactory: () => Object.assign(new Line(), { news }) }],
+    obstacle = signal<Obstacle | ''>('');
+    const otherHalf = (): ReturnType<Line['otherHalf']> => ({
+      obstacle,
+      go: async (wish) => {
+        crossings.push(wish);
+
+        // Where nothing is in the way, the page is gone by then.
+        await (obstacle() === '' ? new Promise(() => undefined) : undefined);
+      },
     });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+    TestBed.configureTestingModule({
+      providers: [
+        api.provider,
+        provideRouter([], withComponentInputBinding()),
+        provideLocationMocks(),
+        { provide: Line, useFactory: () => Object.assign(new Line(), { news, otherHalf }) },
+      ],
+    });
+    navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
       visited.push(commands);
 
       return Promise.resolve(true);
@@ -57,6 +85,11 @@ describe('StartPage', () => {
   async function open(): Promise<void> {
     fixture = TestBed.createComponent(StartPage);
     await fixture.whenStable();
+  }
+
+  /** Before the page opens: this is the half for playing alone. */
+  function beAlone(): void {
+    Object.assign(TestBed.inject(Line), { isShared: false });
   }
 
   /** The server is there, and knows these open tables. */
@@ -84,6 +117,7 @@ describe('StartPage', () => {
   });
 
   it('should deal at once when somebody plays alone, without asking for a name', async () => {
+    beAlone();
     await open();
 
     await press(page.getByRole('button', { name: /Allein spielen\s*Hausregeln, KI stark/ }));
@@ -110,6 +144,7 @@ describe('StartPage', () => {
     me.rules.set({ preset: 'Custom', rules });
     me.levels.set(['Strong', 'Good', 'Good', 'Good']);
     me.pace.set(createExamplePace({ speed: 'Slow', countAlong: true }));
+    beAlone();
     await open();
 
     await press(page.getByRole('button', { name: /Eigene Regeln, KI gut/ }));
@@ -132,6 +167,7 @@ describe('StartPage', () => {
 
   it('should not send own rules along with a preset, whatever they are', async () => {
     me.rules.set({ preset: 'Published', rules: createExampleRules({ target: 500 }) });
+    beAlone();
     await open();
 
     await press(page.getByRole('button', { name: /Offizielle Regeln, KI stark/ }));
@@ -152,6 +188,7 @@ describe('StartPage', () => {
 
         return wishes.length === 1 ? first : next;
       });
+      beAlone();
       await open();
       await press(page.getByRole('button', { name: /Allein spielen/ }));
       await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toBeEnabled();
@@ -299,24 +336,35 @@ describe('StartPage', () => {
       me.friends.set('FRIEND');
     });
 
-    it('should lead back to both, with how it stands and who is there', async () => {
+    it('should lead back to the friends, with who is there, and over to the game alone', async () => {
       await open();
       await connect();
 
-      await press(page.getByRole('button', { name: /Allein weiterspielen\s*Wir 65, Gegner 90/ }));
-      await press(page.getByRole('button', { name: /Mit Freunden weiterspielen\s*Beat/ }));
-
-      expect(visited).toEqual([
-        ['/tisch', 'ALONE2'],
-        ['/tisch', 'FRIEND'],
-      ]);
-      expect(api.calls).toEqual([]);
+      await press(page.getByRole('button', { name: /^\s*Mit Freunden weiterspielen\s*Beat\s*$/ }));
       expect(yellow()).toEqual(['Mit Freunden weiterspielen']);
+      await press(page.getByRole('button', { name: /^\s*Allein weiterspielen\s*$/ }));
+
+      expect(visited).toEqual([['/tisch', 'FRIEND']]);
+      expect(crossings).toEqual(['play']);
+      expect(api.calls).toEqual([]);
     });
 
-    it('should have its rows at their place before the server has said what became of the tables', async () => {
+    it('should lead back to the game alone, with how it stands, and over to the friends', async () => {
+      beAlone();
+      await open();
+
+      await press(page.getByRole('button', { name: /^\s*Allein weiterspielen\s*Wir 65, Gegner 90\s*$/ }));
+      expect(yellow()).toEqual(['Allein weiterspielen']);
+      await press(page.getByRole('button', { name: /^\s*Mit Freunden weiterspielen\s*$/ }));
+
+      expect(visited).toEqual([['/tisch', 'ALONE2']]);
+      expect(crossings).toEqual(['play']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should have its rows at their place before the server has said what became of the table', async () => {
       const tops = (): number[] =>
-        ['Neues Spiel', 'Neuer Tisch', 'Code eingeben', 'Einstellungen'].map(
+        ['Neuer Tisch', 'Code eingeben', 'Einstellungen'].map(
           (name) => page.getByRole('button', { name }).element().getBoundingClientRect().top,
         );
       await open();
@@ -325,7 +373,6 @@ describe('StartPage', () => {
 
       await connect();
 
-      await expect.element(page.getByRole('button', { name: 'Neues Spiel' })).toBeEnabled();
       await expect.element(page.getByRole('button', { name: 'Neuer Tisch' })).toBeEnabled();
       expect(tops()).toEqual(before);
     });
@@ -339,25 +386,41 @@ describe('StartPage', () => {
       await expect.element(page.getByRole('button', { name: /Mit Freunden/ })).toMatchTextContent('Dein Tisch ist noch offen');
     });
 
-    it.each<{ why: string; rooms: RoomScreen[] }>([
-      { why: 'they are gone', rooms: [] },
-      { why: 'their seats are free again', rooms: [ALONE, FRIENDS].map((room) => ({ ...room, isSeated: false })) },
-      { why: 'the game alone is over', rooms: [{ ...ALONE, isPlaying: false }] },
-    ])('should forget them when $why', async ({ rooms }) => {
-      vi.spyOn(TestBed.inject(RoomApi), 'find').mockImplementation(async (code) => rooms.find((room) => room.code === code) ?? null);
+    it.each<{ why: string; table: RoomScreen | null }>([
+      { why: 'it is gone', table: null },
+      { why: 'the own seat is free again', table: { ...FRIENDS, isSeated: false } },
+    ])('should forget the table with friends when $why, and not ask for the game alone: that is in the other half', async ({ table }) => {
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find').mockResolvedValue(table);
       await open();
 
       await connect();
 
-      await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toHaveClass('primary');
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toBeVisible();
-      expect([me.alone(), me.friends()]).toEqual(['', '']);
+      await expect.element(page.getByRole('button', { name: /Allein weiterspielen/ })).toHaveClass('primary');
+      expect([me.alone(), me.friends()]).toEqual(['ALONE2', '']);
+      expect(find.mock.calls).toEqual([['FRIEND']]);
+    });
+
+    it.each<{ why: string; table: RoomScreen | null }>([
+      { why: 'it is gone', table: null },
+      { why: 'the own seat is free again', table: { ...ALONE, isSeated: false } },
+      { why: 'it is over', table: { ...ALONE, isPlaying: false } },
+    ])('should forget the game alone when $why, and not ask for the friends: they are in the other half', async ({ table }) => {
+      const find = vi.spyOn(TestBed.inject(RoomApi), 'find').mockResolvedValue(table);
+      beAlone();
+
+      await open();
+
+      await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toHaveClass('primary');
+      await expect.element(page.getByRole('button', { name: /Mit Freunden weiterspielen/ })).toBeVisible();
+      expect([me.alone(), me.friends()]).toEqual(['', 'FRIEND']);
+      expect(find.mock.calls).toEqual([['ALONE2']]);
     });
 
     it('should only give up the running game for a new one when that is meant', async () => {
       const question = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+      beAlone();
       await open();
-      await connect();
 
       await press(page.getByRole('button', { name: 'Neues Spiel' }));
       const afterNo: unknown[] = [...api.calls];
@@ -443,18 +506,18 @@ describe('StartPage', () => {
       expect(visited).toEqual([]);
     });
 
-    it('should not take them for gone when nobody could be asked', async () => {
+    it('should not take a table for gone when nobody could be asked', async () => {
       const find = vi.spyOn(TestBed.inject(RoomApi), 'find').mockRejectedValueOnce(new TypeError('Failed to fetch'));
       await open();
       await connect();
-      const afterTheFailure: string = me.alone();
+      const afterTheFailure: string = me.friends();
 
       streams[0]!.fail();
       await connect();
 
-      await expect.element(page.getByRole('button', { name: /Allein weiterspielen/ })).toMatchTextContent('Wir 65, Gegner 90');
-      expect(afterTheFailure).toBe('ALONE2');
-      expect(find).toHaveBeenCalledWith('ALONE2');
+      await expect.element(page.getByRole('button', { name: /Mit Freunden weiterspielen/ })).toMatchTextContent('Beat');
+      expect(afterTheFailure).toBe('FRIEND');
+      expect(find).toHaveBeenCalledTimes(2);
     });
 
     it('should not list the own table among those one could join', async () => {
@@ -565,37 +628,230 @@ describe('StartPage', () => {
     });
   });
 
-  describe('when nobody else can come', () => {
-    beforeEach(() => {
-      Object.assign(TestBed.inject(Line), { canShare: false });
+  it('should lead to the other half for a game alone, and say how it begins there', async () => {
+    await open();
+
+    await press(page.getByRole('button', { name: /Allein spielen\s*Hausregeln, KI stark/ }));
+
+    expect(crossings).toEqual(['play']);
+    expect(api.calls).toEqual([]);
+    expect(visited).toEqual([]);
+    await expect.element(page.getByRole('button', { name: /Allein spielen\s*Gleich geht es los …/ })).toBeDisabled();
+  });
+
+  it('should stay and say so when the half for playing alone cannot be reached', async () => {
+    await open();
+    await connect();
+
+    obstacle.set('NoConnection');
+    await press(page.getByRole('button', { name: /Allein spielen\s*Keine Verbindung/ }));
+
+    expect(crossings).toEqual(['play']);
+    await expect.element(page.getByRole('button', { name: /Allein spielen\s*Keine Verbindung/ })).toBeEnabled();
+    expect(yellow()).toEqual([]);
+  });
+
+  describe('when it is the half for playing alone', () => {
+    it.each([
+      { button: /Mit Freunden spielen\s*Tisch öffnen und einladen/, wish: 'play' },
+      { button: 'Code eingeben', wish: 'code' },
+    ])('should lead to the friends with one tap ($wish)', async ({ button, wish }) => {
+      beAlone();
+      await open();
+
+      await press(page.getByRole('button', { name: button }));
+
+      expect(crossings).toEqual([wish]);
+      expect(api.calls).toEqual([]);
     });
 
-    it('should show that friends are not possible here, and offer and ask nothing that has to do with them', async () => {
+    it('should show that friends are not possible here, and ask nothing that has to do with them', async () => {
+      obstacle.set('NotHere');
+      beAlone();
       await open();
 
       await expect.element(page.getByRole('button', { name: /Mit Freunden spielen\s*Geht in dieser Version noch nicht/ })).toBeDisabled();
-      expect(page.getByText('Code eingeben').elements()).toEqual([]);
+      await expect.element(page.getByRole('button', { name: 'Code eingeben' })).toBeDisabled();
       expect(page.getByLabelText('Dein Name').elements()).toEqual([]);
       expect(page.getByText(/Dein Name/).elements()).toEqual([]);
       expect(streams).toEqual([]);
     });
 
-    it('should lead back to the game alone', async () => {
-      me.alone.set('ALONE2');
+    it('should not call anybody back to the table who has gone elsewhere until it was there', async () => {
+      let isThere: (table: Reply<string>) => void = () => undefined;
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockReturnValue(
+        new Promise((resolve) => {
+          isThere = resolve;
+        }),
+      );
+      beAlone();
+      await open();
+      await press(page.getByRole('button', { name: /Allein spielen/ }));
+
+      fixture.destroy();
+      isThere({ value: 'NEW234', isRefused: false });
+      await settle();
+
+      expect(visited).toEqual([]);
+    });
+
+    it('should try again with a touch when there is only no connection to the friends', async () => {
+      obstacle.set('NoConnection');
+      beAlone();
       await open();
 
-      await press(page.getByRole('button', { name: /Allein weiterspielen\s*Wir 65, Gegner 90/ }));
+      await press(page.getByRole('button', { name: /Mit Freunden spielen\s*Keine Verbindung/ }));
 
-      expect(visited).toEqual([['/tisch', 'ALONE2']]);
+      expect(crossings).toEqual(['play']);
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toBeEnabled();
+    });
+
+    it('should not move anything when it turns out what is in the way', async () => {
+      const top = (): number => page.getByRole('button', { name: 'Einstellungen' }).element().getBoundingClientRect().top;
+      beAlone();
+      await open();
+      const before: number = top();
+
+      obstacle.set('NotHere');
+      await expect.element(page.getByRole('button', { name: 'Code eingeben' })).toBeDisabled();
+
+      expect(top()).toBe(before);
     });
 
     it('should say that it is about to begin as long as the tables have not started', async () => {
       vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockReturnValue(new Promise(() => undefined));
+      beAlone();
       await open();
 
       await press(page.getByRole('button', { name: /Allein spielen/ }));
 
       await expect.element(page.getByRole('button', { name: /Allein spielen\s*Gleich geht es los …/ })).toBeDisabled();
+    });
+  });
+
+  describe('when somebody comes from the other half with one tap', () => {
+    /** Gives back what the address has become since, one after the other. */
+    async function comeOver(wish: string = 'play'): Promise<() => string[]> {
+      const location: Location = TestBed.inject(Location);
+      navigation.mockRestore();
+      TestBed.inject(Router).resetConfig([
+        { path: '', component: StartPage },
+        { path: 'tisch/:code', component: SomeTable },
+      ]);
+      await RouterTestingHarness.create(`/?${wish}`);
+      await settle();
+
+      return () => (location instanceof SpyLocation ? location.urlChanges.slice(1) : []);
+    }
+
+    it('should deal at once, and only once: the tap goes out of the address', async () => {
+      beAlone();
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/NEW234']);
+      expect(api.calls).toEqual([['openRoom', expect.objectContaining({ isShared: false, isReady: true })]]);
+    });
+
+    it('should keep the tap until the game is there: a new version that loads the page anew would swallow it', async () => {
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockReturnValue(new Promise(() => undefined));
+      beAlone();
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.element(page.getByRole('button', { name: /Allein spielen\s*Gleich geht es los …/ })).toBeDisabled();
+      expect(addresses()).toEqual([]);
+    });
+
+    it('should go on with the game that is remembered', async () => {
+      me.alone.set('ALONE2');
+      beAlone();
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/ALONE2']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should deal another game when the one that is remembered has come to its end', async () => {
+      me.alone.set('ALONE2');
+      vi.spyOn(TestBed.inject(RoomApi), 'find').mockResolvedValue({ ...ALONE, isPlaying: false });
+      beAlone();
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/NEW234']);
+    });
+
+    it('should not deal another game when the one to go on with is gone', async () => {
+      me.alone.set('GONE23');
+      beAlone();
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toBeEnabled();
+      expect(addresses()).toEqual(['replace: /']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should open a table for friends at once under a name it knows', async () => {
+      me.name.set('Anna');
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/NEW234']);
+      expect(api.calls).toEqual([['openRoom', expect.objectContaining({ name: 'Anna', isShared: true })]]);
+    });
+
+    it('should go back to the friends where they are', async () => {
+      me.friends.set('FRIEND');
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/FRIEND']);
+    });
+
+    it('should not open another table when that of the friends is gone, and say so', async () => {
+      me.name.set('Anna');
+      me.friends.set('GONE23');
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.element(page.getByRole('button', { name: /Mit Freunden spielen/ })).toBeEnabled();
+      expect(TestBed.inject(Notices).current()).toBe('Diesen Tisch gibt es nicht mehr.');
+      expect(addresses()).toEqual(['replace: /']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should lead to the friends also when they have given the own seat away: one can sit down again', async () => {
+      me.name.set('Anna');
+      me.friends.set('FRIEND');
+      vi.spyOn(TestBed.inject(RoomApi), 'find').mockResolvedValue({ ...FRIENDS, isSeated: false });
+
+      const addresses: () => string[] = await comeOver();
+
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/FRIEND']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should ask for the name at once when it does not know it', async () => {
+      const addresses: () => string[] = await comeOver();
+
+      await expect.element(page.getByLabelText('Dein Name')).toHaveFocus();
+      expect(addresses()).toEqual(['replace: /']);
+      expect(api.calls).toEqual([]);
+    });
+
+    it('should have a code typed at once, and nothing else', async () => {
+      me.name.set('Anna');
+
+      const addresses: () => string[] = await comeOver('code');
+
+      await expect.element(page.getByLabelText('Code vom Tisch')).toHaveFocus();
+      expect(addresses()).toEqual(['replace: /']);
+      await userEvent.fill(page.getByLabelText('Code vom Tisch'), 'friend');
+      await expect.poll(addresses).toEqual(['replace: /', '/tisch/FRIEND']);
+      expect(api.calls).toEqual([]);
     });
   });
 

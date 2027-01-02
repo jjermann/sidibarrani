@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, InputSignal } from '@angular/core';
+import { Component, effect, ElementRef, inject, input, InputSignal, untracked } from '@angular/core';
 import { PageHeadComponent } from './page-head.component';
 
 /**
@@ -28,6 +28,18 @@ export class SubPageComponent {
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   public readonly title: InputSignal<string> = input.required<string>();
+  /** Somebody has come for this page: it opens by itself. */
+  public readonly isWanted: InputSignal<boolean> = input<boolean>(false);
+
+  public constructor() {
+    effect(() => {
+      if (this.isWanted()) {
+        untracked(() => {
+          this.open();
+        });
+      }
+    });
+  }
 
   /** Where there is something to type, one can begin at once; otherwise keys go on from the way back. */
   public open(): void {

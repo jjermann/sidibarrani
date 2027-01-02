@@ -5,16 +5,17 @@ What the app is and what it is not (the PRD). How it is built: `architecture.md`
 > What of this is built already: `work/plan.md`.
 
 A web app to play Sidi Barrani with friends, with AI players, or with any mix of the two. It runs in the browser on
-phone and computer. It is a private project for a small circle, not a public platform.
+phone and computer: nothing has to be installed, and whoever likes puts it on the home screen, where it looks like any other app. It is a
+private project for a small circle, not a public platform.
 
 ## What you can do
 
 1. **Play alone.** One touch deals, for you and three AI players. Nobody asks for your name, and nobody else can come to this
-   table. For this there is also a version to install, on the phone and on the computer, which needs no internet; friends cannot come to that one
-   yet.
+   table. The game runs on your own device, and after the first visit also without internet.
 2. **Play with friends.** Someone opens a table and invites: with a link, a QR code, or a short code to read out. Whoever
    comes types a name and takes a seat. No account, no password. Only whoever was invited finds the table, unless somebody
-   shows it on the start page: then whoever opens the app can join.
+   shows it on the start page: then whoever opens the app can join. The game runs on a server, which shows everybody only their own cards; where
+   there is none, this way is grey.
 3. **Mix.** A seat belongs to a person, or it is free and an AI plays there until somebody comes, before a game and in the
    middle of one. Whoever comes during a round gets cards with the next deal. An AI can also stand in for someone who has
    lost the connection.
@@ -36,7 +37,7 @@ There are three places to set something, with one question each: **Einstellungen
 and the rules and the strength of the AIs that my games begin with), the **page of a table with friends** (what do we play this time), and the
 **menu in a game** (what can still change, for everybody or only for me). A table begins with the settings of whoever opens it, and what is
 changed there counts only there. Only the pace is remembered from the last table, and whether it counted along. What is mine stays in the browser
-of this device.
+of this device, and counts alone as with friends.
 
 ## What always holds
 

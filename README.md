@@ -14,11 +14,14 @@ dotnet run --project src/SidiBarrani.AppHost
 Then open **http://localhost:4200**. The first start takes a minute longer, because it installs the packages of the app. The page that opens by
 itself shows the logs of server and app.
 
+That is the half of the app for playing with friends. The half for playing alone has its C# in the page and is built apart, once for a try and
+again after a change (some minutes, needs Docker): `docker build --target alone --output artifacts/alone .` Without it `/app/` says so.
+
 ## Check it
 
 `./check.sh` builds and tests everything, as GitHub does for every push. `./check.sh --e2e` also plays whole games against the site as it runs in
-operation, and `./check.sh --phone` builds the version for the phone and plays that; both need Docker, and once
-`npx playwright install chromium webkit` in `app/`.
+operation, with both halves of the app, and `./check.sh --alone` builds the half for playing alone and plays it where there is no server and no
+internet; both need Docker, and once `npx playwright install chromium webkit` in `app/`.
 
 ## Read about it
 

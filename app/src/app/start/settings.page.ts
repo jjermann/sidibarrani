@@ -17,7 +17,7 @@ import { NewGameSettingsComponent } from './new-game-settings.component';
       <app-page-head [title]="texts.settings.title" [backTo]="texts.common.toStart" (back)="goHome()" />
       <section class="box">
         <h2 class="box__title">{{ texts.settings.forMe }}</h2>
-        @if (canShare) {
+        @if (isShared) {
           <app-name-field />
         }
         <app-own-settings (lookAtDecks)="decks.show()" />
@@ -31,8 +31,8 @@ export class SettingsPage {
   private readonly router: Router = inject(Router);
 
   protected readonly texts: typeof TEXTS = TEXTS;
-  /** Where nobody else can come, nobody reads the name. */
-  protected readonly canShare: boolean = inject(Line).canShare;
+  /** In the half for playing alone nobody reads the name. */
+  protected readonly isShared: boolean = inject(Line).isShared;
 
   protected goHome(): void {
     void this.router.navigate(['/']);

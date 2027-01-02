@@ -158,17 +158,20 @@ describe('KeptFiles', () => {
     expect(restarts).toBe(1);
   });
 
-  it('should let a new version that nobody wanted take over with the next start, but not in the middle of a game', async () => {
+  it.each([
+    { when: 'in the middle of a game', address: '/tisch/ABC234' },
+    { when: 'when somebody comes with one tap from the other half, and wants to play at once', address: '/?play' },
+  ])('should let a new version that nobody wanted take over with the next start, but not $when', async ({ address }) => {
     browser.registration.install();
 
-    await goTo('/tisch/ABC234');
+    await goTo(address);
     await keep();
-    const inTheGame: number = restarts;
+    const atFirst: number = restarts;
     const isOffered: boolean = files().hasNewVersion();
     await goTo('/');
     await keep();
 
-    expect(inTheGame).toBe(0);
+    expect(atFirst).toBe(0);
     expect(isOffered).toBe(true);
     expect(restarts).toBe(1);
   });

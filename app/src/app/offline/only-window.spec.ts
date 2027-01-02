@@ -57,6 +57,18 @@ describe('onlyWindow', () => {
     expect(first.textContent).toContain('Gleich geht es los …');
   });
 
+  it('should give the lock back when one leaves the page, and not take that for another window', async () => {
+    const isHeld = async (): Promise<boolean> => ((await navigator.locks.query()).held ?? []).some(({ name }) => name === LOCK);
+    await onlyWindow(first, restart);
+    const before: boolean = await isHeld();
+
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+
+    await expect.poll(isHeld).toBe(false);
+    expect(before).toBe(true);
+    expect(restarts).toBe(0);
+  });
+
   it('should say that the game is open in another window, and go on here when somebody wants it', async () => {
     await anotherWindow();
 

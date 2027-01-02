@@ -18,16 +18,17 @@
       type="button"
       class="box__title way"
       [class.primary]="main() === 'alone'"
-      [class.way--opening]="isOpeningAlone()"
-      [disabled]="isBusy()"
+      [class.way--off]="obstacles().alone !== ''"
+      [class.way--taken]="taken() === 'alone'"
+      [disabled]="isBusy() || obstacles().alone === 'NotHere'"
       (click)="playAlone()"
     >
       {{ me.alone() === '' ? texts.start.alone : texts.start.aloneAgain }}
-      <span class="way__hint">{{ aloneHint() }}</span>
+      <span class="way__hint">{{ hints().alone }}</span>
     </button>
-    @if (me.alone() !== '') {
+    @if (!isShared && me.alone() !== '') {
       <div class="more">
-        <button type="button" class="option option--onwards" [disabled]="isBusy() || alone() === null" (click)="startAnew(false)">
+        <button type="button" class="option option--onwards" [disabled]="isBusy() || table() === null" (click)="startAnew()">
           {{ texts.start.newGame }}
         </button>
       </div>
@@ -39,23 +40,35 @@
       type="button"
       class="box__title way"
       [class.primary]="main() === 'friends'"
-      [class.way--off]="isCutOff() || !canShare"
-      [disabled]="isBusy() || !canShare"
+      [class.way--off]="obstacles().friends !== ''"
+      [class.way--taken]="taken() === 'friends'"
+      [disabled]="isBusy() || obstacles().friends === 'NotHere'"
       (click)="playWithFriends()"
     >
       {{ me.friends() === '' ? texts.start.friends : texts.start.friendsAgain }}
-      <span class="way__hint">{{ friendsHint() }}</span>
+      <span class="way__hint">{{ hints().friends }}</span>
     </button>
-    @if (canShare) {
-      <div class="more" [class.more--off]="isCutOff()">
+    @if (isShared) {
+      <div class="more" [class.more--off]="obstacles().friends !== ''">
         @if (me.friends() !== '') {
-          <button type="button" class="option option--onwards" [disabled]="isBusy() || friends() === null" (click)="startAnew(true)">
+          <button type="button" class="option option--onwards" [disabled]="isBusy() || table() === null" (click)="startAnew()">
             {{ texts.start.newTable }}
           </button>
         }
-        <app-sub-page [title]="texts.start.enterCode">
+        <app-sub-page [title]="texts.start.enterCode" [isWanted]="code() !== undefined">
           <section class="box"><app-code-field (found)="goTo($event)" /></section>
         </app-sub-page>
+      </div>
+    } @else {
+      <div class="more">
+        <button
+          type="button"
+          class="option option--onwards"
+          [disabled]="isBusy() || obstacles().friends === 'NotHere'"
+          (click)="goOver('code')"
+        >
+          {{ texts.start.enterCode }}
+        </button>
       </div>
     }
   </section>
@@ -79,7 +92,7 @@
   </section>
 </main>
 
-@if (canShare) {
+@if (isShared) {
   <form #name class="page" popover role="dialog" [attr.aria-label]="texts.setup.friends" (submit)="openTable($event)">
     <app-page-head [title]="texts.setup.friends" (back)="name.hidePopover()" />
     <section class="box"><app-name-field /></section>

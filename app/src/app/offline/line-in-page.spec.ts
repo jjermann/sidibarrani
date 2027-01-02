@@ -1,7 +1,9 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Line, Stream } from '../api/line';
+import { OtherHalf } from '../api/other-half';
 import { Notices } from '../shared/notices';
+import { settle } from '../testing/page';
 import { KeptFiles } from './kept-files';
 import { LineInPage } from './line-in-page';
 import { FromTables, ToTables } from './messages';
@@ -86,6 +88,26 @@ describe('LineInPage', () => {
     });
     expect((await response).status).toBe(status);
     expect(await (await response).text()).toBe(text);
+  });
+
+  it("should remember what was in the way to the friends, so that it does not change before one's eyes with every start", async () => {
+    let asked: number = 0;
+    vi.stubGlobal('fetch', () => {
+      asked++;
+
+      return asked === 1 ? Promise.resolve(new Response('', { status: 404 })) : new Promise(() => undefined);
+    });
+    const wayToFriends = (): OtherHalf => TestBed.runInInjectionContext(() => line().otherHalf());
+    const first: OtherHalf = wayToFriends();
+    const atFirst: string = first.obstacle();
+    await expect.poll(first.obstacle).toBe('NotHere');
+    await settle();
+
+    const next: OtherHalf = wayToFriends();
+    await expect.poll(() => asked).toBe(2);
+
+    expect(atFirst).toBe('');
+    expect(next.obstacle(), 'before anybody has answered').toBe('NotHere');
   });
 
   it('should take the decks from the files beside the page', async () => {

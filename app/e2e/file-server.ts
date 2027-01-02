@@ -53,7 +53,7 @@ export class FileServer {
   }
 
   private async answer({ url }: IncomingMessage, response: ServerResponse): Promise<void> {
-    const name: string = new URL(url ?? '', this.address).pathname.slice(BASE.length) || 'index.html';
+    const name: string = new URL(url ?? '', this.address).pathname.replace(BASE, '') || 'index.html';
     const folder: string = name === this.late?.name ? this.late.folder : this.folder;
     this.asked.push(name);
     const content: Buffer | null = name === this.missing ? null : await readFile(join(folder, name)).catch(() => null);

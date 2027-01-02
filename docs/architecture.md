@@ -5,15 +5,18 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 ## The parts
 
 ```
-   app (Angular)  ── commands ──►  Server, over the network
-   what one sees  ◄── views ─────  Offline, inside the page
-                                       │
-                                       ▼
-                                   Rooms ───uses──►  Players        Training
-                                   tables, people,   AI players     AIs play and learn
-                                   time, screens        │               │
-                                       └────────► Game ◄┴───────────────┘
-                                         rules, rounds, views: pure
+   the half for playing alone          the half for friends
+   app (Angular), on the device        app (Angular), fresh from the server
+      │ commands    ▲ views               │ commands    ▲ views
+      ▼             │                     ▼             │
+   Offline, inside the page            Server, over the network
+      └────────────────┬──────────────────┘
+                       ▼
+                     Rooms ───uses──►  Players        Training
+                     tables, people,   AI players     AIs play and learn
+                     time, screens        │               │
+                       └──────────► Game ◄┴───────────────┘
+                           rules, rounds, views: pure
 ```
 
 | Part | Knows | Does not know |
@@ -21,12 +24,34 @@ How the app is built and why (the ADD). What it is: `product.md`. The game: `rul
 | `Game` (C# library) | rules and settings, a round, a game, what each seat may see | who plays, time, network, chance: dealt cards come from outside |
 | `Players` (C# library) | how an AI answers a question, knowing only the view of its seat and which of the others are strangers; its networks, settings and levels | rooms, network, other players' cards |
 | `Rooms` (C# library) | rooms with their seats, people and whether they are there, the commands and the screens, everything that takes time, and how a table is kept while its page is closed | any rule of the game; how somebody reaches it, so it runs on a server and inside a page |
-| `Server` (ASP.NET Core) | addresses, the cookie that says who somebody is, the files of the app, limits for requests and pages | what a command does, any rule of the game |
+| `Server` (ASP.NET Core) | addresses, the cookie that says who somebody is, the files of both halves, limits for requests and pages | what a command does, any rule of the game |
 | `Offline` (C# inside the page) | the bridge between the page and `Rooms` | everything else |
 | `app` (Angular) | how a view looks and which command a touch means | any rule of the game |
 | `Training` (C#, TorchSharp) | how a network learns from many games | rooms, server |
 
 `AppHost` (Aspire) starts server and app together for development.
+
+## Two halves at one address
+
+| | The half for playing alone | The half for friends |
+| --- | --- | --- |
+| Address | `/app/`, its own addresses behind a `#` | everything else |
+| Comes from | the device, after the first visit: about 10 MB to load, most of it C# | the server, always the newest: about 100 KB to load |
+| Decides what counts | `Rooms`, in a worker of the page | `Rooms`, on the server |
+| Keeps the running game | the browser | the memory of the server |
+| Without internet | goes on as always | says "Keine Verbindung" and tries again |
+
+**One source, built twice:** `main.ts` and `main.offline.ts`. What differs stands behind one seam, `Line`: how to reach the tables, and how to
+reach the other half. The start page is the same in both. Each half plays its own way and leads to the other one with one tap: what was wanted
+ends the address (`?play`, or `?code` to type one) and happens there at once. Then it goes out of the address, so that neither going back nor
+loading anew begins again.
+
+**Nobody leaves for the other half before somebody has answered there** (`wayTo`): the files on the device, or whoever is at the address. Otherwise
+one stays and reads why not. That is also how the half for playing alone finds out whether its host has a server of ours: on GitHub Pages there is
+none, and everything with friends is grey.
+
+**Each half looks after its own table.** It asks what has become of it, and forgets it once it is gone. Of the other one it knows only the code,
+which is enough for "weiterspielen". What a person has chosen counts in both, because one address means one store in the browser.
 
 ## What happens when somebody plays a card
 
@@ -59,15 +84,15 @@ screen; nothing has to be caught up.
 
 ## Where a game lives
 
-In the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the state. The browser
-keeps nothing of a game, only what leads back to it: the secret cookie that gets its person the seat, and the codes of two tables, the one
-alone and the one with friends. In the version for the phone it is the other way round, see "Alone on the device".
+**With friends** in the memory of the one running server: `RoomRegistry` keeps the tables, a `RoomHost` runs each of them, its `Room` is the
+state. The browser keeps nothing of the game, only what leads back to it: the secret cookie that gets its person the seat, and the code of the
+table. **Alone** it is the other way round, see "Alone on the device".
 
 | What follows from that | |
 | --- | --- |
 | The server is stateful | Every command and every stream of a table has to reach the process that has it in memory. A second server beside it would not know the table |
 | It carries enough | A table that waits costs next to nothing, only an AI that thinks needs the processor. All AIs together get half of it, or the only one there is (`Workers`), and waiting for a turn takes no thread from the commands. So under load the AIs get weaker and nobody waits. Tried with 30 tables on 1 and 2 processors: 95 of 100 commands are done within 0.07 s, and on 2 an AI follows 15 guesses instead of 320 |
-| A restart ends the running games | Also an update of the server. What is lost is the score of an evening |
+| A restart ends the running games with friends | Also an update of the server. What is lost is the score of an evening |
 
 This is on purpose: a running game needs one place that decides who was first, and a game at a table is small and short.
 
@@ -164,7 +189,7 @@ nobody places an AI or takes one away. Every seat has an AI with a name and a le
 free seat, for somebody who is away, and for somebody new until the next deal.
 
 **A table is shared, or it is for one person and three AIs** (`IsShared`). Then nobody else can sit down, nobody is invited, and it is never
-listed; everything else is the same room. The screen says which of the two it is, so the app does not have to know where its tables run.
+listed; everything else is the same room. The screen says which of the two it is, so what shows a table does not have to know where it runs.
 
 **A shared table is hidden:** its link and its code lead there, and the start page lists it once somebody at the table wants that
 (`IsListed`). `Rooms:ListsNewRooms` lists new tables from the beginning, for a server at home, where whoever opens the app is a friend; the start
@@ -201,18 +226,18 @@ agree again.
 
 ## Alone on the device
 
-The version for the phone needs no server: `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule,
-level and deck. `PageServer` takes the same requests as `RoomEndpoints`, with the same list of commands, and a test checks that it answers the
-same; `LineInPage` stands where the network was. Nobody else can come (`canShare`), so the start page only shows that there is a way with
-friends. What a page has to take care of and a server does not:
+In the half for playing alone `Rooms` runs in a worker of the page, and one person plays there against AIs, with every rule, level and deck.
+`PageServer` takes the same requests as `RoomEndpoints`, with the same list of commands, and a test checks that it answers the same;
+`LineInPage` stands where the network was. What a page has to take care of and a server does not:
 
 | | |
 | --- | --- |
-| No internet | a service worker (`offline/sw.js`) keeps all files on the first visit; the start page says when they are there |
+| No internet | a service worker (`offline/sw.js`) keeps all files on the first visit; the start page says when they are there. It answers for this half only, so the other one is never older than the server |
+| The home screen | one manifest for both halves (`scope` is the folder above), so they stay in one window. What starts from there is this half |
 | A new version | comes in the background, whole or not at all: every file has to fit its checksum, because for some minutes the host still hands out older ones, and a mixed version would not start. Then the start page offers it in one line, and whoever does not care gets it with the next start, never in the middle of a game (`KeptFiles`) |
 | A phone closes the page whenever it likes | after every screen the table is kept as settings, dealt cards and answers (`KeptRoom`), and the next visit plays them again. What cannot be played again stays aside in the browser, and its person is told |
-| Older versions are still on phones, for how long nobody knows | each finds the next one by itself. So these stay as they are: the address, `sw.js` and how it answers to a message, and the lock. What an older version has left in the browser nobody has to read, and it never keeps the app from starting or from opening a table: a remembered value of another shape, or with words that are gone, is as if it was not there (`stored`), and a choice that is refused gives way to the usual (`openWithTheUsual`). One test starts from the files that were published first. Rejected: code and tests for every format there ever was |
-| A second window would play a second copy | only one plays. The other one says so and can take over (`onlyWindow`, a lock of the browser) |
+| Older versions are still on phones, for how long nobody knows | each finds the next one by itself, and may meanwhile lead to a server that is newer. So these stay as they are: the address of the app and of its `sw.js`, how that one answers to a message, the lock, and for the ways between the halves `/api/rooms`, `/?play`, `/?code` and `/app/#/?play`. What an older version has left in the browser nobody has to read, and it never keeps the app from starting or from opening a table: a remembered value of another shape, or with words that are gone, is as if it was not there (`stored`), and a choice that is refused gives way to the usual (`openWithTheUsual`). One test starts from the files that were published first. Rejected: code and tests for every format there ever was |
+| A second window would play a second copy | only one plays. The other one says so and can take over (`onlyWindow`, a lock of the browser). A page that is left gives the lock back, and one that the browser brings back from memory starts anew (`startAnewWhenRestored`, in both halves) |
 | The tables do not start, or something in them fails | the page says so, and the next request starts them anew with the kept table |
 | There is only one thread | an AI that thinks gives way after every guess, or a touch would wait for seconds |
 
@@ -220,11 +245,10 @@ friends. What a page has to take care of and a server does not:
 
 | | What runs |
 | --- | --- |
-| Development | `dotnet run --project src/SidiBarrani.AppHost`: server and app with live reload, one overview page |
-| Like in operation, locally and in CI | the two containers of `deploy/`: our image with server and app, and Caddy for HTTPS in front of it; the end-to-end tests play against them |
+| Development | `dotnet run --project src/SidiBarrani.AppHost`: server and the half for friends with live reload, one overview page; the half for playing alone as it was built last into `artifacts/alone` |
+| Like in operation, locally and in CI | the two containers of `deploy/`: our image with the server and both halves, and Caddy for HTTPS in front of it; the end-to-end tests play against them |
 | Operation | the same two on a small Linux server: `deploy/README.md` |
-
-The version for the phone is a folder of files for any host with HTTPS: `docker build -f Dockerfile.offline --output artifacts/phone .`
+| The half for playing alone by itself | a folder of files on any host with HTTPS, at the moment GitHub Pages: `docker build --target alone --output artifacts/alone .` |
 
 ## Tests
 
@@ -235,7 +259,7 @@ Each question is answered at the lowest level that can answer it.
 | Rules, players (`tests/`) | Is every rule kept, does every example of `rules.md` come out right, does no view tell too much? | plain calls |
 | Room and server (`tests/`) | What does each seat see, what happens by itself and when? Does the page answer like the server, does a kept table come back the same? | a clock that only moves when told to |
 | App (`*.spec.ts`) | Does a touch send the right number, does the screen say the right words, is a card within reach of a finger on a small phone? | a real browser, `testing/example-factories.ts` instead of a server |
-| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the version for the phone (`./check.sh --phone`) a file server that goes away or brings the next version, also after the first one that was published |
+| End to end (`app/e2e`) | Do people, app and server work together, with nothing going wrong unseen? | the site as it runs in operation; computer, Android (Chromium), iPhone (WebKit), with touch instead of a mouse. For the half for playing alone by itself (`./check.sh --alone`) a file server that goes away or brings the next version, also after the first one that was published |
 
 - A layout rule is held by measured positions at a given screen size, never by comparing pictures.
 - Test data comes from one place per side: `Examples.cs` and `testing/example-factories.ts`. The flows go through page
@@ -254,7 +278,7 @@ Each question is answered at the lowest level that can answer it.
 | Database | none for now | nothing has to survive a restart yet |
 | Identity | random id in a cookie, read in one place (`Person`) | a login (Keycloak) would replace this one place; rooms and game stay as they are |
 | Development | Aspire starts server and app | one command, one overview page |
-| Containers | one image with server and app, `Dockerfile` and `deploy/compose.yaml` written by hand, not generated from Aspire | there are only two |
+| Containers | one image with the server and both halves of the app, `Dockerfile` and `deploy/compose.yaml` written by hand, not generated from Aspire | there are only two |
 | HTTPS | Caddy in front of our server | it gets and renews the certificate by itself, in three lines; nginx would need many more, and a second program for the certificate |
 | C# | nullable types, sealed records, extension blocks, central package versions, warnings as errors | |
 | Angular | signals, no zone.js, standalone components, no UI library | the table is drawn by hand anyway; about 100 KB transferred |
@@ -265,6 +289,9 @@ Each question is answered at the lowest level that can answer it.
 - **.NET 11 and Angular 22**, as in the maintainer's other projects. Rules, server and training are one program in C#.
 - **A server is needed only to play with others.** Browser to browser would stop for everyone when the host's phone locks,
   10 to 15 % of the connections need a relay anyway, and the host's browser would know all cards.
+- **One app in two halves,** and each comes with the C# that belongs to it. Rejected: one single build for both. An app that is stored on a device
+  can be older than the server, which then might not understand it; and everybody who follows an invitation would first load about 10 MB. Rejected
+  too: playing alone on the server as well, a second way to do the same, and one that needs internet.
 - **Alone and without internet** the same C# runs inside the page: rooms, rules, AI and screens. That is why `Rooms` is a library of its own,
   without ASP.NET, and what a browser cannot do does not build there. Rejected: a second program for phones, which would be a second game to keep
   right; and compiling the files of the server once more for the page, with the commands listed on either side, where only a test notices a

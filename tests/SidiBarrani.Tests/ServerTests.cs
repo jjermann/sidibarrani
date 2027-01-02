@@ -27,6 +27,7 @@ namespace SidiBarrani.Tests;
 public sealed class ServerTests
 {
     private static readonly WebApplicationFactory<Program> Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
+        .UseSetting("Alone", "a folder that nobody has built yet")
         .UseSetting("Rooms:AiPause", "00:00:00")
         .UseSetting("Rooms:TrickPause", "00:00:00")
         .UseSetting("Rooms:SidiPause", "00:00:00.010"));
@@ -43,24 +44,30 @@ public sealed class ServerTests
         Levels: [AiLevel.Strong, AiLevel.Strong, AiLevel.Strong, AiLevel.Strong],
         Pace: null);
 
-    private static readonly DirectoryInfo AppFiles = Directory.CreateTempSubdirectory("sidibarrani");
+    private static readonly DirectoryInfo FriendsFiles = Directory.CreateTempSubdirectory("sidibarrani");
+    private static readonly DirectoryInfo AloneFiles = Directory.CreateTempSubdirectory("sidibarrani");
 
-    /// <summary>The same server with a tiny app to hand out.</summary>
-    private static readonly WebApplicationFactory<Program> WithApp =
-        Factory.WithWebHostBuilder(host => host.UseSetting("webroot", AppFiles.FullName));
+    /// <summary>The same server with a tiny app to hand out, in its two halves.</summary>
+    private static readonly WebApplicationFactory<Program> WithApp = Factory.WithWebHostBuilder(host => host
+        .UseSetting("webroot", FriendsFiles.FullName)
+        .UseSetting("Alone", AloneFiles.FullName));
 
     [ClassInitialize]
     public static void BuildApp(TestContext _)
     {
-        File.WriteAllText(Path.Combine(AppFiles.FullName, "index.html"), "start");
-        File.WriteAllText(Path.Combine(AppFiles.FullName, "main-K5JF3DDC.js"), new string('x', 5000));
+        File.WriteAllText(Path.Combine(FriendsFiles.FullName, "index.html"), "with friends");
+        File.WriteAllText(Path.Combine(FriendsFiles.FullName, "main-K5JF3DDC.js"), new string('x', 5000));
+        File.WriteAllText(Path.Combine(AloneFiles.FullName, "index.html"), "alone");
+        File.WriteAllText(Path.Combine(AloneFiles.FullName, "main-7QXWB2MA.js"), new string('y', 5000));
+        File.WriteAllText(Path.Combine(AloneFiles.FullName, "sw.js"), new string('z', 5000));
     }
 
     [ClassCleanup]
     public static void DeleteApp()
     {
         WithApp.Dispose();
-        AppFiles.Delete(recursive: true);
+        FriendsFiles.Delete(recursive: true);
+        AloneFiles.Delete(recursive: true);
     }
 
     [TestMethod]
@@ -282,6 +289,9 @@ public sealed class ServerTests
     [DataRow("/index.html", "no-cache")]
     [DataRow("/tisch/ABC234", "no-cache")]
     [DataRow("/main-K5JF3DDC.js", "public, max-age=31536000, immutable")]
+    [DataRow("/app/", "no-cache")]
+    [DataRow("/app/sw.js", "no-cache")]
+    [DataRow("/app/main-7QXWB2MA.js", "public, max-age=31536000, immutable")]
     public async Task App_ShouldBeAskedForAgainUnlessItsNameSaysWhatIsInIt(string path, string caching)
     {
         // Arrange
@@ -298,9 +308,46 @@ public sealed class ServerTests
     }
 
     [TestMethod]
+    [DataRow("/", "with friends")]
+    [DataRow("/tisch/ABC234", "with friends")]
+    [DataRow("/apple", "with friends")]
+    [DataRow("/app/tisch/ABC234", "with friends")]
+    [DataRow("/app/", "alone")]
+    [DataRow("/app", "alone")]
+    public async Task App_ShouldLeadToTheHalfOfTheAddress(string path, string expected)
+    {
+        // Arrange
+        using HttpClient client = AsInOperation();
+
+        // Act
+        HttpResponseMessage response = await client.GetAsync(new Uri(path, UriKind.Relative));
+
+        // Assert
+        (await response.Content.ReadAsStringAsync()).ShouldBe(expected);
+        response.RequestMessage!.RequestUri!.AbsolutePath.ShouldBe(path == "/app" ? "/app/" : path, "its files are looked for from there");
+    }
+
+    [TestMethod]
+    public async Task HalfForAlone_BeforeSomebodyHasBuiltIt_ShouldSayHow()
+    {
+        // Arrange: as in development, where only the half for friends is built by itself
+        using HttpClient client = Factory.CreateClient();
+
+        // Act
+        string answer = await client.GetStringAsync(new Uri("/app/", UriKind.Relative));
+
+        // Assert
+        answer.ShouldContain("docker build --target alone --output artifacts/alone .");
+    }
+
+    [TestMethod]
     [DataRow("/")]
+    [DataRow("/main-K5JF3DDC.js")]
     [DataRow("/tisch/ABC234")]
-    public async Task App_ShouldTellTheBrowserWhatAPageMayDo(string path)
+    [DataRow("/app/tisch/ABC234")]
+    [DataRow("/app/", "script-src 'self' 'wasm-unsafe-eval'")]
+    [DataRow("/app/main-7QXWB2MA.js", "script-src 'self' 'wasm-unsafe-eval'")]
+    public async Task App_ShouldTellTheBrowserWhatAPageMayDo(string path, params string[] onlyThere)
     {
         // Arrange
         using HttpClient client = AsInOperation();
@@ -317,6 +364,7 @@ public sealed class ServerTests
                 "base-uri 'self'",
                 "form-action 'self'",
                 "frame-ancestors 'none'",
+                .. onlyThere,
             ]);
         Header("Strict-Transport-Security").ShouldBe("max-age=31536000");
         Header("X-Content-Type-Options").ShouldBe("nosniff");
