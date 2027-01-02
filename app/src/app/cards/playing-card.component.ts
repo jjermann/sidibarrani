@@ -3,7 +3,7 @@ import { Deck } from '../api/types';
 import { fill } from '../texts/fill';
 import { TEXTS } from '../texts/texts';
 import { cardName, CardNames } from './card-names';
-import { Decks, pictureOf } from './decks';
+import { BACK, Decks, pictureOf } from './decks';
 import { Suits } from './suits';
 
 /** One card in the chosen deck, as it is printed and with nothing on it; without a code it shows its back. */
@@ -11,7 +11,8 @@ import { Suits } from './suits';
   selector: 'app-playing-card',
   template: `
     @if (source(); as address) {
-      <img [src]="address" [alt]="name()" draggable="false" />
+      <!-- sync: a browser with much to do would otherwise paint the card first, white, and its picture a moment later. -->
+      <img [src]="address" [alt]="name()" decoding="sync" draggable="false" />
     }
   `,
   styles: `
@@ -55,6 +56,6 @@ export class PlayingCardComponent {
   protected readonly source: Signal<string | null> = computed(() => {
     const deck: Deck | null = this.deck() ?? this.decks.current();
 
-    return deck === null ? null : pictureOf(deck, this.code() ?? 'back');
+    return deck === null ? null : pictureOf(deck, this.code() ?? BACK);
   });
 }

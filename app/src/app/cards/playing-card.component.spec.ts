@@ -39,6 +39,7 @@ describe('PlayingCardComponent', () => {
       await show('hearts-10');
 
       await expect.element(page.getByRole('img')).toHaveAttribute('src', `decks/${deck}/hearts-10.webp`);
+      await expect.element(page.getByRole('img')).toHaveAttribute('decoding', 'sync');
       expect(boxOf(page.getByRole('img').element())).toEqual(boxOf(card));
       expect(card.querySelectorAll('*')).toHaveLength(1);
     },

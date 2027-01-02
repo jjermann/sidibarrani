@@ -5,6 +5,9 @@ import { stored } from '../shared/stored';
 import { CARD_NAMES } from '../texts/texts';
 import { CARD_CODES } from './card-names';
 
+/** The picture that every deck has beside its cards. */
+export const BACK: string = 'back';
+
 /** The decks of the server and the one this person chose. The server names the default first. */
 @Injectable({ providedIn: 'root' })
 export class Decks {
@@ -20,6 +23,9 @@ export class Decks {
 
     return decks.find((deck: Deck) => deck.key === this.chosen()) ?? decks[0] ?? null;
   });
+  // A browser clears away what nothing holds, and the next card would be white until its picture had come once more.
+  private readonly pictures: Map<string, HTMLImageElement> = new Map<string, HTMLImageElement>();
+
   public constructor() {
     void inject(RoomApi)
       .decks()
@@ -39,19 +45,25 @@ export class Decks {
     const deck: Deck | null = this.current();
 
     if (deck !== null) {
-      await Promise.all(first.map((code: string) => fetchPicture(deck, code)));
-      await Promise.all(CARD_CODES.filter((code: string) => !first.includes(code)).map((code: string) => fetchPicture(deck, code)));
+      const later: string[] = [...CARD_CODES, BACK].filter((code: string) => !first.includes(code));
+      await Promise.all(first.map((code: string) => this.fetchPicture(deck, code)));
+
+      // Whoever only tries a deck may have gone back to the one before, and its pictures are held already.
+      if (deck === this.current()) {
+        await Promise.all(later.map((code: string) => this.fetchPicture(deck, code)));
+      }
     }
+  }
+
+  /** One that does not come must not keep the others waiting. */
+  private async fetchPicture(deck: Deck, code: string): Promise<void> {
+    const picture: HTMLImageElement = new Image();
+    picture.src = pictureOf(deck, code);
+    this.pictures.set(code, picture);
+    await picture.decode().catch(() => undefined);
   }
 }
 
 export function pictureOf(deck: Deck, code: string): string {
   return `decks/${deck.key}/${code}.webp`;
-}
-
-/** One that does not come must not keep the others waiting. */
-async function fetchPicture(deck: Deck, code: string): Promise<void> {
-  const picture: HTMLImageElement = new Image();
-  picture.src = pictureOf(deck, code);
-  await picture.decode().catch(() => undefined);
 }
