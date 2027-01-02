@@ -7,7 +7,7 @@ and stays in `git log`.
 
 The page was published for the first time on 1 January 2027, and the maintainer's devices have updated themselves from the very first version. Left:
 **try one Android phone and one iPhone** of somebody who has never installed it. The shorter steps for installing go out with the next publishing,
-and so does the new look: the two pictures of the app on the page still show the old one (`node site/take-pictures.mjs artifacts/alone`).
+and so does the new look, in the app and in the two pictures of it on the page.
 
 Left from the reviews, all branches are merged: scripts smuggled in through a name were only looked for in the code, not tried in the finished
 app; the base images were not checked for known holes; on a small phone on its side (up to about 670 px wide) the stamp of a Sidi lies over the end
