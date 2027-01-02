@@ -8,6 +8,11 @@
   animation: appear 0.25s;
 }
 
+// On a narrow phone the score needs more of the width than the margin of other windows leaves.
+.window {
+  padding-inline: min(16px, 4vw);
+}
+
 .wishes {
   display: grid;
   gap: 8px;

@@ -112,8 +112,10 @@ describe('RoundResultComponent', () => {
 
     await useScreen(width, 568);
 
-    const sheet: Element = page.getByRole('dialog').element();
-    expect(sheet.scrollWidth).toBe(sheet.clientWidth);
+    // The title has the room between the margins. A row that reaches into the margin does not scroll yet, but with other letters it would.
+    const room: number = page.getByRole('heading').element().clientWidth;
+    const parts: Element[] = [...page.getByRole('dialog').element().children];
+    expect(parts.filter((part: Element) => part.scrollWidth > room)).toEqual([]);
   });
 
   it('should only scroll where something in it does not fit, and not for the empty space at the end', async () => {
