@@ -233,24 +233,6 @@ public sealed class ServerTests
     }
 
     [TestMethod]
-    public async Task Table_WithAPaceFromBeforeTheCountingAid_ShouldNotCountAlong()
-    {
-        // Arrange: what the browser of somebody remembers who has chosen it with an older version
-        using HttpClient client = Factory.CreateClient();
-        JsonNode request = JsonSerializer.SerializeToNode(ForOne, Json)!;
-        request["pace"] = JsonNode.Parse("""{ "speed": "Slow", "clearByHand": false }""");
-
-        // Act
-        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms", request);
-        JsonNode screen = (await client.GetFromJsonAsync<JsonNode>(await AddressOf(opened)))!;
-
-        // Assert
-        screen["pace"]!.ToJsonString().ShouldBe("""{"speed":"Slow","clearByHand":false,"countAlong":false}""");
-        screen["table"]!.AsObject().ShouldContainKey("count");
-        screen["table"]!["count"].ShouldBeNull();
-    }
-
-    [TestMethod]
     public async Task OwnRules_WhenChanged_ShouldComeBackPossibleAndByTheirName()
     {
         // Arrange
@@ -370,12 +352,13 @@ public sealed class ServerTests
     private static async Task<JsonNode> ScreenOfNew(HttpClient client, OpenRoomRequest request) =>
         (await client.GetFromJsonAsync<JsonNode>(await Open(client, request)))!;
 
-    private static async Task<string> Open(HttpClient client, OpenRoomRequest request) =>
-        await AddressOf(await client.PostAsJsonAsync("/api/rooms", request, Json));
+    // The address of the new table.
+    private static async Task<string> Open(HttpClient client, OpenRoomRequest request)
+    {
+        HttpResponseMessage opened = await client.PostAsJsonAsync("/api/rooms", request, Json);
 
-    // The address of a new table.
-    private static async Task<string> AddressOf(HttpResponseMessage opened) =>
-        $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
+        return $"/api/rooms/{(await opened.Content.ReadFromJsonAsync<RoomOpened>())!.Code}";
+    }
 
     // With HTTPS and a name of its own. That changes what the server does: it may leave files uncompressed then, and it never asks for HTTPS
     // on localhost, where that would count for everything else on the computer.

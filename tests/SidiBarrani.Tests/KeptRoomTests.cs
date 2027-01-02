@@ -24,7 +24,7 @@ public sealed class KeptRoomTests
     public void KeptRoom_AtEveryMomentOfAGame_ShouldComeBackTheSame(RuleSet rules)
     {
         // Arrange
-        Room[] moments = [.. MomentsOf(Alone(), rules)];
+        Room[] moments = [.. MomentsOf(rules)];
 
         // Assert
         moments.ShouldContain(room => !room.Game!.Round.Bidding.IsOver, "in the bidding");
@@ -55,7 +55,7 @@ public sealed class KeptRoomTests
     public void KeptRoom_AfterAGame_ShouldKeepTheRulesThatWereChosenForTheNextOne()
     {
         // Arrange
-        Room over = MomentsOf(Alone(), RuleSet.House).Last().Cleared();
+        Room over = MomentsOf(RuleSet.House).Last().Cleared();
         Room room = over.Agree(Me, RuleSet.Published);
 
         // Assert
@@ -65,61 +65,13 @@ public sealed class KeptRoomTests
     [TestMethod]
     public void KeptRoom_WithoutItsPerson_ShouldBeNothing() => KeptRoom.Of(Alone().Leave(Me), Me).ShouldBeNull();
 
-    [TestMethod]
-    public void Ais_OfAKeptTable_ShouldStillBeCalledTheSame()
-    {
-        // Only the code is kept, and the names follow from it: in another order everybody would be called something else in the middle of a
-        // game.
-        Room room = Room.Open("7RMR97", Me, name: "", isShared: false, isListed: false);
-
-        new[] { Beat, Carla, Dario }.Select(room.AiNameOf).ShouldBe(["Vreni", "Köbi", "Trudi"], "as in the first published version");
-    }
-
-    [TestMethod]
-    [DataRow(0)]
-    [DataRow(1)]
-    [DataRow(2)]
-    [DataRow(3)]
-    public void FirstKeptRoom_WhereverItsPersonSat_ShouldBeTheSameTableToThem(int seat)
-    {
-        // Arrange: the first version let its person sit anywhere, as a table among friends still does
-        AiLevel[] levels = [AiLevel.Beginner, AiLevel.Good, AiLevel.Strong, AiLevel.Good];
-        Room table = Room.Open("ABC234", Friend, "Beat", isShared: true, isListed: false)
-            .Leave(Friend)
-            .Sit(Me, "Anna", new Seat(seat))
-            .ChangeLevels(Me, levels);
-
-        foreach (Room room in MomentsOf(table, RuleSet.House))
-        {
-            FirstKeptRoom kept = new()
-            {
-                Code = room.Code,
-                Name = "Anna",
-                Seat = new Seat(seat),
-                Rules = room.Rules,
-                Pace = room.Pace,
-                Ais = [.. levels.Select((level, number) => number == seat ? null : new FirstKeptAi(level.Settings, "Vreni"))],
-                Rounds = KeptRoom.Of(room, Me)!.Rounds,
-                IsTrickCleared = !room.HasFullTrick,
-                IsReady = false,
-            };
-
-            // Act
-            Room today = kept.Today.Restore(Me);
-
-            // Assert: only the AIs may be called something else, because their names now follow from the code
-            today.SeatOf(Me).ShouldBe(Anna);
-            SeenFromTheirSeat(today).ShouldBe(SeenFromTheirSeat(room));
-        }
-    }
-
     private static IEnumerable<RuleSet> RuleSets() => Examples.RuleSets();
 
-    // Every state of a short game at this table. Whatever may be said is said at random, also by somebody who is not asked.
-    private static IEnumerable<Room> MomentsOf(Room table, RuleSet rules)
+    // Every state of a short game. Whatever may be said is said at random, also by somebody who is not asked.
+    private static IEnumerable<Room> MomentsOf(RuleSet rules)
     {
         Random random = new(1);
-        Room room = table.Agree(Me, rules with { Target = 1000 }).Deal(SomeDeal(), Carla);
+        Room room = Alone().Agree(Me, rules with { Target = 1000 }).Deal(SomeDeal(), Carla);
 
         while (room.Game is { Winner: null } game)
         {
@@ -155,19 +107,4 @@ public sealed class KeptRoomTests
         JsonSerializer.Serialize(
             new { Screen = RoomScreenMapper.Map(room, Me, left: null), Kept = KeptRoom.Of(room, Me), room.Strangers },
             ApiJson.Options);
-
-    // The table and the three others around it, without the numbers of the seats.
-    private static string SeenFromTheirSeat(Room room)
-    {
-        RoomScreen screen = RoomScreenMapper.Map(room, Me, left: null);
-
-        return JsonSerializer.Serialize(
-            new
-            {
-                screen.Table,
-                Others = screen.Seats.Skip(1)
-                    .Select(seat => new { seat.Place, seat.Level, seat.IsAsked, seat.LastCall, seat.LastBid, seat.PlaysFirst }),
-            },
-            ApiJson.Options);
-    }
 }

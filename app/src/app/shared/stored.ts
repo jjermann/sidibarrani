@@ -1,8 +1,12 @@
 import { effect, signal, WritableSignal } from '@angular/core';
 
-/** A signal that this browser remembers. */
-export function stored<T>(key: string, initial: T): WritableSignal<T> {
-  const value: WritableSignal<T> = signal((read(key) as T | null) ?? initial);
+/**
+ * A signal that this browser remembers.
+ *
+ * @param isKnown whether this version still has words for what is in there
+ */
+export function stored<T>(key: string, initial: T, isKnown: (value: T) => boolean = () => true): WritableSignal<T> {
+  const value: WritableSignal<T> = signal(read(key, initial, isKnown));
 
   effect(() => {
     localStorage.setItem(key, JSON.stringify(value()));
@@ -11,11 +15,13 @@ export function stored<T>(key: string, initial: T): WritableSignal<T> {
   return value;
 }
 
-// What cannot be read was written by an older version, or by hand: then it is as if nothing was there.
-function read(key: string): unknown {
+// An older version may have left something else here. That must not keep the app from starting: then it is as if nothing was there.
+function read<T>(key: string, initial: T, isKnown: (value: T) => boolean): T {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null');
+    const value: T | null = JSON.parse(localStorage.getItem(key) ?? 'null') as T | null;
+
+    return value !== null && typeof value === typeof initial && isKnown(value) ? value : initial;
   } catch {
-    return null;
+    return initial;
   }
 }

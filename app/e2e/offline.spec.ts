@@ -72,8 +72,6 @@ const isNextVersionStored = (page: Page): Promise<boolean> =>
   page.evaluate(async () => (await navigator.serviceWorker.ready).waiting !== null);
 const nextScript = (page: Page): Locator => page.locator(`script[src="${NEXT_SCRIPT}"]`);
 const update = (page: Page): Locator => page.getByRole('button', { name: TEXTS.offline.update });
-/** The head of the table without the target: on a phone that makes room for a Sidi, which the first version did not do yet. */
-const headOf = async (table: TablePage): Promise<string> => (await table.head.innerText()).replace(/Ziel\s+\d+\s+/, '');
 
 test('a game alone goes on without internet where it was left', async ({ anna, files }) => {
   await arrived(anna.page);
@@ -199,7 +197,10 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     }).toPass(A_WHILE);
   });
 
-  test('a phone with the first version gets this one by itself, and the same cards are still in the hand', async ({ page, files }) => {
+  test('a phone with the first version gets this one by itself, and nothing it has left there is in the way of a new game', async ({
+    page,
+    files,
+  }) => {
     test.skip(!existsSync(FIRST_VERSION), 'The files of the first version are not here.');
     files.folder = FIRST_VERSION;
     await page.goto('./');
@@ -207,24 +208,13 @@ test.describe('on GitHub Pages, where a browser may keep every file for ten minu
     await page.getByLabel('Dein Name').fill('Anna');
     await page.getByLabel('Kartenbild').selectOption('french-bellot');
     await page.getByRole('button', { name: 'Allein gegen KI' }).click();
-    const table: TablePage = await TablePage.of(page);
-    await table.playUntil(table.lastTrick, 'bid');
-    const cards: string[] = await table.cards();
-    const head: string = await headOf(table);
+    await TablePage.of(page);
 
     files.folder = BUILT;
     await comeIntoView(page);
     await expect.poll(() => isNextVersionStored(page), A_WHILE).toBe(true);
-    expect(await table.cards()).toEqual(cards);
     await page.goBack();
 
-    const start: StartPage = new StartPage(page);
-    await start.aloneAgain.click(A_WHILE);
-    await expect.poll(() => table.cards(), A_WHILE).toEqual(cards);
-    expect(await headOf(table)).toBe(head);
-    await table.playUntil(table.handOf(cards.length - 1));
-    await table.goHome();
-    await page.getByText(TEXTS.settings.title).click();
-    await expect(page.getByRole('button', { name: TEXTS.settings.deck })).toContainText('Pokerkarten');
+    await new StartPage(page).playAlone();
   });
 });

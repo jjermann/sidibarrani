@@ -81,7 +81,7 @@ export const TEXTS = defineTexts({
     openTables: 'Offene Tische',
     freeSeats: '{count} frei',
     playing: 'Spiel läuft, {count} frei',
-    ownRulesRefused: 'Deine eigenen Regeln gehen so nicht mehr. Es gelten die Hausregeln.',
+    choiceRefused: 'Deine Einstellungen gehen so nicht mehr. Es gelten die Hausregeln mit starker KI.',
     /** Where the pictures of the cards come from. */
     about: 'Über',
   },

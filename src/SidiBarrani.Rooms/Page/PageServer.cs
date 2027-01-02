@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Threading;
 using Microsoft.Extensions.Logging;
@@ -86,11 +85,7 @@ public sealed class PageServer(TimeProvider time, ILogger<RoomHost> logger)
     /// </summary>
     public void Restore(string kept)
     {
-        bool isOfTheFirstVersion = JsonNode.Parse(kept)?["ais"] is not null;
-        KeptRoom table = (isOfTheFirstVersion
-                ? JsonSerializer.Deserialize<FirstKeptRoom>(kept, Strict)?.Today
-                : JsonSerializer.Deserialize<KeptRoom>(kept, Strict))
-            ?? throw new JsonException("No table was kept.");
+        KeptRoom table = JsonSerializer.Deserialize<KeptRoom>(kept, Strict) ?? throw new JsonException("No table was kept.");
         Room room = table.Restore(Me);
         Rooms.Open(Me, name: "", isShared: false, room.Code).ExecuteFor(Me, _ => room);
     }

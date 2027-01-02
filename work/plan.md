@@ -40,11 +40,9 @@ with two halves behind one address. Nothing has to be installed, and a game with
 /       with friends    always fresh from the server, without a service worker, so never older than the server
 ```
 
-1. **Nothing reads any more what older versions left,** neither games nor settings. What stays: an installed app finds the next version by itself,
-   and nothing that an older version left ever keeps the app from starting.
-2. **A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
-   there is a server at its address; where there is none, friends are grey as today. Each half looks only after its own table: today both ask
-   for the codes of both, do not find the other one's and forget it. One end-to-end flow goes through both halves.
+**A button leads from each half to the other,** and one tap is enough. "Play alone" on the server goes. The half for playing alone asks whether
+there is a server at its address; where there is none, friends are grey as today. Each half looks only after its own table: today both ask
+for the codes of both, do not find the other one's and forget it. One end-to-end flow goes through both halves.
 
 **Rejected: one single build for both.** An installed app keeps its files, so after an update of the server it would be older than the server;
 everybody who follows an invitation would load about 10 MB; and it saves about 30 lines. It can still come later, on top of this.

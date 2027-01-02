@@ -4,8 +4,8 @@ import { provideRouter, Router } from '@angular/router';
 import { page, userEvent } from 'vitest/browser';
 import { Line, News } from '../api/line';
 import { Reply, RoomApi } from '../api/room-api';
-import { RoomScreen, RoomSummary } from '../api/types';
-import { ChosenRules, Me } from '../shared/me';
+import { OpenRoomRequest, RoomScreen, RoomSummary } from '../api/types';
+import { Me, Preferences } from '../shared/me';
 import { Notices } from '../shared/notices';
 import { EventSourceStub, stubEventSource } from '../testing/event-source.stub';
 import {
@@ -36,6 +36,23 @@ describe('StartPage', () => {
   let visited: unknown[];
   let news: WritableSignal<News | null>;
 
+  /** Somebody comes with this browser, and with what it remembers. */
+  function arrive(): void {
+    streams = stubEventSource();
+    visited = [];
+    api = createRoomApiStub([ALONE, FRIENDS]);
+    news = signal<News | null>(null);
+    TestBed.configureTestingModule({
+      providers: [api.provider, provideRouter([]), { provide: Line, useFactory: () => Object.assign(new Line(), { news }) }],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
+      visited.push(commands);
+
+      return Promise.resolve(true);
+    });
+    me = TestBed.inject(Me);
+  }
+
   /** The start page of somebody whose browser remembers what has been noted in `me` before. */
   async function open(): Promise<void> {
     fixture = TestBed.createComponent(StartPage);
@@ -58,19 +75,7 @@ describe('StartPage', () => {
   }
 
   beforeEach(() => {
-    streams = stubEventSource();
-    visited = [];
-    api = createRoomApiStub([ALONE, FRIENDS]);
-    news = signal<News | null>(null);
-    TestBed.configureTestingModule({
-      providers: [api.provider, provideRouter([]), { provide: Line, useFactory: () => Object.assign(new Line(), { news }) }],
-    });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation((commands) => {
-      visited.push(commands);
-
-      return Promise.resolve(true);
-    });
-    me = TestBed.inject(Me);
+    arrive();
   });
 
   afterEach(() => {
@@ -134,50 +139,79 @@ describe('StartPage', () => {
     expect(api.calls).toEqual([['openRoom', expect.objectContaining({ preset: 'Published', rules: null })]]);
   });
 
-  describe('when somebody has own rules', () => {
-    const OWN: ChosenRules = { preset: 'Custom', rules: createExampleRules({ target: 17 }) };
+  describe('when the server does not open a table with what somebody has chosen', () => {
+    const USUAL: Preferences = { preset: 'House', rules: null, levels: ['Strong', 'Strong', 'Strong', 'Strong'], pace: null };
 
-    /** A server that answers like this to own rules, and like that to the house rules. */
-    async function playWith(toOwn: Reply<string>, toHouse: Reply<string>): Promise<string[]> {
-      const asked: string[] = [];
-      me.rules.set(OWN);
-      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockImplementation(async ({ preset }) => {
-        asked.push(preset);
+    const chosen = (): Preferences => ({ ...me.rules(), levels: me.levels(), pace: me.pace() });
 
-        return preset === 'Custom' ? toOwn : toHouse;
+    /** A server that answers like this to the first wish, and like that to the next one. */
+    async function play(first: Reply<string>, next: Reply<string>): Promise<OpenRoomRequest[]> {
+      const wishes: OpenRoomRequest[] = [];
+      vi.spyOn(TestBed.inject(RoomApi), 'openRoom').mockImplementation(async (wish) => {
+        wishes.push(wish);
+
+        return wishes.length === 1 ? first : next;
       });
       await open();
-      await press(page.getByRole('button', { name: /Eigene Regeln, KI stark/ }));
+      await press(page.getByRole('button', { name: /Allein spielen/ }));
       await expect.element(page.getByRole('button', { name: /Allein spielen/ })).toBeEnabled();
 
-      return asked;
+      return wishes;
     }
 
-    it('should play by the house rules if the server no longer accepts them, say so, and forget them', async () => {
-      const asked: string[] = await playWith({ value: null, isRefused: true }, { value: 'NEW234', isRefused: false });
+    it.each<{ what: string; choice: Partial<Preferences> }>([
+      { what: 'own rules', choice: { preset: 'Custom', rules: createExampleRules({ target: 17 }) } },
+      { what: 'a preset', choice: { preset: 'Published' } },
+      { what: 'a strength of the AIs', choice: { levels: ['Good', 'Good'] } },
+      { what: 'a pace', choice: { pace: createExamplePace({ speed: 'Slow' }) } },
+    ])('should open it with the usual, say so, and forget what is no longer possible: $what', async ({ choice }) => {
+      me.choose({ ...USUAL, ...choice });
 
-      expect(asked).toEqual(['Custom', 'House']);
+      const wishes: OpenRoomRequest[] = await play({ value: null, isRefused: true }, { value: 'NEW234', isRefused: false });
+
+      expect(wishes.length).toBe(2);
+      expect(wishes[1]).toEqual({ name: '', isShared: false, isReady: true, ...USUAL });
       expect(visited).toEqual([['/tisch', 'NEW234']]);
-      expect(TestBed.inject(Notices).current()).toBe('Deine eigenen Regeln gehen so nicht mehr. Es gelten die Hausregeln.');
-      expect(me.rules()).toEqual({ preset: 'House', rules: null });
+      expect(TestBed.inject(Notices).current()).toBe('Deine Einstellungen gehen so nicht mehr. Es gelten die Hausregeln mit starker KI.');
+      expect(chosen()).toEqual(USUAL);
     });
 
-    it('should keep them when only the line is broken', async () => {
-      const asked: string[] = await playWith({ value: null, isRefused: false }, { value: 'NEW234', isRefused: false });
+    it.each([
+      { why: 'only the line is broken', isRefused: false, wishes: 1 },
+      { why: 'the server has another reason', isRefused: true, wishes: 2 },
+    ])('should keep it when $why', async ({ isRefused, wishes }) => {
+      const choice: Preferences = { ...USUAL, preset: 'Custom', rules: createExampleRules({ target: 500 }) };
+      me.choose(choice);
 
-      expect(asked).toEqual(['Custom']);
-      expect(visited).toEqual([]);
-      expect(me.rules()).toEqual(OWN);
-    });
+      const sent: OpenRoomRequest[] = await play({ value: null, isRefused }, { value: null, isRefused });
 
-    it('should keep them when the server has another reason', async () => {
-      const asked: string[] = await playWith({ value: null, isRefused: true }, { value: null, isRefused: true });
-
-      expect(asked).toEqual(['Custom', 'House']);
+      expect(sent.length).toBe(wishes);
       expect(visited).toEqual([]);
       expect(TestBed.inject(Notices).current()).toBeNull();
-      expect(me.rules()).toEqual(OWN);
+      expect(chosen()).toEqual(choice);
     });
+  });
+
+  it.each([
+    { key: 'sidibarrani.name', left: '{"first":"Anna"}' },
+    { key: 'sidibarrani.rules', left: '"House"' },
+    { key: 'sidibarrani.rules', left: '{"preset":"Tournament","rules":null}' },
+    { key: 'sidibarrani.levels', left: '{"ai":"Strong"}' },
+    { key: 'sidibarrani.levels', left: '["Genius","Genius","Genius","Genius"]' },
+    { key: 'sidibarrani.decks', left: '"french-jass"' },
+    { key: 'sidibarrani.decks', left: '[{"key":"tarot","name":"Tarot","suits":"Tarot"}]' },
+  ])('should begin as usual when an older version has left $left as $key', async ({ key, left }) => {
+    localStorage.setItem(key, left);
+    TestBed.resetTestingModule();
+    arrive();
+    // Nothing takes the place of what is remembered before the page is there.
+    vi.spyOn(TestBed.inject(RoomApi), 'decks').mockReturnValue(new Promise(() => undefined));
+
+    await open();
+    await press(page.getByRole('button', { name: /Mit Freunden spielen/ }));
+
+    await expect.element(page.getByRole('button', { name: /Allein spielen\s*Hausregeln, KI stark/ })).toBeVisible();
+    await expect.element(page.getByLabelText('Dein Name')).toHaveValue('');
   });
 
   it('should say so when the AIs are of different strength', async () => {

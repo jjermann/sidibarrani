@@ -48,12 +48,6 @@ describe('Sounds', () => {
     expect(heard.started).toBe(0);
   });
 
-  it('should stay silent for whoever switched them off in a published version', () => {
-    localStorage.setItem('sidibarrani.sounds', 'false');
-
-    expect(TestBed.inject(Sounds).isOn()).toBe(false);
-  });
-
   it('should drop a sound the browser does not allow yet and try again with the next touch', () => {
     const heard = stubAudio('suspended');
 

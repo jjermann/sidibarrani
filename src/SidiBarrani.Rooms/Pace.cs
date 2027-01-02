@@ -17,8 +17,6 @@ public sealed record Pace
     /// <summary>A full trick lies until somebody puts it away, instead of going by itself after a while.</summary>
     public bool ClearByHand { get; init; } = true;
 
-    /// <summary>
-    /// The table counts card points and trumps, for everybody to see. What an older version has kept does not name it, and that means off.
-    /// </summary>
+    /// <summary>The table counts card points and trumps, for everybody to see.</summary>
     public bool CountAlong { get; init; }
 }

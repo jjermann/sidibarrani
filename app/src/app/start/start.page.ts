@@ -9,7 +9,7 @@ import { NameFieldComponent } from '../name-field.component';
 import { PageHeadComponent } from '../page-head.component';
 import { RuleHelpComponent } from '../rule-help.component';
 import { levelOfAll } from '../seats';
-import { ChosenRules, Me } from '../shared/me';
+import { ChosenRules, Me, USUAL } from '../shared/me';
 import { Notices } from '../shared/notices';
 import { SubPageComponent } from '../sub-page.component';
 import { fill } from '../texts/fill';
@@ -163,11 +163,10 @@ export class StartPage {
   /** Opens a table with what this person has among the settings. */
   private async open(table: Pick<OpenRoomRequest, 'isShared' | 'isReady'>): Promise<void> {
     const { preset, rules }: ChosenRules = this.me.rules();
-    const isOwn: boolean = preset === 'Custom';
     const wish: OpenRoomRequest = {
       ...table,
       preset,
-      rules: isOwn ? rules : null,
+      rules: preset === 'Custom' ? rules : null,
       name: this.me.name(),
       levels: this.me.levels(),
       pace: this.me.pace(),
@@ -175,7 +174,7 @@ export class StartPage {
     this.isBusy.set(true);
     this.isOpeningAlone.set(!table.isShared);
     const { value, isRefused }: Reply<string> = await this.api.openRoom(wish);
-    const code: string | null = isOwn && isRefused ? await this.openByHouseRules(wish) : value;
+    const code: string | null = isRefused ? await this.openWithTheUsual(wish) : value;
     this.isBusy.set(false);
     this.isOpeningAlone.set(false);
 
@@ -184,14 +183,13 @@ export class StartPage {
     }
   }
 
-  /** Own rules that this browser has kept for long may no longer be possible. If it was them, they go, and do not stand in the way again. */
-  private async openByHouseRules(wish: OpenRoomRequest): Promise<string | null> {
-    const house: ChosenRules = { preset: 'House', rules: null };
-    const { value }: Reply<string> = await this.api.openRoom({ ...wish, ...house });
+  /** What this browser has kept for long may no longer be possible. If it was that, it goes, and does not stand in the way again. */
+  private async openWithTheUsual(wish: OpenRoomRequest): Promise<string | null> {
+    const { value }: Reply<string> = await this.api.openRoom({ ...wish, ...USUAL });
 
     if (value !== null) {
-      this.me.rules.set(house);
-      this.notices.show(TEXTS.start.ownRulesRefused);
+      this.me.choose(USUAL);
+      this.notices.show(TEXTS.start.choiceRefused);
     }
 
     return value;

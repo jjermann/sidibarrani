@@ -146,8 +146,8 @@ its texts in the app.
 The browser keeps the rules that its person has among the settings, and opens every table with them; what is changed at a table stays there. A
 change among the settings is checked by the server as at a table (`RulesChange`). The browser names a preset (`RulePreset`) and keeps every value
 only of own rules: a preset that gains a setting would otherwise no longer be one for whoever chose it. The own rules stay while a preset is
-chosen, and "Eigene" leads back to them. If the server no longer accepts them, they are forgotten, and the table opens with the house rules and
-says so.
+chosen, and "Eigene" leads back to them. If a table no longer opens with what somebody has chosen, be it rules, a strength or a pace, that is
+forgotten, and it opens with the usual and says so.
 
 **AI and settings.** The AI plays by every setting: it has practised with changing ones, and the round that goes on in its mind is played
 and written down by the rules of the table.
@@ -211,7 +211,7 @@ friends. What a page has to take care of and a server does not:
 | No internet | a service worker (`offline/sw.js`) keeps all files on the first visit; the start page says when they are there |
 | A new version | comes in the background, whole or not at all: every file has to fit its checksum, because for some minutes the host still hands out older ones, and a mixed version would not start. Then the start page offers it in one line, and whoever does not care gets it with the next start, never in the middle of a game (`KeptFiles`) |
 | A phone closes the page whenever it likes | after every screen the table is kept as settings, dealt cards and answers (`KeptRoom`), and the next visit plays them again. What cannot be played again stays aside in the browser, and its person is told |
-| Older versions are still on phones, for how long nobody knows | each must find the next one and hand its game over. So these stay as they are: the address, `sw.js` and how it answers to the pages of older versions, the lock, and every name in the store of the browser that begins with `sidibarrani`. A game as each published version kept it is a test; what the first one did differently is in `FirstKeptRoom` and `first-version.ts` |
+| Older versions are still on phones, for how long nobody knows | each finds the next one by itself. So these stay as they are: the address, `sw.js` and how it answers to a message, and the lock. What an older version has left in the browser nobody has to read, and it never keeps the app from starting or from opening a table: a remembered value of another shape, or with words that are gone, is as if it was not there (`stored`), and a choice that is refused gives way to the usual (`openWithTheUsual`). One test starts from the files that were published first. Rejected: code and tests for every format there ever was |
 | A second window would play a second copy | only one plays. The other one says so and can take over (`onlyWindow`, a lock of the browser) |
 | The tables do not start, or something in them fails | the page says so, and the next request starts them anew with the kept table |
 | There is only one thread | an AI that thinks gives way after every guess, or a touch would wait for seconds |

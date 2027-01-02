@@ -2,13 +2,16 @@ import { computed, inject, Injectable, Signal, WritableSignal } from '@angular/c
 import { RoomApi } from '../api/room-api';
 import { Deck } from '../api/types';
 import { stored } from '../shared/stored';
+import { CARD_NAMES } from '../texts/texts';
 import { CARD_CODES } from './card-names';
 
 /** The decks of the server and the one this person chose. The server names the default first. */
 @Injectable({ providedIn: 'root' })
 export class Decks {
   // As the server has described them last: so cards, names and symbols are right from the first moment, before it has answered.
-  private readonly all: WritableSignal<Deck[]> = stored<Deck[]>('sidibarrani.decks', []);
+  private readonly all: WritableSignal<Deck[]> = stored<Deck[]>('sidibarrani.decks', [], (decks: Deck[]) =>
+    decks.every(({ suits }: Deck) => suits in CARD_NAMES),
+  );
 
   public readonly available: Signal<Deck[]> = this.all.asReadonly();
   public readonly chosen: WritableSignal<string> = stored('sidibarrani.deck', '');

@@ -92,76 +92,6 @@ public sealed class PageServerTests
         .. Commands,
     ];
 
-    /// <summary>
-    /// The second round of a game, by rules of one's own, with a full trick on the table: as the first two published versions kept it, both of
-    /// 1 January 2027. Phones bring such a text along after an update, so what is written here stays as it is, and a version that is
-    /// published and keeps a table in another way needs another example.
-    /// </summary>
-    private const string KeptByTheFirstVersion = """
-        {
-          "code": "K7WMQ3", "name": "Anna", "seat": 0,
-          "rules": {
-            "lowestBid": 40, "bidStep": 10, "noTrumpGames": true, "bid157": true, "matchBonus": true, "general": "None",
-            "afterPassing": "MayBidAgain", "nobodyBids": "NextSeatOpens", "doubling": "Sidi", "sidiChance": "UntilNextSpeaks",
-            "firstCard": "HighestBidder", "undertrumping": "OnlyWithNothingElse", "elevenInUndenufe": "Ace", "counting": "Points",
-            "multiplies": "BidOnly", "biddersKeepPointsWhenFailed": true, "othersKeepPointsAfterBarrani": true, "target": 1500,
-            "bothReachTarget": "HigherScore"
-          },
-          "pace": { "speed": "Fast", "clearByHand": true },
-          "ais": [
-            null,
-            { "settings": { "guesses": 0, "carelessness": 0.1 }, "name": "Sepp" },
-            { "settings": { "guesses": 320, "carelessness": 0 }, "name": "R\u00F6sli" },
-            { "settings": { "guesses": 0, "carelessness": 0 }, "name": "Annegret" }
-          ],
-          "rounds": [
-            {
-              "hands": [19377725586, 12899582537, 35165586724, 1276581888], "opener": 0,
-              "steps": [
-                [0,72],[3,37],[1,36],[2,36],[3,36],[0,1],[1,0],[2,2],[3,11],[2,5],[3,12],[0,4],[1,3],[2,8],[3,16],[0,7],[1,6],[2,10],[3,17],
-                [0,13],[1,9],[3,18],[0,24],[1,21],[2,19],[0,15],[1,22],[2,14],[3,20],[0,25],[1,23],[2,28],[3,26],[3,27],[0,31],[1,32],[2,29],
-                [1,33],[2,35],[3,30],[0,34]
-              ]
-            },
-            {
-              "hands": [39733708866, 469799812, 26309624833, 2206343224], "opener": 1,
-              "steps": [[1,196],[0,37],[2,36],[3,36],[0,36],[1,2],[2,0],[3,3],[0,1],[3,4],[0,6],[1,7],[2,10]]
-            }
-          ],
-          "isTrickCleared": false, "isReady": false
-        }
-        """;
-
-    private const string KeptByTheSecondVersion = """
-        {
-          "code": "K7WMQ3",
-          "rules": {
-            "lowestBid": 40, "bidStep": 10, "noTrumpGames": true, "bid157": true, "matchBonus": true, "general": "None",
-            "afterPassing": "MayBidAgain", "nobodyBids": "NextSeatOpens", "doubling": "Sidi", "sidiChance": "UntilNextSpeaks",
-            "firstCard": "HighestBidder", "undertrumping": "OnlyWithNothingElse", "elevenInUndenufe": "Ace", "counting": "Points",
-            "multiplies": "BidOnly", "biddersKeepPointsWhenFailed": true, "othersKeepPointsAfterBarrani": true, "target": 1500,
-            "bothReachTarget": "HigherScore"
-          },
-          "levels": ["Strong", "Beginner", "Strong", "Good"],
-          "pace": { "speed": "Fast", "clearByHand": true },
-          "rounds": [
-            {
-              "hands": [19377725586, 12899582537, 35165586724, 1276581888], "opener": 0,
-              "steps": [
-                [0,72],[3,37],[1,36],[2,36],[3,36],[0,1],[1,0],[2,2],[3,11],[2,5],[3,12],[0,4],[1,3],[2,8],[3,16],[0,7],[1,6],[2,10],[3,17],
-                [0,13],[1,9],[3,18],[0,24],[1,21],[2,19],[0,15],[1,22],[2,14],[3,20],[0,25],[1,23],[2,28],[3,26],[3,27],[0,31],[1,32],[2,29],
-                [1,33],[2,35],[3,30],[0,34]
-              ]
-            },
-            {
-              "hands": [39733708866, 469799812, 26309624833, 2206343224], "opener": 1,
-              "steps": [[1,196],[0,37],[2,36],[3,36],[0,36],[1,2],[2,0],[3,3],[0,1],[3,4],[0,6],[1,7],[2,10]]
-            }
-          ],
-          "isTrickCleared": false
-        }
-        """;
-
     private static readonly WebApplicationFactory<Program> Factory = new();
 
     [ClassCleanup]
@@ -304,53 +234,6 @@ public sealed class PageServerTests
     }
 
     [TestMethod]
-    [DataRow(KeptByTheFirstVersion, DisplayName = "The first version")]
-    [DataRow(KeptByTheSecondVersion, DisplayName = "The second version")]
-    public async Task Restore_OfAGameThatAPublishedVersionKept_ShouldGoOnWhereItWas(string kept)
-    {
-        // Arrange
-        PageServer page = new(new FakeTimeProvider(), NullLogger<RoomHost>.Instance);
-
-        // Act
-        page.Restore(kept);
-
-        // Assert
-        await using IAsyncEnumerator<(string Screen, string? Room)> screens =
-            page.Watch("K7WMQ3", CancellationToken.None).GetAsyncEnumerator();
-        await screens.MoveNextAsync();
-        JsonNode room = JsonNode.Parse(screens.Current.Screen)!;
-        JsonNode table = room["table"]!;
-        room["rules"]!["target"]!.GetValue<int>().ShouldBe(1500);
-        room["seats"]!.AsArray().Skip(1).Select(seat => seat!["level"]!.GetValue<string>()).ShouldBe(["Beginner", "Strong", "Good"]);
-        table["score"]!.ToJsonString().ShouldBe("""{"us":187,"them":50}""");
-        table["moment"]!.GetValue<int>().ShouldBe(109);
-        table["isTrickFull"]!.GetValue<bool>().ShouldBeTrue();
-        table["count"].ShouldBeNull("there was no counting aid yet, so nobody has switched it on");
-        table["hand"]!.AsArray().Select(card => card!["card"]!.GetValue<string>())
-            .ShouldBe(["spades-8", "spades-jack", "clubs-9", "clubs-jack", "clubs-ace", "diamonds-8", "diamonds-10"]);
-        ValuesOf(JsonNode.Parse(KeptByTheSecondVersion)).Except(ValuesOf(JsonNode.Parse(screens.Current.Room!)))
-            .ShouldBeEmpty("a later version may keep more, but must not lose any of it");
-    }
-
-    [TestMethod]
-    [DataRow(typeof(General), "None", "WhenBid", "Always")]
-    [DataRow(typeof(AfterPassing), "MayBidAgain", "OutForThisRound")]
-    [DataRow(typeof(NobodyBids), "NextSeatOpens", "SameSeatOpens")]
-    [DataRow(typeof(Doubling), "None", "Sidi", "SidiAndBarrani")]
-    [DataRow(typeof(SidiChance), "InTurn", "UntilNextSpeaks", "UntilOwnPass")]
-    [DataRow(typeof(FirstCard), "Opener", "HighestBidder")]
-    [DataRow(typeof(Undertrumping), "OnlyWithNothingElse", "WithoutLedSuit", "Always")]
-    [DataRow(typeof(ElevenInUndenufe), "Six", "Ace")]
-    [DataRow(typeof(Counting), "Tens", "Points")]
-    [DataRow(typeof(Multiplies), "WholeResult", "BidOnly")]
-    [DataRow(typeof(BothReachTarget), "RoundWinner", "HigherScore")]
-    [DataRow(typeof(Speed), "Slow", "Normal", "Fast")]
-    [DataRow(typeof(AiLevel), "Beginner", "Good", "Strong")]
-    [DataRow(typeof(RulePreset), "House", "Published", "Custom")]
-    public void Words_ThatAPublishedVersionWrites_ShouldStillBeUnderstood(Type setting, params string[] words) =>
-        words.Except(Enum.GetNames(setting)).ShouldBeEmpty("a kept game or the settings in a browser may contain it");
-
-    [TestMethod]
     public void Log_OfATableThatCannotGoOn_ShouldReachThePage()
     {
         // Arrange
@@ -391,14 +274,6 @@ public sealed class PageServerTests
 
         return [.. answers];
     }
-
-    // Every value of a text with the way to it: `$.pace.speed = "Fast"`.
-    private static IEnumerable<string> ValuesOf(JsonNode? node) => node switch
-    {
-        JsonObject parts => parts.SelectMany(part => ValuesOf(part.Value)),
-        JsonArray items => items.SelectMany(ValuesOf),
-        _ => [$"{node?.GetPath()} = {node?.ToJsonString()}"],
-    };
 
     private static string WithoutChance(string answer)
     {
