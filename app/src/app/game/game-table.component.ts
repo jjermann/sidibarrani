@@ -35,7 +35,7 @@ import { ContractComponent } from './contract.component';
 import { CountComponent } from './count.component';
 import { CountdownComponent } from './countdown.component';
 import { HandComponent } from './hand.component';
-import { Announcement, announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
+import { aidOf, Announcement, announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
 import { RoundResultComponent } from './round-result.component';
 import { SeatComponent } from './seat.component';
 import { TableMenuComponent } from './table-menu.component';
@@ -43,8 +43,8 @@ import { TrickComponent } from './trick.component';
 
 /** A quick table does not wait for an announcement: it must be gone before the first card. */
 const ANNOUNCED_FOR_MS: Record<Speed, number> = { Slow: 2200, Normal: 1500, Fast: 700 };
-/** Who comes or goes is a sentence to read, and nobody has to act on it. */
-const VISIT_FOR_MS: number = 2500;
+/** What others do beside the game is a sentence to read, and nobody has to act on it. */
+const SENTENCE_FOR_MS: number = 2500;
 
 /** The table during a game. It draws what the server decided; a touch sends back the number that came with it. */
 @Component({
@@ -244,8 +244,8 @@ export class GameTableComponent {
       this.sounds.play(sound);
     });
 
-    const visits: string[] = visitsOf(before, now);
-    const sentences: string[] = [...sentencesOf(before, now, this.suits.names()), ...visits];
+    const beside: string[] = [...visitsOf(before, now), ...aidOf(before, now)];
+    const sentences: string[] = [...sentencesOf(before, now, this.suits.names()), ...beside];
     const news: Announcement | null = announcementOf(before.table, now.table);
 
     if (sentences.length > 0) {
@@ -254,8 +254,8 @@ export class GameTableComponent {
 
     if (news !== null && now.table.contract !== null) {
       this.announcement.show(this.textOf(news, now.table.contract.bid), ANNOUNCED_FOR_MS[now.pace.speed]);
-    } else if (visits.length > 0) {
-      this.announcement.show({ who: visits.join('\n') }, VISIT_FOR_MS);
+    } else if (beside.length > 0) {
+      this.announcement.show({ who: beside.join('\n') }, SENTENCE_FOR_MS);
     }
   }
 

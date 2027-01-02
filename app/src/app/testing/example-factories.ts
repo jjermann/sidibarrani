@@ -31,6 +31,7 @@ export function createExampleRoom(overrides: Partial<RoomScreen> = {}): RoomScre
     rulesBy: null,
     hasNewRules: false,
     pace: createExamplePace(),
+    countAlongBy: null,
     isPlaying: false,
     isSeated: true,
     isReady: false,

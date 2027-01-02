@@ -1,9 +1,10 @@
-import { ResultScreen, RoomScreen, TableScreen } from '../api/types';
+import { Pace, ResultScreen, RoomScreen, TableScreen } from '../api/types';
 import { CardNames } from '../cards/card-names';
 import {
   createExampleContract,
   createExampleCount,
   createExampleBid,
+  createExamplePace,
   createExamplePlay,
   createExampleResult,
   createExampleRoom,
@@ -12,7 +13,7 @@ import {
   createExampleTrick,
 } from '../testing/example-factories';
 import { CARD_NAMES } from '../texts/texts';
-import { announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
+import { aidOf, announcementOf, sentencesOf, soundsOf, visitsOf } from './news';
 
 const OTHERS_TURN: Partial<TableScreen> = { isMyTurn: false };
 const FRENCH: CardNames = CARD_NAMES.French;
@@ -93,6 +94,19 @@ describe('visitsOf', () => {
     const before: RoomScreen = createExampleRoomWith('Me', { isFree: true, name: 'Fritz' });
 
     expect(visitsOf(before, createExampleRoom())).toEqual([]);
+  });
+});
+
+describe('aidOf', () => {
+  it.each<{ what: string; before: Partial<Pace>; after: Partial<Pace>; by: string | null; words: string[] }>([
+    { what: 'that it was switched on', before: {}, after: { countAlong: true }, by: 'Beat', words: ['Beat schaltet die Zählhilfe ein'] },
+    { what: 'that it was switched off', before: { countAlong: true }, after: {}, by: 'Beat', words: ['Beat schaltet die Zählhilfe aus'] },
+    { what: 'nothing to whoever has switched it', before: {}, after: { countAlong: true }, by: null, words: [] },
+    { what: 'nothing about the pace', before: {}, after: { speed: 'Fast', clearByHand: false }, by: 'Beat', words: [] },
+  ])('should say $what', ({ before, after, by, words }) => {
+    const room = (pace: Partial<Pace>): RoomScreen => createExampleRoom({ pace: createExamplePace(pace), countAlongBy: by });
+
+    expect(aidOf(room(before), room(after))).toEqual(words);
   });
 });
 

@@ -42,6 +42,13 @@ export function visitsOf(before: RoomScreen, after: RoomScreen): string[] {
   ];
 }
 
+/** Somebody else has switched the counting aid between two views, in words: it counts for everybody. The pace one notices by itself. */
+export function aidOf(before: RoomScreen, { pace, countAlongBy }: RoomScreen): string[] {
+  return countAlongBy === null || pace.countAlong === before.pace.countAlong
+    ? []
+    : [fill(pace.countAlong ? TEXTS.table.startsCounting : TEXTS.table.stopsCounting, { name: countAlongBy })];
+}
+
 function othersAt({ seats }: RoomScreen): string[] {
   return seats.filter(({ isFree, isMe }: SeatScreen) => !isFree && !isMe).map(({ name }: SeatScreen) => name);
 }

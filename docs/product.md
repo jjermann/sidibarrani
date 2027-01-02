@@ -27,7 +27,7 @@ private project for a small circle, not a public platform.
    any time during a game.
 7. **Let the table count along.** The counting aid is a switch beside the pace. With it everybody sees the card points of this round and how many
    trumps are left, and the bid is marked once it is reached or no longer can be: only what everybody could have counted. At first it is off,
-   because counting is part of the game.
+   because counting is part of the game. Anybody at the table may switch it, and the others read who did.
 8. **Go and come back.** The start page leads back to the game you play alone and to the one with friends. Your seat waits
    until you leave for good, or until nobody has been at the table for twelve hours.
 9. **Pick your deck.** French Jass cards first, poker cards, or the cards of German Switzerland. Names and symbols follow it: whoever plays with

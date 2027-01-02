@@ -91,6 +91,7 @@ test('the table counts along for everybody once one of them wants that', async (
 
   await annas.countAlong();
 
+  await expect(beats.announced(fill(TEXTS.table.startsCounting, { name: anna.name }))).toBeVisible();
   await expect(annas.count).toBeVisible();
   await expect(beats.count).toBeVisible();
 });

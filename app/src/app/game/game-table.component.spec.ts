@@ -622,6 +622,15 @@ describe('GameTableComponent', () => {
     });
   });
 
+  it('should say in the middle who has switched the counting aid', async () => {
+    await show(createExamplePlay(), createExampleRoom());
+
+    await show(createExamplePlay(), createExampleRoom({ pace: createExamplePace({ countAlong: true }), countAlongBy: 'Beat' }));
+
+    await expect.poll(announced).toBe('Beat schaltet die Zählhilfe ein');
+    expect(page.getByText('Beat schaltet die Zählhilfe ein').elements().length, 'once to be seen, once to be heard').toBe(2);
+  });
+
   it('should have friends invited from the menu, but not to a table alone', async () => {
     await show(createExamplePlay());
     await press(page.getByRole('button', { name: 'Menü' }));

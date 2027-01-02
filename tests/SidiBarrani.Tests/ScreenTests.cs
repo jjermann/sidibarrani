@@ -93,6 +93,19 @@ public sealed class ScreenTests
     }
 
     [TestMethod]
+    public void CountAlongBy_ShouldNameWhoeverHasSwitchedItLastToTheOthersOnly()
+    {
+        // Arrange: in the middle of a game Beat has the table count along
+        Room switched = Running().ChangePace(Friend, new Pace { CountAlong = true });
+
+        // Assert
+        ScreenOf(switched).CountAlongBy.ShouldBe("Beat");
+        RoomScreenMapper.Map(switched, Friend, left: null).CountAlongBy.ShouldBeNull();
+        ScreenOf(switched.ChangePace(Me, switched.Pace with { Speed = Speed.Fast })).CountAlongBy.ShouldBe("Beat", "only the speed is hers");
+        ScreenOf(switched.ChangePace(Me, new Pace())).CountAlongBy.ShouldBeNull();
+    }
+
+    [TestMethod]
     public void HasNewRules_ShouldTellWhetherAnotherGameWouldBeTheSame()
     {
         // Arrange: a game of one round

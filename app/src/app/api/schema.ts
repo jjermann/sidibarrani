@@ -316,6 +316,7 @@ export interface components {
             rulesBy: null | string;
             hasNewRules: boolean;
             pace: components["schemas"]["Pace"];
+            countAlongBy: null | string;
             isPlaying: boolean;
             isSeated: boolean;
             isReady: boolean;

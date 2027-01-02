@@ -146,8 +146,8 @@ yet, so it changes nothing so far.
 decided (is it my turn, who is missing, which cards may be played, every step of the result), each possible action with the
 number that triggers it. Whether somebody may take a seat, invite, change the rules or let an AI stand in is asked in `Room` alone: the command
 refuses by the answer, and the screen offers by it. The app draws and sends numbers back. What has just happened (a card, a call, a Sidi,
-somebody who comes or goes) it reads from two screens in a row: so it can show a movement, a sound or an announcement, and none of it to
-somebody who only opens the page.
+somebody who comes or goes, or who switches the counting aid) it reads from two screens in a row: so it can show a movement, a sound or an
+announcement, and none of it to somebody who only opens the page.
 
 **Between browser and server** this takes two plain web techniques, described in one OpenAPI document from which the types
 of the app are generated:

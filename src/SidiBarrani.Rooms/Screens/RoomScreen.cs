@@ -39,6 +39,9 @@ public sealed record RoomScreen
 
     public required Pace Pace { get; init; }
 
+    /// <summary>The name of whoever has switched the counting aid last, or null if this person did.</summary>
+    public required string? CountAlongBy { get; init; }
+
     /// <summary>A game is running, also for somebody who has no seat and sees nothing of it.</summary>
     public required bool IsPlaying { get; init; }
 

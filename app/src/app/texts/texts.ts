@@ -256,6 +256,8 @@ export const TEXTS = defineTexts({
     comes: '{name} kommt dazu',
     goes: '{name} ist gegangen, eine KI spielt weiter',
     goesAfterwards: '{name} ist gegangen',
+    startsCounting: '{name} schaltet die Zählhilfe ein',
+    stopsCounting: '{name} schaltet die Zählhilfe aus',
     comeBack: 'Ich bin wieder da',
     standIn: 'KI einspringen lassen',
     leave: 'Spiel verlassen',

@@ -33,6 +33,7 @@ public static class RoomScreenMapper
             RulesBy = room.RulesBy.Id == person ? null : room.RulesBy.Name,
             HasNewRules = room.Game is { } last && last.Rules != room.Rules,
             Pace = room.Pace,
+            CountAlongBy = room.CountAlongBy.Id == person ? null : room.CountAlongBy.Name,
             IsPlaying = room.IsPlaying,
             IsSeated = me is not null,
             IsReady = seats.Any(seat => seat.IsMe && seat.IsReady),

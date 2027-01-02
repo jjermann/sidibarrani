@@ -30,6 +30,7 @@ public sealed record Room
         Code = code;
         IsShared = isShared;
         RulesBy = opener;
+        CountAlongBy = opener;
         Holders = [opener, null, null, null];
     }
 
@@ -49,6 +50,9 @@ public sealed record Room
     public ImmutableArray<AiLevel> Levels { get; private init; } = [AiLevel.Strong, AiLevel.Strong, AiLevel.Strong, AiLevel.Strong];
 
     public Pace Pace { get; private init; } = new();
+
+    /// <summary>Who has switched the counting aid last, also if they have left since.</summary>
+    public Holder CountAlongBy { get; private init; }
 
     /// <summary>For every seat the person who holds it, or null: it is free.</summary>
     public ImmutableArray<Holder?> Holders { get; private init; }
@@ -229,9 +233,9 @@ public sealed record Room
 
     public Room ChangePace(Guid person, Pace pace)
     {
-        SeatOrRefuse(person);
+        Seat seat = SeatOrRefuse(person);
 
-        return this with { Pace = pace };
+        return this with { Pace = pace, CountAlongBy = pace.CountAlong == Pace.CountAlong ? CountAlongBy : HolderOf(seat)! };
     }
 
     public Refusal? AgainstInviting(Guid person) =>

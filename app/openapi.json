@@ -1078,6 +1078,7 @@
           "rulesBy",
           "hasNewRules",
           "pace",
+          "countAlongBy",
           "isPlaying",
           "isSeated",
           "isReady",
@@ -1116,6 +1117,12 @@
           },
           "pace": {
             "$ref": "#/components/schemas/Pace"
+          },
+          "countAlongBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "isPlaying": {
             "type": "boolean"
